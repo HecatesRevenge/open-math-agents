@@ -3,196 +3,58 @@ import Mathlib
 
 open scoped BigOperators
 
+/-! With `c = 2k+1`, `u = (1 + 2^a) * U` where `U` is the core product. Since the primes of `S` are
+distinct, `v_t(2b * ∏ S) ≤ v_t(2b) + 1` for every `t` (`F`). For `t ∈ S` dividing `2^a + 1` we have
+`v_t(2b) = 0`, so `t^2` cannot divide `u * ∏ (1 + q)`; this gives the squarefree and core claims.
+For `t = 3`, every `s ≡ 2 (mod 3)` puts a factor `3` into `∏ (1 + q)`, which gives the count bound. -/
+
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H3_R3_H2_R4.H3 := by
-  intro c a p r S hc ha
+  rintro c a p r S ⟨k, rfl⟩ ha
   dsimp only
   intro hS hbal hpS hrS hpr
-  have hp := (hS p hpS).1
-  have hr := (hS r hrS).1
-  have hpd : p ∣ 2 ^ a + 1 := dvd_trans (dvd_mul_right p r) hpr
-  have hrd : r ∣ 2 ^ a + 1 := dvd_trans (dvd_mul_left r p) hpr
-  have hp2 : p ≠ 2 := fun h => (hS 2 (h ▸ hpS)).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
-  have hp_nc : ¬ p ∣ c := fun hc' => (hS p hpS).2 (dvd_mul_of_dvd_right hc' (2 ^ a))
-  have hp_rhs : ((2 * (2 ^ a * c)) * ∏ s ∈ S, s).factorization p = 1 := by
-    have hc0 : c ≠ 0 := by rcases hc with ⟨k, rfl⟩; omega
-    have h2pow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
-    have hprodS0 : ∏ s ∈ S, s ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun s hs => (hS s hs).1.ne_zero)
-    have h2b0 : 2 * (2 ^ a * c) ≠ 0 := mul_ne_zero (by decide) (mul_ne_zero h2pow0 hc0)
-    rw [Nat.factorization_mul h2b0 hprodS0, Finsupp.add_apply,
-      Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) (mul_ne_zero h2pow0 hc0), Finsupp.add_apply,
-      Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply,
-      Nat.Prime.factorization Nat.prime_two, Finsupp.single_apply, if_neg (Ne.symm hp2),
-      Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_apply, if_neg (Ne.symm hp2),
-      Nat.factorization_eq_zero_of_not_dvd hp_nc, zero_add, zero_add, zero_add,
-      Nat.factorization_prod (fun s hs => (hS s hs).1.ne_zero), Finsupp.finsetSum_apply]
-    have hsum_eq : ∑ s ∈ S, s.factorization p = ∑ s ∈ S, (if s = p then 1 else 0) := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      rw [(hS s hs).1.factorization, Finsupp.single_apply]
-    rw [hsum_eq, Finset.sum_ite_eq']
-    simp [hpS]
-  have hp_lhs : (1 + 2 ^ a).factorization p +
-      (∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q)).factorization p +
-      (∏ s ∈ S, (1 + s)).factorization p = 1 := by
-    have hc0 : c ≠ 0 := by rcases hc with ⟨k, rfl⟩; omega
-    have h2nc : ¬ 2 ∣ c := by rcases hc with ⟨k, rfl⟩; omega
-    have h2pow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
-    have hpf_b : (2 ^ a * c).primeFactors = insert 2 c.primeFactors := by
-      rw [Nat.primeFactors_mul h2pow0 hc0, Nat.primeFactors_pow 2 (by omega),
-        Nat.Prime.primeFactors Nat.prime_two, Finset.singleton_union]
-    have h2notc : 2 ∉ c.primeFactors := fun hm => h2nc (Nat.dvd_of_mem_primeFactors hm)
-    have hfac2_b : (2 ^ a * c).factorization 2 = a := by
-      rw [Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-        Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd h2nc, add_zero]
-    have hfacq_b : ∀ q ∈ c.primeFactors, (2 ^ a * c).factorization q = c.factorization q := by
-      intro q hq
-      have hq2 : q ≠ 2 := fun h => h2notc (h ▸ hq)
-      rw [Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-        Finsupp.single_apply, if_neg (Ne.symm hq2), zero_add]
-    have hu_eq : (∏ t ∈ (2 ^ a * c).primeFactors, (1 + t ^ (2 ^ a * c).factorization t)) =
-        (1 + 2 ^ a) * ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) := by
-      rw [hpf_b, Finset.prod_insert h2notc, hfac2_b]
-      congr 1
-      exact Finset.prod_congr rfl (fun q hq => by rw [hfacq_b q hq])
-    have hprodc0 : ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun q _ => by positivity)
-    have hprod1S0 : ∏ s ∈ S, (1 + s) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun s _ => by positivity)
-    have hu0 : (∏ t ∈ (2 ^ a * c).primeFactors, (1 + t ^ (2 ^ a * c).factorization t)) ≠ 0 := by
-      rw [hu_eq]; exact mul_ne_zero (by positivity) hprodc0
-    have hv := congrArg (fun m : ℕ => m.factorization p) hbal
-    rw [hp_rhs, Nat.factorization_mul hu0 hprod1S0, Finsupp.add_apply, hu_eq,
-      Nat.factorization_mul (by positivity) hprodc0, Finsupp.add_apply] at hv
-    exact hv
-  have hp_v1 : 1 ≤ (1 + 2 ^ a).factorization p :=
-    hp.factorization_pos_of_dvd (by positivity) (by rwa [Nat.add_comm])
-  have hp_nsq : ¬ p ^ 2 ∣ 2 ^ a + 1 := by
-    intro hsq
-    have h2le : 2 ≤ (1 + 2 ^ a).factorization p :=
-      (hp.pow_dvd_iff_le_factorization (by positivity)).mp (by rwa [Nat.add_comm])
-    omega
-  have hp_ncore : ¬ p ∣ ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) := by
-    intro hd
-    have hprodc0 : ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun q _ => by positivity)
-    have hpos := hp.factorization_pos_of_dvd hprodc0 hd
-    omega
-  have hp_nS : ∀ q ∈ S, ¬ p ∣ 1 + q := by
-    intro q hq hd
-    have hprod1S0 : ∏ s ∈ S, (1 + s) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun s _ => by positivity)
-    have hdprod : p ∣ ∏ s ∈ S, (1 + s) := dvd_trans hd (Finset.dvd_prod_of_mem (fun s => 1 + s) hq)
-    have hpos := hp.factorization_pos_of_dvd hprod1S0 hdprod
-    omega
-  have hr2 : r ≠ 2 := fun h => (hS 2 (h ▸ hrS)).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c)
-  have hr_nc : ¬ r ∣ c := fun hc' => (hS r hrS).2 (dvd_mul_of_dvd_right hc' (2 ^ a))
-  have hr_rhs : ((2 * (2 ^ a * c)) * ∏ s ∈ S, s).factorization r = 1 := by
-    have hc0 : c ≠ 0 := by rcases hc with ⟨k, rfl⟩; omega
-    have h2pow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
-    have hprodS0 : ∏ s ∈ S, s ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun s hs => (hS s hs).1.ne_zero)
-    have h2b0 : 2 * (2 ^ a * c) ≠ 0 := mul_ne_zero (by decide) (mul_ne_zero h2pow0 hc0)
-    rw [Nat.factorization_mul h2b0 hprodS0, Finsupp.add_apply,
-      Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) (mul_ne_zero h2pow0 hc0), Finsupp.add_apply,
-      Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply,
-      Nat.Prime.factorization Nat.prime_two, Finsupp.single_apply, if_neg (Ne.symm hr2),
-      Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_apply, if_neg (Ne.symm hr2),
-      Nat.factorization_eq_zero_of_not_dvd hr_nc, zero_add, zero_add, zero_add,
-      Nat.factorization_prod (fun s hs => (hS s hs).1.ne_zero), Finsupp.finsetSum_apply]
-    have hsum_eq : ∑ s ∈ S, s.factorization r = ∑ s ∈ S, (if s = r then 1 else 0) := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      rw [(hS s hs).1.factorization, Finsupp.single_apply]
-    rw [hsum_eq, Finset.sum_ite_eq']
-    simp [hrS]
-  have hr_lhs : (1 + 2 ^ a).factorization r +
-      (∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q)).factorization r +
-      (∏ s ∈ S, (1 + s)).factorization r = 1 := by
-    have hc0 : c ≠ 0 := by rcases hc with ⟨k, rfl⟩; omega
-    have h2nc : ¬ 2 ∣ c := by rcases hc with ⟨k, rfl⟩; omega
-    have h2pow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
-    have hpf_b : (2 ^ a * c).primeFactors = insert 2 c.primeFactors := by
-      rw [Nat.primeFactors_mul h2pow0 hc0, Nat.primeFactors_pow 2 (by omega),
-        Nat.Prime.primeFactors Nat.prime_two, Finset.singleton_union]
-    have h2notc : 2 ∉ c.primeFactors := fun hm => h2nc (Nat.dvd_of_mem_primeFactors hm)
-    have hfac2_b : (2 ^ a * c).factorization 2 = a := by
-      rw [Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-        Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd h2nc, add_zero]
-    have hfacq_b : ∀ q ∈ c.primeFactors, (2 ^ a * c).factorization q = c.factorization q := by
-      intro q hq
-      have hq2 : q ≠ 2 := fun h => h2notc (h ▸ hq)
-      rw [Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-        Finsupp.single_apply, if_neg (Ne.symm hq2), zero_add]
-    have hu_eq : (∏ t ∈ (2 ^ a * c).primeFactors, (1 + t ^ (2 ^ a * c).factorization t)) =
-        (1 + 2 ^ a) * ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) := by
-      rw [hpf_b, Finset.prod_insert h2notc, hfac2_b]
-      congr 1
-      exact Finset.prod_congr rfl (fun q hq => by rw [hfacq_b q hq])
-    have hprodc0 : ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun q _ => by positivity)
-    have hprod1S0 : ∏ s ∈ S, (1 + s) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun s _ => by positivity)
-    have hu0 : (∏ t ∈ (2 ^ a * c).primeFactors, (1 + t ^ (2 ^ a * c).factorization t)) ≠ 0 := by
-      rw [hu_eq]; exact mul_ne_zero (by positivity) hprodc0
-    have hv := congrArg (fun m : ℕ => m.factorization r) hbal
-    rw [hr_rhs, Nat.factorization_mul hu0 hprod1S0, Finsupp.add_apply, hu_eq,
-      Nat.factorization_mul (by positivity) hprodc0, Finsupp.add_apply] at hv
-    exact hv
-  have hr_v1 : 1 ≤ (1 + 2 ^ a).factorization r :=
-    hr.factorization_pos_of_dvd (by positivity) (by rwa [Nat.add_comm])
-  have hr_nsq : ¬ r ^ 2 ∣ 2 ^ a + 1 := by
-    intro hsq
-    have h2le : 2 ≤ (1 + 2 ^ a).factorization r :=
-      (hr.pow_dvd_iff_le_factorization (by positivity)).mp (by rwa [Nat.add_comm])
-    omega
-  have hr_ncore : ¬ r ∣ ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) := by
-    intro hd
-    have hprodc0 : ∏ q ∈ c.primeFactors, (1 + q ^ c.factorization q) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun q _ => by positivity)
-    have hpos := hr.factorization_pos_of_dvd hprodc0 hd
-    omega
-  have hr_nS : ∀ q ∈ S, ¬ r ∣ 1 + q := by
-    intro q hq hd
-    have hprod1S0 : ∏ s ∈ S, (1 + s) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr (fun s _ => by positivity)
-    have hdprod : r ∣ ∏ s ∈ S, (1 + s) := dvd_trans hd (Finset.dvd_prod_of_mem (fun s => 1 + s) hq)
-    have hpos := hr.factorization_pos_of_dvd hprod1S0 hdprod
-    omega
-  have hc0 : c ≠ 0 := by rcases hc with ⟨k, rfl⟩; omega
-  have h2pow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
-  have hprodS0 : ∏ p ∈ S, p ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p hp => (hS p hp).1.ne_zero)
-  have hprod1S0 : ∏ p ∈ S, (1 + p) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p _ => by positivity)
-  have hu0 : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p _ => by positivity)
-  have hval := congrArg (fun m : ℕ => m.factorization 3) hbal
-  have h2b0 : 2 * (2 ^ a * c) ≠ 0 := mul_ne_zero (by decide) (mul_ne_zero h2pow0 hc0)
-  have hprod1_v3 : (∏ p ∈ S, (1 + p)).factorization 3 = ∑ p ∈ S, (1 + p).factorization 3 := by
-    rw [Nat.factorization_prod (fun p _ => by positivity), Finsupp.finsetSum_apply]
-  rw [Nat.factorization_mul hu0 hprod1S0, Finsupp.add_apply, hprod1_v3,
-    Nat.factorization_mul h2b0 hprodS0, Finsupp.add_apply,
-    Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) (mul_ne_zero h2pow0 hc0), Finsupp.add_apply,
-    Nat.factorization_mul h2pow0 hc0, Finsupp.add_apply,
-    Nat.Prime.factorization Nat.prime_two, Finsupp.single_apply, if_neg (by decide : (2 : ℕ) ≠ 3),
-    Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_apply, if_neg (by decide : (2 : ℕ) ≠ 3),
-    zero_add, zero_add,
-    Nat.factorization_prod (fun p hp => (hS p hp).1.ne_zero), Finsupp.finsetSum_apply] at hval
-  have hfilt_le : (S.filter (fun p => p % 3 = 2)).card ≤ ∑ p ∈ S, (1 + p).factorization 3 := by
-    calc (S.filter (fun p => p % 3 = 2)).card
-        = ∑ _p ∈ S.filter (fun p => p % 3 = 2), 1 := by simp
-      _ ≤ ∑ p ∈ S.filter (fun p => p % 3 = 2), (1 + p).factorization 3 := by
-          apply Finset.sum_le_sum
-          intro p hp
-          have hmod := (Finset.mem_filter.mp hp).2
-          exact Nat.prime_three.factorization_pos_of_dvd (by positivity) ⟨(1 + p) / 3, by omega⟩
-      _ ≤ ∑ p ∈ S, (1 + p).factorization 3 :=
-          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-  have hS3_le : ∑ p ∈ S, p.factorization 3 ≤ 1 := by
-    have hsum_eq : ∑ p ∈ S, p.factorization 3 = ∑ p ∈ S, (if p = 3 then 1 else 0) := by
-      apply Finset.sum_congr rfl
-      intro p hp
-      rw [(hS p hp).1.factorization, Finsupp.single_apply]
-    rw [hsum_eq, Finset.sum_ite_eq']
+  have e2 : 2 ∉ (2 * k + 1).primeFactors := fun h => by have := Nat.dvd_of_mem_primeFactors h; omega
+  set U := ∏ q ∈ (2 * k + 1).primeFactors, (1 + q ^ (2 * k + 1).factorization q)
+  have hu : ∏ q ∈ (2 ^ a * (2 * k + 1)).primeFactors, (1 + q ^ (2 ^ a * (2 * k + 1)).factorization q) =
+      (1 + 2 ^ a) * U := by
+    rw [Nat.primeFactors_mul (by positivity) (by omega), Nat.primeFactors_pow _ (by omega),
+      Nat.prime_two.primeFactors, Finset.singleton_union, Finset.prod_insert e2,
+      Nat.factorization_mul (by positivity) (by omega), Nat.prime_two.factorization_pow]
+    refine congr_arg₂ _ (by simp [Nat.factorization_eq_zero_of_not_dvd (by omega : ¬ 2 ∣ 2 * k + 1)])
+      (Finset.prod_congr rfl fun q hq => ?_)
+    simp [Finsupp.single_eq_of_ne (ne_of_mem_of_not_mem hq e2)]
+  rw [hu] at hbal
+  have P0 : ∏ q ∈ S, q ≠ 0 := Finset.prod_ne_zero_iff.2 fun q h => (hS q h).1.ne_zero
+  have N0 : (1 + 2 ^ a) * U * ∏ q ∈ S, (1 + q) ≠ 0 := by rw [hbal]; exact mul_ne_zero (by positivity) P0
+  have F (t : ℕ) : ((1 + 2 ^ a) * U * ∏ q ∈ S, (1 + q)).factorization t ≤
+      (2 * (2 ^ a * (2 * k + 1))).factorization t + 1 := by
+    have : ∑ q ∈ S, q.factorization t = ∑ q ∈ S, if q = t then 1 else 0 :=
+      Finset.sum_congr rfl fun q h => by rw [(hS q h).1.factorization, Finsupp.single_apply]
+    rw [hbal, Nat.factorization_mul (by positivity) P0, Finsupp.add_apply,
+      Nat.factorization_prod fun q h => (hS q h).1.ne_zero, Finsupp.finsetSum_apply, this, Finset.sum_ite_eq']
     split_ifs <;> omega
-  have hmod3_bound : (S.filter (fun p => p % 3 = 2)).card ≤ c.factorization 3 + 1 := by omega
-  exact ⟨hp_nsq, hr_nsq, hp_ncore, hr_ncore, hmod3_bound⟩
+  have G {t} (ht : t ∈ S) (hd : t ∣ 2 ^ a + 1) : ¬ t ^ 2 ∣ 2 ^ a + 1 ∧ ¬ t ∣ U := by
+    have tp := (hS t ht).1
+    have h0 : (2 * (2 ^ a * (2 * k + 1))).factorization t = 0 := Nat.factorization_eq_zero_of_not_dvd fun h => by
+      rcases tp.dvd_mul.1 h with h | h
+      · obtain rfl := (Nat.prime_dvd_prime_iff_eq tp Nat.prime_two).1 h
+        exact (hS 2 ht).2 (dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) _)
+      · exact (hS t ht).2 h
+    have K : ¬ t ^ 2 ∣ (1 + 2 ^ a) * U * ∏ q ∈ S, (1 + q) := fun h => by
+      have := (tp.pow_dvd_iff_le_factorization N0).1 h; have := F t; omega
+    rw [add_comm] at hd ⊢
+    exact ⟨fun h => K (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left h U) _),
+      fun h => K (dvd_mul_of_dvd_left (by rw [sq]; exact mul_dvd_mul hd h) _)⟩
+  obtain ⟨h1, h2⟩ := G hpS ((dvd_mul_right p r).trans hpr)
+  obtain ⟨h3, h4⟩ := G hrS ((dvd_mul_left r p).trans hpr)
+  refine ⟨h1, h3, h2, h4, ?_⟩
+  have D : 3 ^ (S.filter fun s => s % 3 = 2).card ∣ ∏ q ∈ S, (1 + q) := by
+    rw [← Finset.prod_const]
+    exact (Finset.prod_dvd_prod_of_dvd (fun _ => 3) (1 + ·) fun q hq =>
+      Nat.dvd_of_mod_eq_zero (by have : q % 3 = 2 := (Finset.mem_filter.1 hq).2; show (1 + q) % 3 = 0; omega)).trans
+      (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _))
+  have := (Nat.prime_three.pow_dvd_iff_le_factorization N0).1 (dvd_mul_of_dvd_right D _)
+  have := F 3
+  rw [Nat.factorization_mul two_ne_zero (by positivity : 2 ^ a * (2 * k + 1) ≠ 0),
+    Nat.factorization_mul (by positivity : 2 ^ a ≠ 0) (by omega : 2 * k + 1 ≠ 0)] at this
+  simp [Nat.prime_two.factorization, Nat.prime_two.factorization_pow] at this
+  omega

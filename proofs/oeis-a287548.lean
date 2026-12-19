@@ -114,6 +114,8 @@ lemma prof4 : profile 4 = [0, 0, 10, 0, 12, 0, 6, 0, 1] := by decide +kernel
 
 lemma prof5 : profile 5 = [0, 0, 24, 0, 36, 0, 24, 0, 8, 0, 1] := by decide +kernel
 
+lemma fo (l : ℕ) : (finishes l 1 : ℤ) = finishes (l + 1) 0 := rfl
+
 theorem part4 (m : ℕ) :
     entry (m + 4) 4 + catalan (m + 3) + 3 * catalan (m + 2) + 3 * catalan m = catalan (m + 4) := by
   have he : entry (m + 4) 4 = 10 * finishes (2 * m) 2 + 12 * finishes (2 * m) 4 + 6 * finishes (2 * m) 6 + finishes (2 * m) 8 := by
@@ -121,37 +123,16 @@ theorem part4 (m : ℕ) :
     rw [prof4, show 2 * (m + 4 - 4) = 2 * m by omega]
     simp [countCompletions]
     ring
-  have e0_2 : (finishes (2 * m + 0) 2 : ℤ) = finishes (2 * m + 1) 1 - finishes (2 * m + 0) 0 := fin_rec' (2 * m + 0) 0
-  have e0_4 : (finishes (2 * m + 0) 4 : ℤ) = finishes (2 * m + 1) 3 - finishes (2 * m + 0) 2 := fin_rec' (2 * m + 0) 2
-  have e1_3 : (finishes (2 * m + 1) 3 : ℤ) = finishes (2 * m + 2) 2 - finishes (2 * m + 1) 1 := fin_rec' (2 * m + 1) 1
-  have e2_2 : (finishes (2 * m + 2) 2 : ℤ) = finishes (2 * m + 3) 1 - finishes (2 * m + 2) 0 := fin_rec' (2 * m + 2) 0
-  have e0_6 : (finishes (2 * m + 0) 6 : ℤ) = finishes (2 * m + 1) 5 - finishes (2 * m + 0) 4 := fin_rec' (2 * m + 0) 4
-  have e1_5 : (finishes (2 * m + 1) 5 : ℤ) = finishes (2 * m + 2) 4 - finishes (2 * m + 1) 3 := fin_rec' (2 * m + 1) 3
-  have e2_4 : (finishes (2 * m + 2) 4 : ℤ) = finishes (2 * m + 3) 3 - finishes (2 * m + 2) 2 := fin_rec' (2 * m + 2) 2
-  have e3_3 : (finishes (2 * m + 3) 3 : ℤ) = finishes (2 * m + 4) 2 - finishes (2 * m + 3) 1 := fin_rec' (2 * m + 3) 1
-  have e4_2 : (finishes (2 * m + 4) 2 : ℤ) = finishes (2 * m + 5) 1 - finishes (2 * m + 4) 0 := fin_rec' (2 * m + 4) 0
-  have e0_8 : (finishes (2 * m + 0) 8 : ℤ) = finishes (2 * m + 1) 7 - finishes (2 * m + 0) 6 := fin_rec' (2 * m + 0) 6
-  have e1_7 : (finishes (2 * m + 1) 7 : ℤ) = finishes (2 * m + 2) 6 - finishes (2 * m + 1) 5 := fin_rec' (2 * m + 1) 5
-  have e2_6 : (finishes (2 * m + 2) 6 : ℤ) = finishes (2 * m + 3) 5 - finishes (2 * m + 2) 4 := fin_rec' (2 * m + 2) 4
-  have e3_5 : (finishes (2 * m + 3) 5 : ℤ) = finishes (2 * m + 4) 4 - finishes (2 * m + 3) 3 := fin_rec' (2 * m + 3) 3
-  have e4_4 : (finishes (2 * m + 4) 4 : ℤ) = finishes (2 * m + 5) 3 - finishes (2 * m + 4) 2 := fin_rec' (2 * m + 4) 2
-  have e5_3 : (finishes (2 * m + 5) 3 : ℤ) = finishes (2 * m + 6) 2 - finishes (2 * m + 5) 1 := fin_rec' (2 * m + 5) 1
-  have e6_2 : (finishes (2 * m + 6) 2 : ℤ) = finishes (2 * m + 7) 1 - finishes (2 * m + 6) 0 := fin_rec' (2 * m + 6) 0
-  have o1 : (finishes (2 * m + 1) 1 : ℤ) = finishes (2 * m + 2) 0 := rfl
-  have o3 : (finishes (2 * m + 3) 1 : ℤ) = finishes (2 * m + 4) 0 := rfl
-  have o5 : (finishes (2 * m + 5) 1 : ℤ) = finishes (2 * m + 6) 0 := rfl
-  have o7 : (finishes (2 * m + 7) 1 : ℤ) = finishes (2 * m + 8) 0 := rfl
-  have c0 : (finishes (2 * m + 0) 0 : ℤ) = catalan (m + 0) := cat_eq m 0
-  have c1 : (finishes (2 * m + 2) 0 : ℤ) = catalan (m + 1) := cat_eq m 1
-  have c2 : (finishes (2 * m + 4) 0 : ℤ) = catalan (m + 2) := cat_eq m 2
-  have c3 : (finishes (2 * m + 6) 0 : ℤ) = catalan (m + 3) := cat_eq m 3
-  have c4 : (finishes (2 * m + 8) 0 : ℤ) = catalan (m + 4) := cat_eq m 4
-  have heZ : (entry (m + 4) 4 : ℤ) = 10 * (finishes (2 * m + 0) 2 : ℤ) + 12 * (finishes (2 * m + 0) 4 : ℤ) + 6 * (finishes (2 * m + 0) 6 : ℤ) + (finishes (2 * m + 0) 8 : ℤ) := by
-    rw [he]; push_cast; rfl
-  have cm : (catalan m : ℤ) = catalan (m + 0) := rfl
-  have goal : (entry (m + 4) 4 : ℤ) + (catalan (m + 3) : ℤ) + 3 * (catalan (m + 2) : ℤ) + 3 * (catalan m : ℤ) = (catalan (m + 4) : ℤ) := by
-    linarith
-  exact_mod_cast goal
+  zify at he ⊢
+  have := fin_rec' (2*m) 0; have := fin_rec' (2*m) 2; have := fin_rec' (2*m+1) 1; have := fin_rec' (2*m+2) 0
+  have := fin_rec' (2*m) 4; have := fin_rec' (2*m+1) 3; have := fin_rec' (2*m+2) 2
+  have := fin_rec' (2*m+3) 1; have := fin_rec' (2*m+4) 0; have := fin_rec' (2*m) 6
+  have := fin_rec' (2*m+1) 5; have := fin_rec' (2*m+2) 4; have := fin_rec' (2*m+3) 3
+  have := fin_rec' (2*m+4) 2; have := fin_rec' (2*m+5) 1; have := fin_rec' (2*m+6) 0; have := fo (2*m+1)
+  have := fo (2*m+3); have := fo (2*m+5); have := fo (2*m+7); have := cat_eq m 0; have := cat_eq m 1
+  have := cat_eq m 2; have := cat_eq m 3; have := cat_eq m 4
+  ring_nf at *
+  linarith
 
 theorem part5 (m : ℕ) :
     entry (m + 5) 5 + catalan (m + 4) + 4 * catalan (m + 3) + 5 * catalan (m + 1) + 5 * catalan m = catalan (m + 5) + catalan (m + 2) := by
@@ -160,48 +141,19 @@ theorem part5 (m : ℕ) :
     rw [prof5, show 2 * (m + 5 - 5) = 2 * m by omega]
     simp [countCompletions]
     ring
-  have e0_2 : (finishes (2 * m + 0) 2 : ℤ) = finishes (2 * m + 1) 1 - finishes (2 * m + 0) 0 := fin_rec' (2 * m + 0) 0
-  have e0_4 : (finishes (2 * m + 0) 4 : ℤ) = finishes (2 * m + 1) 3 - finishes (2 * m + 0) 2 := fin_rec' (2 * m + 0) 2
-  have e1_3 : (finishes (2 * m + 1) 3 : ℤ) = finishes (2 * m + 2) 2 - finishes (2 * m + 1) 1 := fin_rec' (2 * m + 1) 1
-  have e2_2 : (finishes (2 * m + 2) 2 : ℤ) = finishes (2 * m + 3) 1 - finishes (2 * m + 2) 0 := fin_rec' (2 * m + 2) 0
-  have e0_6 : (finishes (2 * m + 0) 6 : ℤ) = finishes (2 * m + 1) 5 - finishes (2 * m + 0) 4 := fin_rec' (2 * m + 0) 4
-  have e1_5 : (finishes (2 * m + 1) 5 : ℤ) = finishes (2 * m + 2) 4 - finishes (2 * m + 1) 3 := fin_rec' (2 * m + 1) 3
-  have e2_4 : (finishes (2 * m + 2) 4 : ℤ) = finishes (2 * m + 3) 3 - finishes (2 * m + 2) 2 := fin_rec' (2 * m + 2) 2
-  have e3_3 : (finishes (2 * m + 3) 3 : ℤ) = finishes (2 * m + 4) 2 - finishes (2 * m + 3) 1 := fin_rec' (2 * m + 3) 1
-  have e4_2 : (finishes (2 * m + 4) 2 : ℤ) = finishes (2 * m + 5) 1 - finishes (2 * m + 4) 0 := fin_rec' (2 * m + 4) 0
-  have e0_8 : (finishes (2 * m + 0) 8 : ℤ) = finishes (2 * m + 1) 7 - finishes (2 * m + 0) 6 := fin_rec' (2 * m + 0) 6
-  have e1_7 : (finishes (2 * m + 1) 7 : ℤ) = finishes (2 * m + 2) 6 - finishes (2 * m + 1) 5 := fin_rec' (2 * m + 1) 5
-  have e2_6 : (finishes (2 * m + 2) 6 : ℤ) = finishes (2 * m + 3) 5 - finishes (2 * m + 2) 4 := fin_rec' (2 * m + 2) 4
-  have e3_5 : (finishes (2 * m + 3) 5 : ℤ) = finishes (2 * m + 4) 4 - finishes (2 * m + 3) 3 := fin_rec' (2 * m + 3) 3
-  have e4_4 : (finishes (2 * m + 4) 4 : ℤ) = finishes (2 * m + 5) 3 - finishes (2 * m + 4) 2 := fin_rec' (2 * m + 4) 2
-  have e5_3 : (finishes (2 * m + 5) 3 : ℤ) = finishes (2 * m + 6) 2 - finishes (2 * m + 5) 1 := fin_rec' (2 * m + 5) 1
-  have e6_2 : (finishes (2 * m + 6) 2 : ℤ) = finishes (2 * m + 7) 1 - finishes (2 * m + 6) 0 := fin_rec' (2 * m + 6) 0
-  have e0_10 : (finishes (2 * m + 0) 10 : ℤ) = finishes (2 * m + 1) 9 - finishes (2 * m + 0) 8 := fin_rec' (2 * m + 0) 8
-  have e1_9 : (finishes (2 * m + 1) 9 : ℤ) = finishes (2 * m + 2) 8 - finishes (2 * m + 1) 7 := fin_rec' (2 * m + 1) 7
-  have e2_8 : (finishes (2 * m + 2) 8 : ℤ) = finishes (2 * m + 3) 7 - finishes (2 * m + 2) 6 := fin_rec' (2 * m + 2) 6
-  have e3_7 : (finishes (2 * m + 3) 7 : ℤ) = finishes (2 * m + 4) 6 - finishes (2 * m + 3) 5 := fin_rec' (2 * m + 3) 5
-  have e4_6 : (finishes (2 * m + 4) 6 : ℤ) = finishes (2 * m + 5) 5 - finishes (2 * m + 4) 4 := fin_rec' (2 * m + 4) 4
-  have e5_5 : (finishes (2 * m + 5) 5 : ℤ) = finishes (2 * m + 6) 4 - finishes (2 * m + 5) 3 := fin_rec' (2 * m + 5) 3
-  have e6_4 : (finishes (2 * m + 6) 4 : ℤ) = finishes (2 * m + 7) 3 - finishes (2 * m + 6) 2 := fin_rec' (2 * m + 6) 2
-  have e7_3 : (finishes (2 * m + 7) 3 : ℤ) = finishes (2 * m + 8) 2 - finishes (2 * m + 7) 1 := fin_rec' (2 * m + 7) 1
-  have e8_2 : (finishes (2 * m + 8) 2 : ℤ) = finishes (2 * m + 9) 1 - finishes (2 * m + 8) 0 := fin_rec' (2 * m + 8) 0
-  have o1 : (finishes (2 * m + 1) 1 : ℤ) = finishes (2 * m + 2) 0 := rfl
-  have o3 : (finishes (2 * m + 3) 1 : ℤ) = finishes (2 * m + 4) 0 := rfl
-  have o5 : (finishes (2 * m + 5) 1 : ℤ) = finishes (2 * m + 6) 0 := rfl
-  have o7 : (finishes (2 * m + 7) 1 : ℤ) = finishes (2 * m + 8) 0 := rfl
-  have o9 : (finishes (2 * m + 9) 1 : ℤ) = finishes (2 * m + 10) 0 := rfl
-  have c0 : (finishes (2 * m + 0) 0 : ℤ) = catalan (m + 0) := cat_eq m 0
-  have c1 : (finishes (2 * m + 2) 0 : ℤ) = catalan (m + 1) := cat_eq m 1
-  have c2 : (finishes (2 * m + 4) 0 : ℤ) = catalan (m + 2) := cat_eq m 2
-  have c3 : (finishes (2 * m + 6) 0 : ℤ) = catalan (m + 3) := cat_eq m 3
-  have c4 : (finishes (2 * m + 8) 0 : ℤ) = catalan (m + 4) := cat_eq m 4
-  have c5 : (finishes (2 * m + 10) 0 : ℤ) = catalan (m + 5) := cat_eq m 5
-  have heZ : (entry (m + 5) 5 : ℤ) = 24 * (finishes (2 * m + 0) 2 : ℤ) + 36 * (finishes (2 * m + 0) 4 : ℤ) + 24 * (finishes (2 * m + 0) 6 : ℤ) + 8 * (finishes (2 * m + 0) 8 : ℤ) + (finishes (2 * m + 0) 10 : ℤ) := by
-    rw [he]; push_cast; rfl
-  have cm : (catalan m : ℤ) = catalan (m + 0) := rfl
-  have goal : (entry (m + 5) 5 : ℤ) + (catalan (m + 4) : ℤ) + 4 * (catalan (m + 3) : ℤ) + 5 * (catalan (m + 1) : ℤ) + 5 * (catalan m : ℤ) = (catalan (m + 5) : ℤ) + (catalan (m + 2) : ℤ) := by
-    linarith
-  exact_mod_cast goal
+  zify at he ⊢
+  have := fin_rec' (2*m) 0; have := fin_rec' (2*m) 2; have := fin_rec' (2*m+1) 1; have := fin_rec' (2*m+2) 0
+  have := fin_rec' (2*m) 4; have := fin_rec' (2*m+1) 3; have := fin_rec' (2*m+2) 2
+  have := fin_rec' (2*m+3) 1; have := fin_rec' (2*m+4) 0; have := fin_rec' (2*m) 6
+  have := fin_rec' (2*m+1) 5; have := fin_rec' (2*m+2) 4; have := fin_rec' (2*m+3) 3
+  have := fin_rec' (2*m+4) 2; have := fin_rec' (2*m+5) 1; have := fin_rec' (2*m+6) 0
+  have := fin_rec' (2*m) 8; have := fin_rec' (2*m+1) 7; have := fin_rec' (2*m+2) 6
+  have := fin_rec' (2*m+3) 5; have := fin_rec' (2*m+4) 4; have := fin_rec' (2*m+5) 3
+  have := fin_rec' (2*m+6) 2; have := fin_rec' (2*m+7) 1; have := fin_rec' (2*m+8) 0; have := fo (2*m+1)
+  have := fo (2*m+3); have := fo (2*m+5); have := fo (2*m+7); have := fo (2*m+9); have := cat_eq m 0
+  have := cat_eq m 1; have := cat_eq m 2; have := cat_eq m 3; have := cat_eq m 4; have := cat_eq m 5
+  ring_nf at *
+  linarith
 
 theorem result : type_of% @OMA.S_oeis_a287548.main :=
   ⟨fun m _ => part4 m, fun m _ => part5 m⟩
