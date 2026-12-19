@@ -1,311 +1,48 @@
 import OMAReductions.R_mse_2751881_R2_H2_R1
 
+/-! Each `n = 10000004 + 9 * i` with `i < 300` gets `s = -337 - 3 * g 0`, `t = g 1`, `u = g 2`, `v = g 3`,
+read from row `i` of the table; the kernel checks all 300 rows. -/
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_mse_2751881_R2_H2_R1.H1 := by
-  intro n hlo hmod hnot hhi
-  let idx := (n - 10000004) / 9
-  have hidx_eq : n = 10000004 + 9 * idx := by omega
-  have hidx_lt : idx < 300 := by omega
-  rw [hidx_eq] at hnot ⊢
-  clear hlo hmod hhi hidx_eq
-  match idx, hidx_lt, hnot with
-  | 0, _, _ => exact ⟨-367, 347, 117, 105, by decide, by decide, ⟨-359, rfl⟩, ⟨16, rfl⟩, rfl⟩
-  | 1, _, h => exact absurd ⟨3, 3, 608, rfl⟩ h
-  | 2, _, _ => exact ⟨-379, 389, 161, 145, by decide, by decide, ⟨-431, rfl⟩, ⟨-23, rfl⟩, rfl⟩
-  | 3, _, h => exact absurd ⟨2, 60, 383, rfl⟩ h
-  | 4, _, h => exact absurd ⟨22, 59, 382, rfl⟩ h
-  | 5, _, _ => exact ⟨-379, 20, 3, 164, by decide, by decide, ⟨-194, rfl⟩, ⟨-236, rfl⟩, rfl⟩
-  | 6, _, _ => exact ⟨-394, 176, 48, 92, by decide, by decide, ⟨-269, rfl⟩, ⟨-50, rfl⟩, rfl⟩
-  | 7, _, _ => exact ⟨-373, 62, 75, 202, by decide, by decide, ⟨-299, rfl⟩, ⟨-272, rfl⟩, rfl⟩
-  | 8, _, h => exact absurd ⟨21, 46, 508, rfl⟩ h
-  | 9, _, _ => exact ⟨-376, 221, 36, 51, by decide, by decide, ⟨-242, rfl⟩, ⟨34, rfl⟩, rfl⟩
-  | 10, _, _ => exact ⟨-400, 242, 22, 48, by decide, by decide, ⟨-233, rfl⟩, ⟨49, rfl⟩, rfl⟩
-  | 11, _, h => exact absurd ⟨0, 4, 608, rfl⟩ h
-  | 12, _, h => exact absurd ⟨7, 70, 130, rfl⟩ h
-  | 13, _, _ => exact ⟨-382, 35, 68, 259, by decide, by decide, ⟨-293, rfl⟩, ⟨-371, rfl⟩, rfl⟩
-  | 14, _, h => exact absurd ⟨4, 57, 422, rfl⟩ h
-  | 15, _, h => exact absurd ⟨3, 53, 464, rfl⟩ h
-  | 16, _, _ => exact ⟨-397, 167, 73, 129, by decide, by decide, ⟨-308, rfl⟩, ⟨-110, rfl⟩, rfl⟩
-  | 17, _, _ => exact ⟨-397, 38, 17, 158, by decide, by decide, ⟨-224, rfl⟩, ⟨-218, rfl⟩, rfl⟩
-  | 18, _, h => exact absurd ⟨18, 53, 457, rfl⟩ h
-  | 19, _, h => exact absurd ⟨31, 65, 235, rfl⟩ h
-  | 20, _, h => exact absurd ⟨8, 17, 603, rfl⟩ h
-  | 21, _, h => exact absurd ⟨43, 43, 451, rfl⟩ h
-  | 22, _, h => exact absurd ⟨11, 58, 408, rfl⟩ h
-  | 23, _, h => exact absurd ⟨11, 71, 26, rfl⟩ h
-  | 24, _, h => exact absurd ⟨1, 4, 608, rfl⟩ h
-  | 25, _, h => exact absurd ⟨46, 62, 150, rfl⟩ h
-  | 26, _, h => exact absurd ⟨8, 71, 40, rfl⟩ h
-  | 27, _, _ => exact ⟨-388, 35, 14, 147, by decide, by decide, ⟨-215, rfl⟩, ⟨-203, rfl⟩, rfl⟩
-  | 28, _, _ => exact ⟨-391, 377, 59, 17, by decide, by decide, ⟨-284, rfl⟩, ⟨163, rfl⟩, rfl⟩
-  | 29, _, _ => exact ⟨-373, 122, 5, 56, by decide, by decide, ⟨-194, rfl⟩, ⟨-23, rfl⟩, rfl⟩
-  | 30, _, _ => exact ⟨-391, 209, 81, 119, by decide, by decide, ⟨-317, rfl⟩, ⟨-74, rfl⟩, rfl⟩
-  | 31, _, _ => exact ⟨-391, 332, 203, 216, by decide, by decide, ⟨-500, rfl⟩, ⟨-158, rfl⟩, rfl⟩
-  | 32, _, _ => exact ⟨-394, 134, 0, 72, by decide, by decide, ⟨-197, rfl⟩, ⟨-41, rfl⟩, rfl⟩
-  | 33, _, h => exact absurd ⟨39, 65, 157, rfl⟩ h
-  | 34, _, _ => exact ⟨-373, 89, 5, 69, by decide, by decide, ⟨-194, rfl⟩, ⟨-59, rfl⟩, rfl⟩
-  | 35, _, h => exact absurd ⟨25, 39, 539, rfl⟩ h
-  | 36, _, h => exact absurd ⟨19, 52, 465, rfl⟩ h
-  | 37, _, _ => exact ⟨-391, 26, 23, 190, by decide, by decide, ⟨-230, rfl⟩, ⟨-272, rfl⟩, rfl⟩
-  | 38, _, h => exact absurd ⟨38, 53, 397, rfl⟩ h
-  | 39, _, h => exact absurd ⟨33, 65, 221, rfl⟩ h
-  | 40, _, h => exact absurd ⟨19, 68, 197, rfl⟩ h
-  | 41, _, h => exact absurd ⟨8, 38, 558, rfl⟩ h
-  | 42, _, h => exact absurd ⟨16, 43, 531, rfl⟩ h
-  | 43, _, h => exact absurd ⟨3, 45, 524, rfl⟩ h
-  | 44, _, h => exact absurd ⟨38, 65, 171, rfl⟩ h
-  | 45, _, _ => exact ⟨-367, 14, 1, 158, by decide, by decide, ⟨-185, rfl⟩, ⟨-230, rfl⟩, rfl⟩
-  | 46, _, h => exact absurd ⟨30, 69, 58, rfl⟩ h
-  | 47, _, _ => exact ⟨-352, 191, 46, 57, by decide, by decide, ⟨-245, rfl⟩, ⟨10, rfl⟩, rfl⟩
-  | 48, _, _ => exact ⟨-367, 23, 21, 149, by decide, by decide, ⟨-215, rfl⟩, ⟨-212, rfl⟩, rfl⟩
-  | 49, _, h => exact absurd ⟨7, 47, 511, rfl⟩ h
-  | 50, _, _ => exact ⟨-391, 221, 3, 39, by decide, by decide, ⟨-200, rfl⟩, ⟨52, rfl⟩, rfl⟩
-  | 51, _, h => exact absurd ⟨33, 53, 421, rfl⟩ h
-  | 52, _, h => exact absurd ⟨15, 60, 378, rfl⟩ h
-  | 53, _, h => exact absurd ⟨3, 25, 594, rfl⟩ h
-  | 54, _, h => exact absurd ⟨6, 29, 586, rfl⟩ h
-  | 55, _, _ => exact ⟨-388, 95, 32, 105, by decide, by decide, ⟨-242, rfl⟩, ⟨-110, rfl⟩, rfl⟩
-  | 56, _, h => exact absurd ⟨7, 54, 454, rfl⟩ h
-  | 57, _, h => exact absurd ⟨4, 52, 473, rfl⟩ h
-  | 58, _, _ => exact ⟨-349, 65, 95, 223, by decide, by decide, ⟨-317, rfl⟩, ⟨-302, rfl⟩, rfl⟩
-  | 59, _, h => exact absurd ⟨28, 60, 351, rfl⟩ h
-  | 60, _, _ => exact ⟨-400, 56, 44, 172, by decide, by decide, ⟨-266, rfl⟩, ⟨-230, rfl⟩, rfl⟩
-  | 61, _, _ => exact ⟨-382, 17, 8, 189, by decide, by decide, ⟨-203, rfl⟩, ⟨-275, rfl⟩, rfl⟩
-  | 62, _, h => exact absurd ⟨18, 67, 232, rfl⟩ h
-  | 63, _, h => exact absurd ⟨22, 70, 76, rfl⟩ h
-  | 64, _, _ => exact ⟨-388, 302, 30, 6, by decide, by decide, ⟨-239, rfl⟩, ⟨142, rfl⟩, rfl⟩
-  | 65, _, h => exact absurd ⟨18, 22, 593, rfl⟩ h
-  | 66, _, h => exact absurd ⟨12, 71, 16, rfl⟩ h
-  | 67, _, h => exact absurd ⟨2, 4, 608, rfl⟩ h
-  | 68, _, h => exact absurd ⟨5, 68, 215, rfl⟩ h
-  | 69, _, h => exact absurd ⟨3, 71, 47, rfl⟩ h
-  | 70, _, _ => exact ⟨-385, 29, 35, 195, by decide, by decide, ⟨-245, rfl⟩, ⟨-278, rfl⟩, rfl⟩
-  | 71, _, h => exact absurd ⟨13, 51, 479, rfl⟩ h
-  | 72, _, h => exact absurd ⟨17, 24, 591, rfl⟩ h
-  | 73, _, _ => exact ⟨-388, 239, 8, 29, by decide, by decide, ⟨-206, rfl⟩, ⟨76, rfl⟩, rfl⟩
-  | 74, _, h => exact absurd ⟨0, 13, 606, rfl⟩ h
-  | 75, _, h => exact absurd ⟨29, 69, 78, rfl⟩ h
-  | 76, _, h => exact absurd ⟨24, 57, 404, rfl⟩ h
-  | 77, _, _ => exact ⟨-388, 335, 44, 11, by decide, by decide, ⟨-260, rfl⟩, ⟨151, rfl⟩, rfl⟩
-  | 78, _, h => exact absurd ⟨10, 13, 605, rfl⟩ h
-  | 79, _, _ => exact ⟨-388, 23, 28, 207, by decide, by decide, ⟨-236, rfl⟩, ⟨-299, rfl⟩, rfl⟩
-  | 80, _, h => exact absurd ⟨6, 67, 245, rfl⟩ h
-  | 81, _, h => exact absurd ⟨9, 71, 37, rfl⟩ h
-  | 82, _, h => exact absurd ⟨17, 70, 109, rfl⟩ h
-  | 83, _, h => exact absurd ⟨14, 68, 208, rfl⟩ h
-  | 84, _, h => exact absurd ⟨4, 61, 368, rfl⟩ h
-  | 85, _, h => exact absurd ⟨36, 66, 157, rfl⟩ h
-  | 86, _, h => exact absurd ⟨24, 37, 549, rfl⟩ h
-  | 87, _, h => exact absurd ⟨1, 13, 606, rfl⟩ h
-  | 88, _, _ => exact ⟨-400, 44, 2, 142, by decide, by decide, ⟨-203, rfl⟩, ⟨-191, rfl⟩, rfl⟩
-  | 89, _, h => exact absurd ⟨24, 52, 457, rfl⟩ h
-  | 90, _, h => exact absurd ⟨5, 36, 566, rfl⟩ h
-  | 91, _, _ => exact ⟨-397, 374, 53, 6, by decide, by decide, ⟨-278, rfl⟩, ⟨178, rfl⟩, rfl⟩
-  | 92, _, _ => exact ⟨-400, 284, 104, 124, by decide, by decide, ⟨-356, rfl⟩, ⟨-44, rfl⟩, rfl⟩
-  | 93, _, _ => exact ⟨-397, 152, 55, 112, by decide, by decide, ⟨-281, rfl⟩, ⟨-92, rfl⟩, rfl⟩
-  | 94, _, h => exact absurd ⟨3, 60, 383, rfl⟩ h
-  | 95, _, h => exact absurd ⟨21, 67, 224, rfl⟩ h
-  | 96, _, h => exact absurd ⟨25, 70, 24, rfl⟩ h
-  | 97, _, h => exact absurd ⟨34, 68, 70, rfl⟩ h
-  | 98, _, h => exact absurd ⟨35, 68, 35, rfl⟩ h
-  | 99, _, h => exact absurd ⟨20, 66, 255, rfl⟩ h
-  | 100, _, _ => exact ⟨-400, 296, 140, 162, by decide, by decide, ⟨-410, rfl⟩, ⟨-95, rfl⟩, rfl⟩
-  | 101, _, _ => exact ⟨-385, 368, 181, 176, by decide, by decide, ⟨-464, rfl⟩, ⟨-80, rfl⟩, rfl⟩
-  | 102, _, h => exact absurd ⟨3, 62, 352, rfl⟩ h
-  | 103, _, h => exact absurd ⟨21, 51, 471, rfl⟩ h
-  | 104, _, h => exact absurd ⟨13, 66, 267, rfl⟩ h
-  | 105, _, h => exact absurd ⟨4, 40, 550, rfl⟩ h
-  | 106, _, h => exact absurd ⟨12, 21, 598, rfl⟩ h
-  | 107, _, h => exact absurd ⟨11, 41, 544, rfl⟩ h
-  | 108, _, h => exact absurd ⟨22, 61, 352, rfl⟩ h
-  | 109, _, h => exact absurd ⟨16, 50, 485, rfl⟩ h
-  | 110, _, _ => exact ⟨-373, 275, 123, 139, by decide, by decide, ⟨-371, rfl⟩, ⟨-71, rfl⟩, rfl⟩
-  | 111, _, _ => exact ⟨-400, 263, 102, 129, by decide, by decide, ⟨-353, rfl⟩, ⟨-62, rfl⟩, rfl⟩
-  | 112, _, h => exact absurd ⟨23, 64, 294, rfl⟩ h
-  | 113, _, h => exact absurd ⟨53, 59, 58, rfl⟩ h
-  | 114, _, _ => exact ⟨-397, 107, 7, 87, by decide, by decide, ⟨-209, rfl⟩, ⟨-77, rfl⟩, rfl⟩
-  | 115, _, _ => exact ⟨-391, 62, 47, 160, by decide, by decide, ⟨-266, rfl⟩, ⟨-209, rfl⟩, rfl⟩
-  | 116, _, h => exact absurd ⟨18, 55, 437, rfl⟩ h
-  | 117, _, _ => exact ⟨-352, 143, 22, 37, by decide, by decide, ⟨-209, rfl⟩, ⟨16, rfl⟩, rfl⟩
-  | 118, _, _ => exact ⟨-373, 269, 43, 39, by decide, by decide, ⟨-251, rfl⟩, ⟨76, rfl⟩, rfl⟩
-  | 119, _, h => exact absurd ⟨7, 9, 607, rfl⟩ h
-  | 120, _, h => exact absurd ⟨11, 60, 381, rfl⟩ h
-  | 121, _, h => exact absurd ⟨15, 39, 551, rfl⟩ h
-  | 122, _, h => exact absurd ⟨46, 63, 103, rfl⟩ h
-  | 123, _, h => exact absurd ⟨37, 67, 84, rfl⟩ h
-  | 124, _, _ => exact ⟨-400, 260, 38, 56, by decide, by decide, ⟨-257, rfl⟩, ⟨46, rfl⟩, rfl⟩
-  | 125, _, _ => exact ⟨-382, 293, 66, 67, by decide, by decide, ⟨-290, rfl⟩, ⟨46, rfl⟩, rfl⟩
-  | 126, _, h => exact absurd ⟨7, 64, 315, rfl⟩ h
-  | 127, _, h => exact absurd ⟨49, 53, 305, rfl⟩ h
-  | 128, _, _ => exact ⟨-367, 179, 15, 35, by decide, by decide, ⟨-206, rfl⟩, ⟨37, rfl⟩, rfl⟩
-  | 129, _, _ => exact ⟨-355, 200, 19, 6, by decide, by decide, ⟨-206, rfl⟩, ⟨91, rfl⟩, rfl⟩
-  | 130, _, h => exact absurd ⟨2, 13, 606, rfl⟩ h
-  | 131, _, _ => exact ⟨-352, 155, 4, 3, by decide, by decide, ⟨-182, rfl⟩, ⟨73, rfl⟩, rfl⟩
-  | 132, _, h => exact absurd ⟨8, 51, 481, rfl⟩ h
-  | 133, _, h => exact absurd ⟨11, 61, 366, rfl⟩ h
-  | 134, _, _ => exact ⟨-397, 227, 61, 91, by decide, by decide, ⟨-290, rfl⟩, ⟨-23, rfl⟩, rfl⟩
-  | 135, _, _ => exact ⟨-346, 101, 8, 19, by decide, by decide, ⟨-185, rfl⟩, ⟨22, rfl⟩, rfl⟩
-  | 136, _, h => exact absurd ⟨23, 46, 505, rfl⟩ h
-  | 137, _, h => exact absurd ⟨16, 60, 377, rfl⟩ h
-  | 138, _, _ => exact ⟨-334, 206, 36, 6, by decide, by decide, ⟨-221, rfl⟩, ⟨94, rfl⟩, rfl⟩
-  | 139, _, h => exact absurd ⟨34, 62, 287, rfl⟩ h
-  | 140, _, h => exact absurd ⟨14, 59, 393, rfl⟩ h
-  | 141, _, h => exact absurd ⟨10, 40, 549, rfl⟩ h
-  | 142, _, _ => exact ⟨-397, 149, 113, 197, by decide, by decide, ⟨-368, rfl⟩, ⟨-221, rfl⟩, rfl⟩
-  | 143, _, h => exact absurd ⟨36, 46, 468, rfl⟩ h
-  | 144, _, _ => exact ⟨-385, 185, 23, 57, by decide, by decide, ⟨-227, rfl⟩, ⟨7, rfl⟩, rfl⟩
-  | 145, _, h => exact absurd ⟨29, 55, 414, rfl⟩ h
-  | 146, _, h => exact absurd ⟨48, 55, 287, rfl⟩ h
-  | 147, _, _ => exact ⟨-394, 23, 18, 199, by decide, by decide, ⟨-224, rfl⟩, ⟨-287, rfl⟩, rfl⟩
-  | 148, _, _ => exact ⟨-391, 125, 67, 139, by decide, by decide, ⟨-296, rfl⟩, ⟨-146, rfl⟩, rfl⟩
-  | 149, _, _ => exact ⟨-349, 314, 135, 130, by decide, by decide, ⟨-377, rfl⟩, ⟨-38, rfl⟩, rfl⟩
-  | 150, _, h => exact absurd ⟨41, 60, 273, rfl⟩ h
-  | 151, _, h => exact absurd ⟨12, 66, 268, rfl⟩ h
-  | 152, _, h => exact absurd ⟨24, 67, 213, rfl⟩ h
-  | 153, _, _ => exact ⟨-373, 236, 169, 212, by decide, by decide, ⟨-440, rfl⟩, ⟨-200, rfl⟩, rfl⟩
-  | 154, _, h => exact absurd ⟨49, 62, 42, rfl⟩ h
-  | 155, _, h => exact absurd ⟨52, 60, 32, rfl⟩ h
-  | 156, _, _ => exact ⟨-397, 215, 171, 237, by decide, by decide, ⟨-455, rfl⟩, ⟨-248, rfl⟩, rfl⟩
-  | 157, _, _ => exact ⟨-391, 260, 169, 208, by decide, by decide, ⟨-449, rfl⟩, ⟨-182, rfl⟩, rfl⟩
-  | 158, _, h => exact absurd ⟨3, 4, 608, rfl⟩ h
-  | 159, _, _ => exact ⟨-373, 218, 41, 56, by decide, by decide, ⟨-248, rfl⟩, ⟨25, rfl⟩, rfl⟩
-  | 160, _, h => exact absurd ⟨10, 71, 33, rfl⟩ h
-  | 161, _, h => exact absurd ⟨17, 59, 390, rfl⟩ h
-  | 162, _, h => exact absurd ⟨9, 32, 578, rfl⟩ h
-  | 163, _, _ => exact ⟨-397, 320, 53, 48, by decide, by decide, ⟨-278, rfl⟩, ⟨88, rfl⟩, rfl⟩
-  | 164, _, _ => exact ⟨-385, 305, 33, 1, by decide, by decide, ⟨-242, rfl⟩, ⟨151, rfl⟩, rfl⟩
-  | 165, _, _ => exact ⟨-382, 119, 6, 67, by decide, by decide, ⟨-200, rfl⟩, ⟨-41, rfl⟩, rfl⟩
-  | 166, _, h => exact absurd ⟨50, 55, 260, rfl⟩ h
-  | 167, _, h => exact absurd ⟨12, 70, 124, rfl⟩ h
-  | 168, _, h => exact absurd ⟨0, 59, 397, rfl⟩ h
-  | 169, _, h => exact absurd ⟨45, 51, 370, rfl⟩ h
-  | 170, _, _ => exact ⟨-337, 113, 77, 129, by decide, by decide, ⟨-284, rfl⟩, ⟨-137, rfl⟩, rfl⟩
-  | 171, _, h => exact absurd ⟨15, 29, 583, rfl⟩ h
-  | 172, _, h => exact absurd ⟨4, 53, 464, rfl⟩ h
-  | 173, _, h => exact absurd ⟨0, 58, 410, rfl⟩ h
-  | 174, _, _ => exact ⟨-379, 17, 25, 213, by decide, by decide, ⟨-227, rfl⟩, ⟨-311, rfl⟩, rfl⟩
-  | 175, _, h => exact absurd ⟨13, 23, 595, rfl⟩ h
-  | 176, _, _ => exact ⟨-397, 317, 47, 41, by decide, by decide, ⟨-269, rfl⟩, ⟨97, rfl⟩, rfl⟩
-  | 177, _, _ => exact ⟨-397, 278, 157, 188, by decide, by decide, ⟨-434, rfl⟩, ⟨-143, rfl⟩, rfl⟩
-  | 178, _, h => exact absurd ⟨11, 16, 603, rfl⟩ h
-  | 179, _, h => exact absurd ⟨12, 52, 471, rfl⟩ h
-  | 180, _, _ => exact ⟨-379, 251, 151, 185, by decide, by decide, ⟨-416, rfl⟩, ⟨-152, rfl⟩, rfl⟩
-  | 181, _, h => exact absurd ⟨1, 59, 397, rfl⟩ h
-  | 182, _, _ => exact ⟨-385, 179, 23, 59, by decide, by decide, ⟨-227, rfl⟩, ⟨1, rfl⟩, rfl⟩
-  | 183, _, h => exact absurd ⟨21, 59, 384, rfl⟩ h
-  | 184, _, _ => exact ⟨-388, 284, 28, 22, by decide, by decide, ⟨-236, rfl⟩, ⟨109, rfl⟩, rfl⟩
-  | 185, _, h => exact absurd ⟨5, 71, 46, rfl⟩ h
-  | 186, _, h => exact absurd ⟨1, 58, 410, rfl⟩ h
-  | 187, _, h => exact absurd ⟨41, 43, 463, rfl⟩ h
-  | 188, _, h => exact absurd ⟨52, 57, 180, rfl⟩ h
-  | 189, _, h => exact absurd ⟨30, 68, 133, rfl⟩ h
-  | 190, _, h => exact absurd ⟨44, 49, 398, rfl⟩ h
-  | 191, _, h => exact absurd ⟨12, 46, 516, rfl⟩ h
-  | 192, _, h => exact absurd ⟨40, 55, 361, rfl⟩ h
-  | 193, _, h => exact absurd ⟨39, 63, 223, rfl⟩ h
-  | 194, _, _ => exact ⟨-358, 152, 0, 24, by decide, by decide, ⟨-179, rfl⟩, ⟨40, rfl⟩, rfl⟩
-  | 195, _, h => exact absurd ⟨8, 48, 504, rfl⟩ h
-  | 196, _, h => exact absurd ⟨25, 68, 172, rfl⟩ h
-  | 197, _, h => exact absurd ⟨7, 69, 178, rfl⟩ h
-  | 198, _, _ => exact ⟨-382, 20, 28, 210, by decide, by decide, ⟨-233, rfl⟩, ⟨-305, rfl⟩, rfl⟩
-  | 199, _, _ => exact ⟨-397, 194, 67, 110, by decide, by decide, ⟨-299, rfl⟩, ⟨-68, rfl⟩, rfl⟩
-  | 200, _, h => exact absurd ⟨4, 45, 524, rfl⟩ h
-  | 201, _, h => exact absurd ⟨13, 43, 533, rfl⟩ h
-  | 202, _, h => exact absurd ⟨40, 65, 141, rfl⟩ h
-  | 203, _, h => exact absurd ⟨25, 27, 576, rfl⟩ h
-  | 204, _, h => exact absurd ⟨16, 19, 598, rfl⟩ h
-  | 205, _, _ => exact ⟨-382, 197, 0, 39, by decide, by decide, ⟨-191, rfl⟩, ⟨40, rfl⟩, rfl⟩
-  | 206, _, _ => exact ⟨-370, 38, 28, 134, by decide, by decide, ⟨-227, rfl⟩, ⟨-182, rfl⟩, rfl⟩
-  | 207, _, _ => exact ⟨-400, 119, 40, 111, by decide, by decide, ⟨-260, rfl⟩, ⟨-107, rfl⟩, rfl⟩
-  | 208, _, h => exact absurd ⟨23, 70, 65, rfl⟩ h
-  | 209, _, h => exact absurd ⟨40, 48, 433, rfl⟩ h
-  | 210, _, h => exact absurd ⟨0, 71, 48, rfl⟩ h
-  | 211, _, _ => exact ⟨-394, 155, 126, 211, by decide, by decide, ⟨-386, rfl⟩, ⟨-239, rfl⟩, rfl⟩
-  | 212, _, h => exact absurd ⟨44, 59, 262, rfl⟩ h
-  | 213, _, h => exact absurd ⟨35, 39, 512, rfl⟩ h
-  | 214, _, h => exact absurd ⟨26, 49, 478, rfl⟩ h
-  | 215, _, _ => exact ⟨-373, 212, 109, 146, by decide, by decide, ⟨-350, rfl⟩, ⟨-113, rfl⟩, rfl⟩
-  | 216, _, _ => exact ⟨-394, 230, 64, 92, by decide, by decide, ⟨-293, rfl⟩, ⟨-23, rfl⟩, rfl⟩
-  | 217, _, _ => exact ⟨-370, 329, 50, 1, by decide, by decide, ⟨-260, rfl⟩, ⟨163, rfl⟩, rfl⟩
-  | 218, _, _ => exact ⟨-397, 335, 183, 195, by decide, by decide, ⟨-473, rfl⟩, ⟨-125, rfl⟩, rfl⟩
-  | 219, _, h => exact absurd ⟨24, 56, 416, rfl⟩ h
-  | 220, _, _ => exact ⟨-391, 17, 23, 235, by decide, by decide, ⟨-230, rfl⟩, ⟨-344, rfl⟩, rfl⟩
-  | 221, _, h => exact absurd ⟨3, 13, 606, rfl⟩ h
-  | 222, _, h => exact absurd ⟨28, 67, 192, rfl⟩ h
-  | 223, _, h => exact absurd ⟨1, 71, 48, rfl⟩ h
-  | 224, _, h => exact absurd ⟨2, 59, 397, rfl⟩ h
-  | 225, _, _ => exact ⟨-400, 281, 6, 17, by decide, by decide, ⟨-209, rfl⟩, ⟨115, rfl⟩, rfl⟩
-  | 226, _, h => exact absurd ⟨4, 71, 47, rfl⟩ h
-  | 227, _, _ => exact ⟨-370, 119, 138, 249, by decide, by decide, ⟨-392, rfl⟩, ⟨-314, rfl⟩, rfl⟩
-  | 228, _, h => exact absurd ⟨42, 47, 429, rfl⟩ h
-  | 229, _, h => exact absurd ⟨2, 58, 410, rfl⟩ h
-  | 230, _, _ => exact ⟨-373, 77, 69, 169, by decide, by decide, ⟨-290, rfl⟩, ⟨-215, rfl⟩, rfl⟩
-  | 231, _, _ => exact ⟨-394, 185, 134, 203, by decide, by decide, ⟨-398, rfl⟩, ⟨-212, rfl⟩, rfl⟩
-  | 232, _, h => exact absurd ⟨16, 65, 287, rfl⟩ h
-  | 233, _, h => exact absurd ⟨14, 56, 430, rfl⟩ h
-  | 234, _, _ => exact ⟨-358, 32, 20, 106, by decide, by decide, ⟨-209, rfl⟩, ⟨-143, rfl⟩, rfl⟩
-  | 235, _, h => exact absurd ⟨21, 57, 410, rfl⟩ h
-  | 236, _, _ => exact ⟨-394, 134, 10, 74, by decide, by decide, ⟨-212, rfl⟩, ⟨-44, rfl⟩, rfl⟩
-  | 237, _, _ => exact ⟨-334, 71, 24, 33, by decide, by decide, ⟨-203, rfl⟩, ⟨-14, rfl⟩, rfl⟩
-  | 238, _, h => exact absurd ⟨22, 47, 500, rfl⟩ h
-  | 239, _, h => exact absurd ⟨0, 70, 132, rfl⟩ h
-  | 240, _, _ => exact ⟨-400, 164, 14, 70, by decide, by decide, ⟨-221, rfl⟩, ⟨-23, rfl⟩, rfl⟩
-  | 241, _, _ => exact ⟨-391, 314, 33, 6, by decide, by decide, ⟨-245, rfl⟩, ⟨148, rfl⟩, rfl⟩
-  | 242, _, _ => exact ⟨-379, 119, 9, 65, by decide, by decide, ⟨-203, rfl⟩, ⟨-38, rfl⟩, rfl⟩
-  | 243, _, _ => exact ⟨-352, 53, 24, 79, by decide, by decide, ⟨-212, rfl⟩, ⟨-92, rfl⟩, rfl⟩
-  | 244, _, h => exact absurd ⟨5, 10, 607, rfl⟩ h
-  | 245, _, h => exact absurd ⟨22, 48, 493, rfl⟩ h
-  | 246, _, h => exact absurd ⟨13, 70, 122, rfl⟩ h
-  | 247, _, h => exact absurd ⟨33, 39, 519, rfl⟩ h
-  | 248, _, _ => exact ⟨-373, 347, 115, 105, by decide, by decide, ⟨-359, rfl⟩, ⟨16, rfl⟩, rfl⟩
-  | 249, _, h => exact absurd ⟨54, 56, 158, rfl⟩ h
-  | 250, _, _ => exact ⟨-373, 233, 29, 35, by decide, by decide, ⟨-230, rfl⟩, ⟨64, rfl⟩, rfl⟩
-  | 251, _, h => exact absurd ⟨4, 60, 383, rfl⟩ h
-  | 252, _, h => exact absurd ⟨0, 5, 608, rfl⟩ h
-  | 253, _, h => exact absurd ⟨35, 67, 123, rfl⟩ h
-  | 254, _, _ => exact ⟨-388, 146, 114, 196, by decide, by decide, ⟨-365, rfl⟩, ⟨-221, rfl⟩, rfl⟩
-  | 255, _, h => exact absurd ⟨5, 57, 422, rfl⟩ h
-  | 256, _, h => exact absurd ⟨46, 59, 237, rfl⟩ h
-  | 257, _, h => exact absurd ⟨23, 59, 380, rfl⟩ h
-  | 258, _, _ => exact ⟨-385, 383, 67, 27, by decide, by decide, ⟨-293, rfl⟩, ⟨151, rfl⟩, rfl⟩
-  | 259, _, h => exact absurd ⟨4, 62, 352, rfl⟩ h
-  | 260, _, _ => exact ⟨-382, 14, 0, 204, by decide, by decide, ⟨-191, rfl⟩, ⟨-299, rfl⟩, rfl⟩
-  | 261, _, h => exact absurd ⟨25, 55, 425, rfl⟩ h
-  | 262, _, _ => exact ⟨-394, 146, 76, 142, by decide, by decide, ⟨-311, rfl⟩, ⟨-140, rfl⟩, rfl⟩
-  | 263, _, _ => exact ⟨-382, 365, 182, 177, by decide, by decide, ⟨-464, rfl⟩, ⟨-83, rfl⟩, rfl⟩
-  | 264, _, _ => exact ⟨-391, 173, 39, 81, by decide, by decide, ⟨-254, rfl⟩, ⟨-35, rfl⟩, rfl⟩
-  | 265, _, h => exact absurd ⟨1, 5, 608, rfl⟩ h
-  | 266, _, h => exact absurd ⟨2, 71, 48, rfl⟩ h
-  | 267, _, h => exact absurd ⟨12, 44, 528, rfl⟩ h
-  | 268, _, h => exact absurd ⟨37, 56, 367, rfl⟩ h
-  | 269, _, _ => exact ⟨-400, 365, 48, 5, by decide, by decide, ⟨-272, rfl⟩, ⟨175, rfl⟩, rfl⟩
-  | 270, _, _ => exact ⟨-397, 233, 179, 237, by decide, by decide, ⟨-467, rfl⟩, ⟨-239, rfl⟩, rfl⟩
-  | 271, _, h => exact absurd ⟨24, 30, 571, rfl⟩ h
-  | 272, _, h => exact absurd ⟨8, 71, 41, rfl⟩ h
-  | 273, _, h => exact absurd ⟨30, 44, 502, rfl⟩ h
-  | 274, _, _ => exact ⟨-382, 332, 52, 28, by decide, by decide, ⟨-269, rfl⟩, ⟨124, rfl⟩, rfl⟩
-  | 275, _, _ => exact ⟨-400, 41, 0, 147, by decide, by decide, ⟨-200, rfl⟩, ⟨-200, rfl⟩, rfl⟩
-  | 276, _, h => exact absurd ⟨12, 71, 18, rfl⟩ h
-  | 277, _, h => exact absurd ⟨16, 20, 597, rfl⟩ h
-  | 278, _, _ => exact ⟨-397, 335, 43, 23, by decide, by decide, ⟨-263, rfl⟩, ⟨133, rfl⟩, rfl⟩
-  | 279, _, h => exact absurd ⟨8, 42, 540, rfl⟩ h
-  | 280, _, h => exact absurd ⟨55, 56, 126, rfl⟩ h
-  | 281, _, h => exact absurd ⟨9, 61, 367, rfl⟩ h
-  | 282, _, h => exact absurd ⟨42, 59, 283, rfl⟩ h
-  | 283, _, _ => exact ⟨-394, 263, 4, 21, by decide, by decide, ⟨-203, rfl⟩, ⟨100, rfl⟩, rfl⟩
-  | 284, _, _ => exact ⟨-376, 152, 12, 52, by decide, by decide, ⟨-206, rfl⟩, ⟨-2, rfl⟩, rfl⟩
-  | 285, _, _ => exact ⟨-391, 146, 7, 66, by decide, by decide, ⟨-206, rfl⟩, ⟨-26, rfl⟩, rfl⟩
-  | 286, _, _ => exact ⟨-397, 329, 35, 3, by decide, by decide, ⟨-251, rfl⟩, ⟨160, rfl⟩, rfl⟩
-  | 287, _, _ => exact ⟨-397, 146, 79, 148, by decide, by decide, ⟨-317, rfl⟩, ⟨-149, rfl⟩, rfl⟩
-  | 288, _, _ => exact ⟨-400, 308, 210, 238, by decide, by decide, ⟨-515, rfl⟩, ⟨-203, rfl⟩, rfl⟩
-  | 289, _, _ => exact ⟨-355, 170, 39, 56, by decide, by decide, ⟨-236, rfl⟩, ⟨1, rfl⟩, rfl⟩
-  | 290, _, _ => exact ⟨-385, 197, 15, 47, by decide, by decide, ⟨-215, rfl⟩, ⟨28, rfl⟩, rfl⟩
-  | 291, _, _ => exact ⟨-400, 371, 54, 21, by decide, by decide, ⟨-281, rfl⟩, ⟨154, rfl⟩, rfl⟩
-  | 292, _, _ => exact ⟨-355, 143, 91, 145, by decide, by decide, ⟨-314, rfl⟩, ⟨-146, rfl⟩, rfl⟩
-  | 293, _, _ => exact ⟨-385, 44, 75, 252, by decide, by decide, ⟨-305, rfl⟩, ⟨-356, rfl⟩, rfl⟩
-  | 294, _, _ => exact ⟨-391, 209, 95, 137, by decide, by decide, ⟨-338, rfl⟩, ⟨-101, rfl⟩, rfl⟩
-  | 295, _, h => exact absurd ⟨2, 70, 132, rfl⟩ h
-  | 296, _, h => exact absurd ⟨36, 67, 106, rfl⟩ h
-  | 297, _, _ => exact ⟨-391, 92, 65, 160, by decide, by decide, ⟨-293, rfl⟩, ⟨-194, rfl⟩, rfl⟩
-  | 298, _, h => exact absurd ⟨5, 52, 473, rfl⟩ h
-  | 299, _, _ => exact ⟨-397, 236, 27, 52, by decide, by decide, ⟨-239, rfl⟩, ⟨40, rfl⟩, rfl⟩
-  | _ + 300, h, _ => omega
+  intro n _ _ _ _
+  have h : ∀ i < 300, (fun g : ℕ → ℤ => (-337 - 3 * g 0) % 3 = 2 ∧ g 1 % 3 = 2 ∧ 2 ∣ -337 - 3 * g 0 - 3 * g 2 ∧
+      2 ∣ g 1 - 3 * g 3 ∧ 4 * (-((10000004 + 9 * i : ℕ) : ℤ)) = (-337 - 3 * g 0) ^ 3 + g 1 ^ 3 +
+      27 * ((-337 - 3 * g 0) * g 2 ^ 2 + g 1 * g 3 ^ 2)) fun j => List.getD (List.drop (4 * i) [
+    1,302,58,18,1,-43,8,5,4,89,11,35,4,140,5,0,5,104,2,30,-2,62,29,46,6,281,61,49,1,47,28,71,1,8,10,
+    32,-1,-19,0,73,7,20,12,116,0,50,21,40,-2,5,21,39,7,47,8,71,1,-10,8,20,2,8,5,52,3,44,2,34,0,32,19,
+    42,1,86,42,80,8,68,9,64,5,56,6,50,3,83,6,23,1,2,10,64,-7,65,32,3,0,227,47,33,7,245,72,79,0,95,31,
+    49,1,77,12,9,7,2,34,562,2,2,5,104,-8,5,97,721,5,5,4,167,0,77,19,23,7,239,72,81,0,-73,11,11,5,101,
+    2,31,5,8,2,130,6,8,59,420,8,101,1,47,0,74,19,24,0,71,19,25,3,23,6,53,0,65,15,5,5,95,2,33,6,5,11,
+    209,0,-52,13,6,0,215,41,25,3,5,56,477,0,47,15,13,6,170,7,8,5,2,2,260,4,32,5,56,3,80,6,24,0,68,19,
+    26,0,-43,5,35,0,44,15,14,5,92,2,34,3,11,10,89,7,2,0,330,3,77,6,25,1,-4,8,32,5,149,18,29,2,65,1,7,
+    1,59,10,3,0,17,69,301,-6,-40,23,52,-6,-43,5,79,-2,308,73,42,6,41,1,65,0,38,15,16,7,92,4,46,7,53,
+    14,73,0,11,17,55,3,71,6,27,5,2,4,264,8,80,135,292,0,89,17,9,0,-94,9,8,2,197,49,53,-4,320,251,244,
+    -1,74,24,32,2,26,13,52,7,2,52,770,1,53,10,7,2,71,1,1,-4,-4,25,42,0,23,115,437,4,158,13,6,8,5,73,
+    661,7,233,72,83,-1,-28,0,60,4,56,27,78,3,14,2,62,4,86,11,36,-1,68,32,58,4,80,83,176,0,65,19,27,-7,
+    5,36,139,2,119,19,25,5,89,2,35,1,254,44,10,2,2,7,122,4,41,1,47,3,17,84,383,-2,-1,15,253,8,80,5,56,
+    2,95,35,65,1,-1,0,161,6,11,39,255,4,2,9,246,3,230,40,26,3,29,6,47,6,89,1,41,0,-4,5,118,6,65,7,53,
+    7,29,6,89,3,68,6,28,5,143,22,37,4,11,19,141,2,128,21,26,3,164,54,74,0,8,45,278,-1,2,44,522,-5,-85,
+    2,51,0,143,35,41,-3,23,26,45,3,2,0,162,9,71,26,87,10,179,15,35,4,68,7,38,-10,-157,3,41,5,155,4,3,
+    1,14,16,66,2,14,7,46,-1,-52,8,38,0,2,45,556,12,233,9,3,9,131,46,87,-1,206,36,6,2,68,3,8,7,8,10,
+    178,1,-49,0,21,5,158,8,8,0,-4,9,96,9,164,14,36,4,20,7,74,2,101,9,5,-2,50,29,52,5,50,28,90,3,41,6,
+    39,0,47,17,25,-2,56,39,80,0,131,21,3,2,26,1,22,0,-1,13,85,0,68,15,0,6,281,55,39,-2,-16,3,92,3,50,
+    48,130,5,53,36,105,0,-109,3,11,4,62,13,48,-1,98,22,16,8,50,7,74,-1,56,18,0,0,182,75,94,-1,-130,6,
+    8,2,20,11,52,3,20,42,182,-2,56,21,4,-2,107,41,59,3,29,24,93,3,8,2,82,1,-1,2,157,8,161,9,29,2,68,5,
+    12,3,86,4,20,3,11,0,69,2,239,57,51,0,14,19,64,1,-58,0,18,1,-79,2,9,3,32,0,40,-1,-73,16,5,10,47,69,
+    211,0,248,93,96,3,2,2,164,0,62,19,28,-2,-1,5,361,1,275,92,87,2,5,7,77,-8,8,81,462,0,-25,5,47,-1,
+    95,20,1,7,8,80,560,6,2,39,598,1,56,24,54,8,74,3,58,3,92,0,16,1,-25,6,23,1,-64,6,8,1,23,20,69,-1,
+    -76,16,0,0,32,15,18,-2,-13,7,97,3,17,16,91,2,29,9,37,3,65,6,29,1,38,34,98,0,-94,3,18,9,146,0,36,0,
+    8,15,38,7,8,98,676,0,110,33,48,1,-70,6,4,5,173,46,63,4,41,113,333,3,53,32,87,0,5,23,151,7,23,52,
+    227,3,8,6,90,-1,65,94,209,-4,-1,9,429,1,101,38,65,2,191,27,5,0,2,15,76,7,2,98,1352,4,26,9,68,4,5,
+    15,185,7,11,156,901,0,77,25,41,0,-88,7,16,4,83,95,197,-8,-172,3,30,3,2,6,180,0,134,35,44,0,-85,11,
+    3,-1,71,24,33,0,53,81,201,-2,26,21,16,-2,5,35,231,5,5,6,171,1,-46,8,4,1,59,40,93,7,182,4,0,-2,98,
+    23,4,3,2,12,226,-1,-31,0,57,2,29,21,75,-1,-1,2,317,4,83,11,37,2,164,21,2,1,32,12,26,2,32,89,292,3,
+    86,48,98,0,-16,9,48,-2,47,25,37,3,5,14,155,-2,95,23,7,5,149,8,15,7,80,2,50,-1,-55,6,39,4,101,5,25,
+    2,164,181,260,5,332,168,162,-1,41,44,115,0,5,69,555,2,8,13,94,7,2,38,606,0,32,43,132,6,317,59,27,
+    0,-100,9,0,1,98,30,50,1,59,32,73,4,29,87,307,5,29,64,233,0,65,41,87,1,-7,8,25,0,5,137,1119,5,161,
+    8,3,0,-1,1,253,2,2,13,188,5,242,34,8,8,50,3,72,7,26,6,94,4,248,199,232,3,116,4,0,2,2,15,212,1,68,
+    20,38,0,-118,3,2,4,53,51,137,1,-49,8,1,0,125,35,47,2,74,7,14,1,50,10,8,6,26,1,82,1,296,54,4,7,5,
+    86,757,-1,-4,16,64,-6,-148,5,32]) j 0 := by
+    decide +kernel
+  obtain ⟨i, hi, rfl⟩ : ∃ i < 300, n = 10000004 + 9 * i := ⟨(n - 10000004) / 9, by omega, by omega⟩
+  exact ⟨_, _, _, _, h i hi⟩
