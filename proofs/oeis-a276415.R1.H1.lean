@@ -1,219 +1,167 @@
 import OMAReductions.R_oeis_a276415_R1
+-- Credit: @LordMike (`U` from the project kernel toolkit, KT_Tools)
 
-/-!
-# Prime plus a cube and a fourth power through 10000
-Credit: @Oceanswave
+/-! `PM` has bit `v` only for `C v` (prime below `101 ^ 2`). Index `k < 242` stands for `x = k / 11`,
+`y = k % 11`, and `W k` is `PM` shifted by `x ^ 3 + y ^ 4`. `A k` / `D k` hold the `n` hit by at least one /
+two indices below `k`; the kernel checks both on `[2, 10000]` (`D` together with the exceptions). -/
 
-For each selected pair (x,y), translate the prime bit set by x³+y⁴. One bit
-in a translate supplies a prime witness. A hit in two different translates
-supplies distinct ordered representations. Both coverage statements are
-checked by the kernel.
--/
-namespace PrimePowers
+namespace A276415s
+
 open OMA.S_oeis_a276415
-abbrev Tuple := ℕ × ℕ × ℕ
-def reps (n : ℕ) : Set Tuple := {t | P n t.1 t.2.1 t.2.2}
 
-lemma finite_reps (n : ℕ) : (reps n).Finite := by
-  apply (Set.finite_Iic ((n,n,n) : Tuple)).subset
-  rintro ⟨q,x,y⟩ ⟨_,he⟩
-  change q≤n ∧ x≤n ∧ y≤n
-  dsimp at he
-  have hx : x ≤ x^3 := Nat.le_self_pow (by decide) _
-  have hy : y ≤ y^4 := Nat.le_self_pow (by decide) _
-  omega
-
-lemma one_count : a 1 = 0 := by
-  have empty : reps 1 = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    rintro ⟨q,x,y⟩ ⟨hp,he⟩
-    dsimp at hp he
-    have := hp.two_le
-    omega
-  change (reps 1).ncard = 0
-  rw [empty,Set.ncard_empty]
-
-def positions : List ℕ → ℕ
+def U (f : ℕ → ℕ) : List ℕ → ℕ
   | [] => 0
-  | k :: ks => (1 <<< k) ||| positions ks
+  | a :: l => f a ||| U f l
 
-lemma position_mem {xs : List ℕ} {n : ℕ} (h : (positions xs).testBit n = true) : n ∈ xs := by
-  induction xs with
-  | nil => simp [positions] at h
-  | cons k ks ih =>
-    simp only [positions,Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,
-      decide_eq_true_eq,Nat.testBit_one_eq_true_iff_self_eq_zero] at h
-    rcases h with ⟨_,_⟩ | ht
-    · exact List.mem_cons.mpr (Or.inl (by omega))
-    · exact List.mem_cons_of_mem _ (ih ht)
+theorem U_bit (f : ℕ → ℕ) (i : ℕ) : ∀ l, (U f l).testBit i = true ↔ ∃ a ∈ l, (f a).testBit i = true
+  | [] => by simp [U]
+  | a :: l => by simp only [U, Nat.testBit_or, Bool.or_eq_true, U_bit f i l, List.mem_cons, exists_eq_or_imp]
 
+def F : ℕ := Nat.factorial 100
 
+def C (q : ℕ) : Bool :=
+  decide (2 ≤ q) && (Nat.gcd q F == 1 || decide (q ≤ 100) && Nat.gcd q (q - 1).factorial == 1)
 
-/-- Every composite through 10000 has a proper divisor at most 100. -/
-def screened (q : ℕ) : Bool :=
-  if q ≤ 100 then decide q.Prime else decide (q ≤ 10000 ∧ q.gcd 93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000 = 1)
+theorem C_prime {q : ℕ} (h : C q = true) (hq : q < 10201) : q.Prime := by
+  simp only [C, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq] at h
+  by_contra hn
+  have h2 := Nat.minFac_sq_le_self (by omega) hn
+  have hd := Nat.minFac_prime (show q ≠ 1 by omega)
+  have h3 := hd.two_le
+  have hlt : q.minFac < q := by nlinarith
+  have key : ∀ k, q.minFac ≤ k → Nat.gcd q k.factorial = 1 → False := fun k hk hg => by
+    have := Nat.dvd_gcd (Nat.minFac_dvd q) (Nat.dvd_factorial hd.pos hk)
+    rw [hg, Nat.dvd_one] at this
+    exact hd.one_lt.ne' this
+  rcases h.2 with h | ⟨-, h⟩
+  · exact key 100 (by nlinarith) h
+  · exact key (q - 1) (by omega) h
 
-lemma screened_prime {q : ℕ} (hq : screened q = true) : q.Prime := by
-  unfold screened at hq
-  split at hq
-  · exact of_decide_eq_true hq
-  · rename_i large
-    obtain ⟨hqmax,hcop⟩ := of_decide_eq_true hq
-    have cop : q.Coprime (Nat.factorial 100) := by
-      change q.gcd (Nat.factorial 100) = 1
-      have fact : Nat.factorial 100 = 93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000 := by decide +kernel
-      rwa [fact]
-    apply Nat.prime_def_le_sqrt.mpr
-    refine ⟨by omega, fun m hm hms hd => ?_⟩
-    have small : m ≤ 100 := hms.trans (Nat.le_of_lt_succ (Nat.sqrt_lt.mpr (show q < 101*101 by omega)))
-    have eq := Nat.eq_one_of_dvd_coprimes cop hd (Nat.dvd_factorial (by omega) small)
-    omega
+def PB (b : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | i + 1 => PB b i ||| bif C (256 * b + i) then 2 ^ i else 0
 
-def block0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151]
-def block1 : List ℕ := [157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359]
-def block2 : List ℕ := [367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593]
-def block3 : List ℕ := [599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827]
-def block4 : List ℕ := [829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069]
-def block5 : List ℕ := [1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321]
-def block6 : List ℕ := [1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601]
-def block7 : List ℕ := [1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877]
-def block8 : List ℕ := [1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143]
-def block9 : List ℕ := [2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423]
-def block10 : List ℕ := [2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713]
-def block11 : List ℕ := [2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011]
-def block12 : List ℕ := [3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323]
-def block13 : List ℕ := [3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607]
-def block14 : List ℕ := [3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907]
-def block15 : List ℕ := [3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211]
-def block16 : List ℕ := [4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513]
-def block17 : List ℕ := [4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813]
-def block18 : List ℕ := [4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113]
-def block19 : List ℕ := [5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443]
-def block20 : List ℕ := [5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743]
-def block21 : List ℕ := [5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073]
-def block22 : List ℕ := [6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359]
-def block23 : List ℕ := [6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701]
-def block24 : List ℕ := [6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997]
-def block25 : List ℕ := [7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349]
-def block26 : List ℕ := [7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669]
-def block27 : List ℕ := [7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009]
-def block28 : List ℕ := [8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317]
-def block29 : List ℕ := [8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677]
-def block30 : List ℕ := [8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971]
-def block31 : List ℕ := [8999, 9001, 9007, 9011, 9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311]
-def block32 : List ℕ := [9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587, 9601, 9613, 9619, 9623]
-def block33 : List ℕ := [9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929]
-def block34 : List ℕ := [9931, 9941, 9949, 9967, 9973]
-def primes : List ℕ := block0 ++ block1 ++ block2 ++ block3 ++ block4 ++ block5 ++ block6 ++ block7 ++ block8 ++ block9 ++ block10 ++ block11 ++ block12 ++ block13 ++ block14 ++ block15 ++ block16 ++ block17 ++ block18 ++ block19 ++ block20 ++ block21 ++ block22 ++ block23 ++ block24 ++ block25 ++ block26 ++ block27 ++ block28 ++ block29 ++ block30 ++ block31 ++ block32 ++ block33 ++ block34
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 3000000 in
-lemma primes_ok : primes.all screened = true := by decide +kernel
+def PM' : ℕ → ℕ
+  | 0 => 0
+  | b + 1 => PM' b ||| (PB b 256 <<< (256 * b))
 
-def mask : ℕ := 0x20800020200a08000820008800800a08008220020808008820028000208820028000020200a00020020800a08820020008000000008808200200800208008208a00000a28028200820800208000020a20008808000200a20000200028008200208800820200220800220800020800800000808020a00200028828000000a08008020220800000020800008a00200a08028008800008800020208220800820808220220208000820028800200a00020200800008a00820200200000000820008800a08800000028020208020000020020800228800220800008228028020000800808820008000008208020228200200820008000020a00020000000800a00220808008200008a20800200200208200000220000000a20020008820008808820220000208800020008800a08220028028220208200808028220000a08000200020800020000020000a00028020028020008000000208820200828800208020000808000028200208000008020020008800808200220808208828028000000208808000800a08200020228800008028028000a00000220008020a00a00820028200020000800808000220a08028800020200000008020220000a00000820000020200820828200820208208028008020a08200800020220808a00000200800808028020200200a00820800208820200008800008200000020008008800008200028028220a08800820208200808800000020a20000208020220800200a28828000800000008020220820000008828008a00008a08000020a20800a20808208200000008800200800208200028200200000228800020020200808800208000000820828008220000808008000a00a08820800228020808228008020800200208020000000800220028228800000808000220a00008008008200820a08a00020000820808000820028000008a20800200a00008208820000a00200208000200820200a00800000020208028028200a00a00a08020000020000a20008228000800828008200020a00000828208a00200000800008800a08a08800020220008028800200a00008220008028200000820808020220800228008000820808220800200a00800a00828228020800808000028a20200020000208000a00028028008800a08820828000000800a28000020220208008820028800000200028020000208800820020220008808028000000a08220008008020208200808000220808220008000a20a00200800220200a00828808228820808a00800200220200028008000020a08808020000800000220808008220008208008220a20800208828200000a00220820228000808a00020208800000800020200a20a00028008028a00208020008028020808a20808200000a00028000208200200a28820008000808008020028820000820820200a00200a20000028820000200828228220008808808220800808008008228a00800828808228800200800020208200000000828008a20a08a00008020020a08220020208200808028000020820208228800020a00a00828028220020808208800208220200808800008a20008a20008028a00a00200800220220808820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28ac
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 3000000 in
-lemma mask_eq : mask = positions primes := by decide +kernel
+def PM : ℕ := PM' 40
 
-def offset (i : ℕ) := (i%22)^3+(i/22)^4
-def label (i : ℕ) := mask <<< offset i
-def assemble (i q : ℕ) : Tuple := (q,i%22,i/22)
-def index (t : Tuple) := t.2.1+22*t.2.2
-lemma recover (i q : ℕ) : index (assemble i q) = i := by simp [index,assemble,Nat.mod_add_div]
+theorem PB_bit (b : ℕ) : ∀ k i, (PB b k).testBit i = true → i < k ∧ C (256 * b + i) = true
+  | 0, i, h => by simp [PB] at h
+  | k + 1, i, h => by
+    rw [PB, Nat.testBit_or, Bool.or_eq_true] at h
+    rcases h with h | h
+    · have := PB_bit b k i h
+      exact ⟨by omega, this.2⟩
+    · cases hc : C (256 * b + k) <;> rw [hc] at h
+      · simp at h
+      · simp only [cond_true, Nat.testBit_two_pow, decide_eq_true_eq] at h
+        subst h
+        exact ⟨by omega, hc⟩
 
-lemma translate {i n : ℕ} (h : (label i).testBit n = true) :
-    ∃ q, assemble i q ∈ reps n := by
-  simp only [label,Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at h
-  have mem : n-offset i ∈ primes := position_mem (by rw [← mask_eq]; exact h.2)
-  have prime := screened_prime (List.all_eq_true.mp primes_ok _ mem)
-  refine ⟨_,prime,?_⟩
-  change n-offset i+(i%22)^3+(i/22)^4=n
-  have le := h.1
-  dsimp [offset] at le ⊢
+theorem PM'_bit : ∀ c v, (PM' c).testBit v = true → C v = true
+  | 0, v, h => by simp [PM'] at h
+  | c + 1, v, h => by
+    rw [PM', Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft, Bool.and_eq_true,
+      decide_eq_true_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact PM'_bit c v h
+    · have := (PB_bit c 256 _ h2).2
+      rwa [Nat.add_sub_cancel' h1] at this
+
+def W (k : ℕ) : ℕ := PM <<< ((k / 11) ^ 3 + (k % 11) ^ 4)
+
+theorem W_bit {k n : ℕ} (h : (W k).testBit n = true) (hn : n ≤ 10000) :
+    P n (n - ((k / 11) ^ 3 + (k % 11) ^ 4)) (k / 11) (k % 11) := by
+  rw [W, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨C_prime (PM'_bit _ _ h.2) (by omega), by omega⟩
+
+def A : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => A k ||| W k
+
+def D : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => D k ||| (A k &&& W k)
+
+theorem A_bit {n : ℕ} : ∀ {k}, (A k).testBit n = true → ∃ t < k, (W t).testBit n = true
+  | 0, h => by simp [A] at h
+  | k + 1, h => by
+    rw [A, Nat.testBit_or, Bool.or_eq_true] at h
+    rcases h with h | h
+    · obtain ⟨t, ht, h⟩ := A_bit h
+      exact ⟨t, by omega, h⟩
+    · exact ⟨k, by omega, h⟩
+
+theorem D_bit {n : ℕ} : ∀ {k}, (D k).testBit n = true →
+    ∃ t < k, ∃ s < k, t ≠ s ∧ (W t).testBit n = true ∧ (W s).testBit n = true
+  | 0, h => by simp [D] at h
+  | k + 1, h => by
+    rw [D, Nat.testBit_or, Nat.testBit_and, Bool.or_eq_true, Bool.and_eq_true] at h
+    rcases h with h | ⟨h1, h2⟩
+    · obtain ⟨t, ht, s, hs, h⟩ := D_bit h
+      exact ⟨t, by omega, s, by omega, h⟩
+    · obtain ⟨t, ht, h⟩ := A_bit h1
+      exact ⟨t, by omega, k, by omega, by omega, h, h2⟩
+
+def EL : List ℕ := [2, 9, 10, 16, 17, 36, 52, 502]
+
+def E : ℕ := U (2 ^ ·) EL
+
+theorem E_bit {n : ℕ} (h : E.testBit n = true) : n ∈ ({2, 9, 10, 16, 17, 36, 52, 502} : Finset ℕ) := by
+  obtain ⟨a, ha, h⟩ := (U_bit _ n EL).1 h
+  rw [Nat.testBit_two_pow, decide_eq_true_eq] at h
+  subst h
+  simpa [EL] using ha
+
+set_option maxRecDepth 100000 in
+theorem hA : (A 242 >>> 2) % 2 ^ 9999 = 2 ^ 9999 - 1 := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem hD : ((D 242 ||| E) >>> 2) % 2 ^ 9999 = 2 ^ 9999 - 1 := by decide +kernel
+
+theorem bit_of {N a L n : ℕ} (h : (N >>> a) % 2 ^ L = 2 ^ L - 1) (h1 : a ≤ n) (h2 : n < a + L) :
+    N.testBit n = true := by
+  have := congrArg (Nat.testBit · (n - a)) h
+  simp only [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, Nat.testBit_shiftRight] at this
+  rw [Nat.add_sub_cancel' h1] at this
+  simpa [show n - a < L by omega] using this
+
+theorem fs (n : ℕ) : {t : ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2}.Finite := by
+  refine (Finset.finite_toSet (Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ
+    Finset.range (n + 1))).subset fun t ht => ?_
+  have ht : P n t.1 t.2.1 t.2.2 := ht
+  obtain ⟨-, h⟩ := ht
+  have h1 := Nat.le_self_pow (by norm_num : 3 ≠ 0) t.2.1
+  have h2 := Nat.le_self_pow (by norm_num : 4 ≠ 0) t.2.2
+  simp only [Finset.coe_product, Finset.coe_range, Set.mem_prod, Set.mem_Iio]
   omega
 
-def hits {α : Type*} (bits : α → ℕ) : List α → ℕ × ℕ
-  | [] => (0,0)
-  | x::xs =>
-    let rest := hits bits xs
-    (bits x ||| rest.1, (bits x &&& rest.1) ||| rest.2)
+end A276415s
 
-lemma single {α : Type*} (bits : α → ℕ) (xs : List α) (n : ℕ)
-    (h : (hits bits xs).1.testBit n = true) : ∃ x ∈ xs, (bits x).testBit n = true := by
-  induction xs with
-  | nil => simp [hits] at h
-  | cons x xs ih =>
-    simp only [hits,Nat.testBit_or,Bool.or_eq_true] at h
-    rcases h with hx|ht
-    · exact ⟨x,List.mem_cons_self,hx⟩
-    · obtain ⟨y,hy,hb⟩ := ih ht
-      exact ⟨y,List.mem_cons_of_mem _ hy,hb⟩
-
-lemma double_hit {α : Type*} (bits : α → ℕ) (xs : List α) (n : ℕ) (hd : xs.Nodup)
-    (h : (hits bits xs).2.testBit n = true) :
-    ∃ x ∈ xs, ∃ y ∈ xs, x ≠ y ∧ (bits x).testBit n = true ∧ (bits y).testBit n = true := by
-  induction xs with
-  | nil => simp [hits] at h
-  | cons x xs ih =>
-    obtain ⟨fresh,distinct⟩ := List.nodup_cons.mp hd
-    simp only [hits,Nat.testBit_or,Bool.or_eq_true,Nat.testBit_and,Bool.and_eq_true] at h
-    rcases h with ⟨hx,ht⟩|h₂
-    · obtain ⟨y,hy,hb⟩ := single bits xs n ht
-      exact ⟨x,List.mem_cons_self,y,List.mem_cons_of_mem _ hy,fun eq => fresh (eq ▸ hy),hx,hb⟩
-    · obtain ⟨y,hy,z,hz,ne,by',bz⟩ := ih distinct h₂
-      exact ⟨y,List.mem_cons_of_mem _ hy,z,List.mem_cons_of_mem _ hz,ne,by',bz⟩
-
-
-
-def labels : List ℕ := [
-  0, 22, 44, 24, 23, 45, 69, 5, 4, 7, 66, 92, 68,
-  6, 70, 2, 3, 88, 46, 135, 50, 139, 74, 48, 138, 28,
-  157, 49, 54, 26, 161, 76, 73, 30, 12, 89, 94, 112, 140,
-  124, 34, 90, 25, 137, 71, 160, 188, 72, 8, 47, 1, 200,
-  113, 110, 132, 198, 67, 93]
-def exceptions : List ℕ := [0,1,2,9,10,16,17,36,52,502]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 8000000 in
-lemma certificate : labels.Nodup ∧
-    ((hits label labels).1 ||| positions [0,1]) % (1 <<< 10001) = (1 <<< 10001)-1 ∧
-    ((hits label labels).2 ||| positions exceptions) % (1 <<< 10001) = (1 <<< 10001)-1 := by
-  decide +kernel
-lemma extract {b n size : ℕ} (hn : n < size) (h : b % (1 <<< size) = (1 <<< size)-1) :
-    b.testBit n = true := by
-  rw [Nat.shiftLeft_eq, one_mul] at h
-  have v := congrArg (fun t => Nat.testBit t n) h
-  simpa [hn] using v
-
-
-
-end PrimePowers
-
-open PrimePowers in
+open OMA.S_oeis_a276415 A276415s in
 theorem OMA.solution : OMA.R_oeis_a276415_R1.H1 := by
-  intro n hn limit
-  by_cases eq : n=1
-  · subst n
-    simp [one_count]
-  have gt : 1 < n := by omega
-  have small : n < 10001 := by omega
-  obtain ⟨hd,c₁,c₂⟩ := certificate
-  constructor
-  · intro _
-    have h := extract small c₁
-    rw [Nat.testBit_or,Bool.or_eq_true] at h
-    rcases h with hit | tiny
-    · obtain ⟨i,_,hb⟩ := single _ _ n hit
-      obtain ⟨q,hq⟩ := translate hb
-      exact (Set.ncard_pos (finite_reps n)).mpr ⟨_,hq⟩
-    · have m := position_mem tiny
-      simp [hn.ne',eq] at m
-  · intro unique
-    have h := extract small c₂
-    rw [Nat.testBit_or,Bool.or_eq_true] at h
-    rcases h with many | exceptional
-    · obtain ⟨i,_,j,_,ne,bi,bj⟩ := double_hit _ _ n hd many
-      obtain ⟨u,hu⟩ := translate bi
-      obtain ⟨v,hv⟩ := translate bj
-      have distinct : assemble i u ≠ assemble j v := fun e => ne (by simpa only [recover] using congrArg index e)
-      have bound := (Set.one_lt_ncard (finite_reps n)).mpr ⟨_,hu,_,hv,distinct⟩
-      exact False.elim ((Nat.ne_of_gt bound) unique)
-    · simpa [exceptions,hn.ne',eq] using position_mem exceptional
+  intro n h0 hn
+  refine ⟨fun h1 => ?_, fun ha => ?_⟩
+  · obtain ⟨t, -, h⟩ := A_bit (bit_of hA (by omega) (by omega) : (A 242).testBit n = true)
+    exact (Set.ncard_pos (fs n)).2 ⟨(_, _, _), W_bit h hn⟩
+  rcases Nat.lt_or_ge 1 n with h1 | h1
+  · by_contra hne
+    have hb := (bit_of hD (by omega) (by omega) : (D 242 ||| E).testBit n = true)
+    rw [Nat.testBit_or, Bool.or_eq_true] at hb
+    rcases hb with hb | hb
+    · obtain ⟨t, -, s, -, hts, h1, h2⟩ := D_bit hb
+      have := (Set.one_lt_ncard (fs n)).2 ⟨(_, _, _), W_bit h1 hn, (_, _, _), W_bit h2 hn,
+        fun e => hts (by simp only [Prod.mk.injEq] at e; omega)⟩
+      simp only [a] at ha
+      omega
+    · exact hne (E_bit hb)
+  · have : a n = 0 := by
+      rw [a, Set.ncard_eq_zero (fs n)]
+      ext ⟨p, x, y⟩
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      rintro ⟨hp, he⟩
+      have := hp.two_le
+      omega
+    omega
