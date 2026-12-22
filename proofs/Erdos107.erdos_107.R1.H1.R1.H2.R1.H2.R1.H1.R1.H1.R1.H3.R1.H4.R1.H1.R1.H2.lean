@@ -1,1278 +1,708 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1
 
--- Credit: @skhakim
+-- Step `Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H4.R1.H1.R1.H2`, first proved by @skhakim. Its statement is the merged step
+-- `Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H4.R1.H1` (proofs/Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H4.R1.H1.lean by @saphitv)
+-- with 1 more hypothesis, so that proof is copied below unchanged (its final theorem renamed) and applied.
+
+-- Credit: @fastnormal1 for the finite clause encoding and Lean resolution verifier.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/99fadacd13a361230271adf615f194aaa5de7da2/proofs/Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H3.R1.H3.R1.H1.lean (via LTS Wiki)
 
 /-!
-# Proof of `Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H4.R1.H1.R1.H2`
+# A packet case by compact linear resolution
 
-Verified kernel-checked V16 Trie-LRAT refutation (1741 original clauses, 307
-learned clauses, 10174 unit-propagation hints, max 93 hints/step) showing that no
-16-element rank-3 signotope satisfying the case hypotheses can avoid `cupCap6`. Uses pure
-zero-arithmetic 16-way depth-3 trie kernel reduction (`rfl`, zero `native_decide`, zero `sorry`,
-standard axioms only).
+We assume a packet table on sixteen labels with the fixed values listed in `pins`,
+and that the table has no cup-cap witness. These assumptions give a set of clauses
+over the variables `turn a b c` (the value `h a b c`): the packet stripes, no positive
+five-chain, no negative six-chain, no (4,4) witness, no (3,5) witness, and the pins.
+
+Every clause is named by a 28-bit code and rebuilt by `premise`; `premise_sat` proves
+it once for all codes. Clauses are pairs of bit masks. The certificate is a stream of
+references: each derived clause is the linear resolvent of the clauses it names, and is
+computed by the kernel, not stored. Derived clauses live in a binary trie. The last
+derived clause must be empty.
 -/
 
-namespace Proof_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1_H2
+namespace CC8
 
-private abbrev C := Fin 16 → Fin 16 → Fin 16 → Bool
+abbrev Lit := Nat × Bool
+abbrev Clause := List Lit
 
-private def Packet (fn : C) : Prop :=
-  ∀ a b c d : Fin 16, a < b → b < c → c < d →
-    (fn a b c = fn a b d ∧ fn a b d = fn a c d) ∨
-    (fn a b c = fn a b d ∧ fn a c d = fn b c d) ∨
-    (fn a b d = fn a c d ∧ fn a c d = fn b c d)
+def flip (l : Lit) : Lit := (l.1, !l.2)
+def Holds (v : Nat → Bool) (l : Lit) : Prop := v l.1 = l.2
+def Sat (v : Nat → Bool) (c : Clause) : Prop := ∃ l ∈ c, Holds v l
 
-private def Mono (fn : C) : Prop :=
-  ∀ a b c d : Fin 16, a < b → b < c → c < d →
-    (fn a b c = fn a c d → fn a b d = fn a b c) ∧
-    (fn a b d = fn b c d → fn a c d = fn a b d) ∧
-    (fn a b c = fn b c d → fn a b d = fn a b c)
+abbrev P := Fin 16
+abbrev Table := P → P → P → Bool
 
-private def CupCap6 (fn : C) : Prop :=
-  (∃ a b c d e, a < b ∧ b < c ∧ c < d ∧ d < e ∧
-    fn a b c = true ∧ fn b c d = true ∧ fn c d e = true) ∨
-  (∃ a b c d e f, a < b ∧ b < c ∧ c < d ∧ d < e ∧ e < f ∧
-    fn a b c = false ∧ fn b c d = false ∧ fn c d e = false ∧ fn d e f = false) ∨
-  (∃ a b x y u v, a < x ∧ x < y ∧ y < b ∧ a < u ∧ u < v ∧ v < b ∧
-    fn a x y = true ∧ fn x y b = true ∧ fn a u v = false ∧ fn u v b = false) ∨
-  (∃ a b x u v w, a < x ∧ x < b ∧ a < u ∧ u < v ∧ v < w ∧ w < b ∧
-    fn a x b = true ∧ fn a u v = false ∧ fn u v w = false ∧ fn v w b = false)
+def turn (a b c : P) : Nat := 256*a.val + 16*b.val + c.val
+def digit (n : Nat) : P := ⟨n%16, Nat.mod_lt _ (by decide)⟩
+def value (g : Table) (n : Nat) : Bool := g (digit (n/256)) (digit (n/16)) (digit n)
+def lt (x y : P) : Bool := Nat.blt x.val y.val
 
-private lemma mono_of_packet {fn : C} (hp : Packet fn) : Mono fn := by
-  intro a b c d hab hbc hcd
-  rcases hp a b c d hab hbc hcd with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact ⟨fun _ => h1.symm, fun _ => by rw [h2], fun _ => h1.symm⟩
-  · exact ⟨fun _ => h1.symm, fun e => h2.trans e.symm, fun _ => h1.symm⟩
-  · exact ⟨fun e => h1.trans e.symm, fun _ => h1.symm, fun e => (h1.trans h2).trans e.symm⟩
+theorem lt_sound {x y : P} (h : lt x y = true) : x < y :=
+  @Nat.le_of_ble_eq_true (x.val + 1) y.val h
 
-private inductive H
-  | A | B | D | E | F | G | I | J | K | L | M | O | Q | R | S | T
+theorem value_turn (g : Table) (a b c : P) : value g (turn a b c) = g a b c := by
+  have ha := a.isLt; have hb := b.isLt; have hc := c.isLt
+  unfold value turn
+  congr 1 <;> apply Fin.ext <;> simp only [digit] <;> omega
 
-private def H.toFin : H → Fin 16
-  | .A => 0 | .B => 1 | .D => 2 | .E => 3 | .F => 4 | .G => 5 | .I => 6 | .J => 7
-  | .K => 8 | .L => 9 | .M => 10 | .O => 11 | .Q => 12 | .R => 13 | .S => 14 | .T => 15
+def stripe (x y z : Nat) : List Clause :=
+  [[(x,false),(y,true),(z,false)],[(x,true),(y,false),(z,true)]]
 
-private def H.toNat : H → Nat
-  | .A => 0 | .B => 1 | .D => 2 | .E => 3 | .F => 4 | .G => 5 | .I => 6 | .J => 7
-  | .K => 8 | .L => 9 | .M => 10 | .O => 11 | .Q => 12 | .R => 13 | .S => 14 | .T => 15
+def quads (a b c d : P) : List Clause :=
+  let x := turn a b c; let y := turn a b d; let z := turn a c d; let w := turn b c d
+  stripe x y z ++ stripe x y w ++ stripe x z w ++ stripe y z w
 
-private lemma H.toFin_val (x : H) : x.toFin.val = x.toNat := by cases x <;> rfl
+def trueRow : Clause := [(0,true),(0,false)]
 
-private def H.ltb (x y : H) : Bool := decide (x.toNat < y.toNat)
+def pins : List Clause :=
+  [[(1656, false)],
+   [(1929, false)],
+   [(1383, true)],
+   [(2202, true)],
+   [(3294, false), (2748, false)],
+   [(3294, false)],
+   [(1691, true)],
+   [(291, false), (3038, false)],
+   [(291, false)],
+   [(1931, false)],
+   [(1385, true)],
+   [(3038, true)]]
 
-private lemma H.lt_of_ltb {x y : H} (h : x.ltb y = true) : x.toFin < y.toFin := by
-  change x.toFin.val < y.toFin.val
-  rw [H.toFin_val, H.toFin_val]
-  exact of_decide_eq_true h
+def premise (code : Nat) : Clause :=
+  let tag := code % 16
+  let a := digit (code >>> 4)
+  let b := digit (code >>> 8)
+  let c := digit (code >>> 12)
+  let d := digit (code >>> 16)
+  let e := digit (code >>> 20)
+  let f := digit (code >>> 24)
+  if Nat.beq tag 15 then pins[code/16]?.getD trueRow
+  else if Nat.blt tag 8 then
+    (if lt a b && (lt b c && lt c d) then (quads a b c d)[tag]?.getD trueRow else trueRow)
+  else if Nat.beq tag 8 then
+    (if lt a b && (lt b c && (lt c d && lt d e)) then
+      [(turn a b c,false),(turn b c d,false),(turn c d e,false)] else trueRow)
+  else if Nat.beq tag 9 then
+    (if lt a b && (lt b c && (lt c d && (lt d e && lt e f))) then
+      [(turn a b c,true),(turn b c d,true),(turn c d e,true),(turn d e f,true)] else trueRow)
+  else if Nat.beq tag 10 then
+    (if lt a b && (lt b c && (lt c d && (lt a e && (lt e f && lt f d)))) then
+      [(turn a b c,false),(turn b c d,false),(turn a e f,true),(turn e f d,true)] else trueRow)
+  else if Nat.beq tag 11 then
+    (if lt a b && (lt b c && (lt a d && (lt d e && (lt e f && lt f c)))) then
+      [(turn a b c,false),(turn a d e,true),(turn d e f,true),(turn e f c,true)] else trueRow)
+  else trueRow
 
-private def H.succ : H → H × Bool
-  | .A => (.B, false) | .B => (.D, false) | .D => (.E, false) | .E => (.F, false)
-  | .F => (.G, false) | .G => (.I, false) | .I => (.J, false) | .J => (.K, false)
-  | .K => (.L, false) | .L => (.M, false) | .M => (.O, false) | .O => (.Q, false)
-  | .Q => (.R, false) | .R => (.S, false) | .S => (.T, false) | .T => (.A, true)
+theorem trueRow_sat (v) : Sat v trueRow := by
+  cases h : v 0 <;> simp_all [Sat, Holds, trueRow]
 
-private inductive Cid
-  | k (x y z : H)
+theorem read_sat {v} {db : List Clause} (hm : ∀ c ∈ db, Sat v c) (i : Nat) :
+    Sat v (db[i]?.getD trueRow) := by
+  cases h : db[i]? with
+  | none => exact trueRow_sat v
+  | some c => exact hm c (List.mem_of_getElem? h)
 
-private def cidSucc : Cid → Cid
-  | .k x y z =>
-      match z.succ with
-      | (z', false) => .k x y z'
-      | (z', true) =>
-          match y.succ with
-          | (y', false) => .k x y' z'
-          | (y', true) => .k x.succ.1 y' z'
+def Packet (g : Table) : Prop := ∀ a b c d : P, a < b → b < c → c < d →
+    (g a b c = g a b d ∧ g a b d = g a c d) ∨
+    (g a b c = g a b d ∧ g a c d = g b c d) ∨
+    (g a b d = g a c d ∧ g a c d = g b c d)
 
-private inductive Lit
-  | P (x y z : H)
-  | N (x y z : H)
+theorem quads_sat {g : Table} (hp : Packet g) {a b c d : P} (ab : a < b) (bc : b < c)
+    (cd : c < d) : ∀ r ∈ quads a b c d, Sat (value g) r := by
+  have pa := hp a b c d ab bc cd
+  intro r h
+  simp only [quads, stripe, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at h
+  revert pa
+  rcases h with h|h|h|h|h|h|h|h <;> subst r <;>
+    simp only [Sat, Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
+      exists_eq_left, value_turn] <;>
+    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> first | decide | simp
 
-private def evalLit (fn : C) : Lit → Prop
-  | .P x y z => fn x.toFin y.toFin z.toFin = true
-  | .N x y z => fn x.toFin y.toFin z.toFin = false
+theorem clause_of {v : Nat → Bool} {c : Clause} (h : (∀ l ∈ c, v l.1 = !l.2) → False) :
+    Sat v c := by
+  refine Classical.byContradiction fun hn => h ?_
+  intro l hl
+  obtain ⟨i, t⟩ := l
+  have hne : v i ≠ t := fun e => hn ⟨(i, t), hl, e⟩
+  cases hv : v i <;> cases t <;> first | rfl | exact absurd hv hne
 
-private def negLit : Lit → Lit
-  | .P x y z => .N x y z
-  | .N x y z => .P x y z
+theorem premise_sat {g : Table} (hp : Packet g) (hg : ∀ r ∈ pins, Sat (value g) r)
+    (n5 : ∀ a b c d e : P, a < b → b < c → c < d → d < e →
+      ¬ (g a b c = true ∧ g b c d = true ∧ g c d e = true))
+    (n6 : ∀ a b c d e f : P, a < b → b < c → c < d → d < e → e < f →
+      ¬ (g a b c = false ∧ g b c d = false ∧ g c d e = false ∧ g d e f = false))
+    (n44 : ∀ a b x y u v : P, a < x → x < y → y < b → a < u → u < v → v < b →
+      ¬ (g a x y = true ∧ g x y b = true ∧ g a u v = false ∧ g u v b = false))
+    (n35 : ∀ a b x u v w : P, a < x → x < b → a < u → u < v → v < w → w < b →
+      ¬ (g a x b = true ∧ g a u v = false ∧ g u v w = false ∧ g v w b = false))
+    (code : Nat) : Sat (value g) (premise code) := by
+  unfold premise
+  dsimp only
+  split
+  · exact read_sat hg _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      exact read_sat (quads_sat hp (lt_sound h.1) (lt_sound h.2.1) (lt_sound h.2.2)) _
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4⟩ := h
+      apply clause_of; intro hc; apply n5 _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5⟩ := h
+      apply clause_of; intro hc; apply n6 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+      apply clause_of; intro hc; apply n44 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+      apply clause_of; intro hc; apply n35 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  exact trueRow_sat _
 
-private lemma evalLit_negLit (fn : C) (l : Lit) : evalLit fn (negLit l) ↔ ¬ evalLit fn l := by
-  cases l <;> simp [evalLit, negLit]
+/-! ## Clauses as bit masks -/
 
-private def EvalCl (fn : C) (cl : List Lit) : Prop :=
-  ∃ l ∈ cl, evalLit fn l
+/-- A clause: bit `i` of `p` is the literal `value i`, bit `i` of `q` is its negation. -/
+structure Cl where
+  p : Nat
+  q : Nat
 
--- Generic 16-way node (zero arithmetic!)
-private structure V16 (α : Type) where
-  xa : α
-  xb : α
-  xc : α
-  xd : α
-  xe : α
-  xf : α
-  xg : α
-  xh : α
-  xi : α
-  xj : α
-  xk : α
-  xl : α
-  xm : α
-  xn : α
-  xo : α
-  xp : α
+def CSat (g : Table) (c : Cl) : Prop :=
+  ∃ i, (c.p.testBit i = true ∧ value g i = true) ∨ (c.q.testBit i = true ∧ value g i = false)
 
-private def v16Const (v : α) : V16 α := ⟨v,v,v,v,v,v,v,v,v,v,v,v,v,v,v,v⟩
+def taut : Cl := ⟨1, 1⟩
 
-private def v16Get (t : V16 α) : H → α
-  | .A => t.xa | .B => t.xb | .D => t.xc | .E => t.xd
-  | .F => t.xe | .G => t.xf | .I => t.xg | .J => t.xh
-  | .K => t.xi | .L => t.xj | .M => t.xk | .O => t.xl
-  | .Q => t.xm | .R => t.xn | .S => t.xo | .T => t.xp
+theorem taut_sat (g : Table) : CSat g taut := by
+  cases h : value g 0
+  · exact ⟨0, Or.inr ⟨by decide, h⟩⟩
+  · exact ⟨0, Or.inl ⟨by decide, h⟩⟩
 
-private def v16Set (t : V16 α) (k : H) (v : α) : V16 α :=
-  match k with
-  | .A => { t with xa := v } | .B => { t with xb := v } | .D => { t with xc := v } | .E => { t with xd := v }
-  | .F => { t with xe := v } | .G => { t with xf := v } | .I => { t with xg := v } | .J => { t with xh := v }
-  | .K => { t with xi := v } | .L => { t with xj := v } | .M => { t with xk := v } | .O => { t with xl := v }
-  | .Q => { t with xm := v } | .R => { t with xn := v } | .S => { t with xo := v } | .T => { t with xp := v }
+theorem tb_or (x y i : Nat) : (Nat.lor x y).testBit i = (x.testBit i || y.testBit i) :=
+  Nat.testBit_or x y i
 
-private lemma v16Get_const (v : α) (k : H) : v16Get (v16Const v) k = v := by cases k <;> rfl
+theorem tb_and (x y i : Nat) : (Nat.land x y).testBit i = (x.testBit i && y.testBit i) :=
+  Nat.testBit_and x y i
 
-private lemma v16All_set {α : Type} {P : H → α → Prop} {t : V16 α} {k : H} {v : α}
-    (ht : ∀ j, P j (v16Get t j)) (hv : P k v) : ∀ j, P j (v16Get (v16Set t k v) j) := by
-  intro j
-  cases k <;> cases j <;> first | exact hv | exact ht _
+theorem tb_one (u i : Nat) : (Nat.shiftLeft 1 u).testBit i = decide (u = i) := by
+  show (1 <<< u).testBit i = _
+  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
 
--- 3-level 16-way optional trie (maps H × H × H → β with default d)
-private inductive T1 (β : Type) | e | n (v : V16 β)
-private inductive T2 (β : Type) | e | n (v : V16 (T1 β))
-private inductive T3 (β : Type) | e | n (v : V16 (T2 β))
+def addLit (c : Cl) (l : Lit) : Cl :=
+  cond l.2 ⟨Nat.lor c.p (Nat.shiftLeft 1 l.1), c.q⟩ ⟨c.p, Nat.lor c.q (Nat.shiftLeft 1 l.1)⟩
 
-private def t1Get (d : β) : T1 β → H → β
-  | .e, _ => d
-  | .n v, k => v16Get v k
+def ofClause : Clause → Cl
+  | [] => ⟨0, 0⟩
+  | l :: ls => addLit (ofClause ls) l
 
-private def t2Get (d : β) : T2 β → H → H → β
-  | .e, _, _ => d
-  | .n v, j, k => t1Get d (v16Get v j) k
+theorem addLit_mono {g : Table} {c : Cl} (l : Lit) (h : CSat g c) : CSat g (addLit c l) := by
+  obtain ⟨i, hi⟩ := h
+  obtain ⟨x, t⟩ := l
+  refine ⟨i, ?_⟩
+  cases t
+  · show ((c.p).testBit i = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit i = true ∧ _)
+    rw [tb_or]
+    rcases hi with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨by rw [h.1]; rfl, h.2⟩
+  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit i = true ∧ _) ∨ ((c.q).testBit i = true ∧ _)
+    rw [tb_or]
+    rcases hi with h | h
+    · exact Or.inl ⟨by rw [h.1]; rfl, h.2⟩
+    · exact Or.inr h
 
-private def t3Get (d : β) : T3 β → H → H → H → β
-  | .e, _, _, _ => d
-  | .n v, i, j, k => t2Get d (v16Get v i) j k
+theorem addLit_hit {g : Table} (c : Cl) (l : Lit) (h : Holds (value g) l) : CSat g (addLit c l) := by
+  obtain ⟨x, t⟩ := l
+  refine ⟨x, ?_⟩
+  unfold Holds at h
+  cases t
+  · show ((c.p).testBit x = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit x = true ∧ _)
+    rw [tb_or, tb_one]
+    exact Or.inr ⟨by simp, h⟩
+  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit x = true ∧ _) ∨ ((c.q).testBit x = true ∧ _)
+    rw [tb_or, tb_one]
+    exact Or.inl ⟨by simp, h⟩
 
-private def t1Set (d : β) (t : T1 β) (k : H) (f : β → β) : T1 β :=
-  match t with
-  | .e => .n (v16Set (v16Const d) k (f d))
-  | .n v => .n (v16Set v k (f (v16Get v k)))
+theorem ofClause_sat {g : Table} : ∀ (cl : Clause), Sat (value g) cl → CSat g (ofClause cl) := by
+  intro cl
+  induction cl with
+  | nil => intro h; obtain ⟨_, hl, _⟩ := h; exact absurd hl List.not_mem_nil
+  | cons l ls ih =>
+    intro h
+    obtain ⟨x, hx, hv⟩ := h
+    show CSat g (addLit (ofClause ls) l)
+    rcases List.mem_cons.mp hx with e | hx'
+    · subst e; exact addLit_hit _ _ hv
+    · exact addLit_mono l (ih ⟨x, hx', hv⟩)
 
-private def t2Set (d : β) (t : T2 β) (j k : H) (f : β → β) : T2 β :=
-  match t with
-  | .e => .n (v16Set (v16Const .e) j (t1Set d .e k f))
-  | .n v => .n (v16Set v j (t1Set d (v16Get v j) k f))
+/-! ## Resolution on masks -/
 
-private def t3Set (d : β) (t : T3 β) (i j k : H) (f : β → β) : T3 β :=
-  match t with
-  | .e => .n (v16Set (v16Const .e) i (t2Set d .e j k f))
-  | .n v => .n (v16Set v i (t2Set d (v16Get v i) j k f))
+theorem pow2_of_and_pred : ∀ R : Nat, R ≠ 0 → R &&& (R - 1) = 0 → ∃ u, R = 2 ^ u := by
+  intro R
+  induction R using Nat.strongRecOn with
+  | ind R ih =>
+    intro h0 h
+    rcases Nat.mod_two_eq_zero_or_one R with hk | hk
+    · have hR : R = 2 * (R / 2) := by omega
+      have hk0 : R / 2 ≠ 0 := by omega
+      have : (R / 2) &&& (R / 2 - 1) = 0 := by
+        apply Nat.eq_of_testBit_eq; intro i
+        have := congrArg (fun x => x.testBit (i + 1)) h
+        simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
+        rw [Nat.testBit_succ, Nat.testBit_succ] at this
+        rwa [show (R - 1) / 2 = R / 2 - 1 by omega] at this
+      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) hk0 this
+      exact ⟨u + 1, by rw [hR, hu, Nat.pow_succ]; omega⟩
+    · have : R / 2 = 0 := by
+        apply Nat.eq_of_testBit_eq; intro i
+        have := congrArg (fun x => x.testBit (i + 1)) h
+        simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
+        rw [Nat.testBit_succ, Nat.testBit_succ] at this
+        rw [show (R - 1) / 2 = R / 2 by omega] at this
+        simpa using this
+      exact ⟨0, by omega⟩
 
-private lemma t1Set_pres {β : Type} {d : β} {P : H → β → Prop}
-    (hd : ∀ k, P k d) {t : T1 β} (ht : ∀ k, P k (t1Get d t k))
-    {k : H} {f : β → β} (hf : P k (f (t1Get d t k))) :
-    ∀ k', P k' (t1Get d (t1Set d t k f) k') := by
-  cases t with
-  | e => exact v16All_set (fun j => by rw [v16Get_const]; exact hd j) hf
-  | n v => exact v16All_set ht hf
+/-- the lowest set bit -/
+def low (c : Nat) : Nat := Nat.xor c (Nat.land c (Nat.sub c 1))
+/-- `x` is a power of two inside `c` -/
+def single (c x : Nat) : Bool :=
+  Nat.beq (Nat.land x (Nat.sub x 1)) 0 && (!Nat.beq x 0 && Nat.beq (Nat.land c x) x)
+/-- `a` without the bits of `x` -/
+def drop (a x : Nat) : Nat := Nat.xor a (Nat.land a x)
 
-private lemma t2Set_pres {β : Type} {d : β} {P : H → H → β → Prop}
-    (hd : ∀ j k, P j k d) {t : T2 β} (ht : ∀ j k, P j k (t2Get d t j k))
-    {j k : H} {f : β → β} (hf : P j k (f (t2Get d t j k))) :
-    ∀ j' k', P j' k' (t2Get d (t2Set d t j k f) j' k') := by
-  cases t with
-  | e =>
-    exact v16All_set (P := fun j' t1 => ∀ k', P j' k' (t1Get d t1 k'))
-      (fun j' k' => by rw [v16Get_const]; exact hd j' k')
-      (t1Set_pres (t := .e) (hd j) (fun k' => hd j k') hf)
-  | n v =>
-    exact v16All_set (P := fun j' t1 => ∀ k', P j' k' (t1Get d t1 k'))
-      ht (t1Set_pres (hd j) (ht j) hf)
+theorem tb_drop (a x i : Nat) : (drop a x).testBit i = (a.testBit i && !x.testBit i) := by
+  show (a ^^^ (a &&& x)).testBit i = _
+  simp only [Nat.testBit_xor, Nat.testBit_and]
+  cases a.testBit i <;> cases x.testBit i <;> rfl
 
-private lemma t3Set_pres {β : Type} {d : β} {P : H → H → H → β → Prop}
-    (hd : ∀ i j k, P i j k d) {t : T3 β} (ht : ∀ i j k, P i j k (t3Get d t i j k))
-    {i j k : H} {f : β → β} (hf : P i j k (f (t3Get d t i j k))) :
-    ∀ i' j' k', P i' j' k' (t3Get d (t3Set d t i j k f) i' j' k') := by
-  cases t with
-  | e =>
-    exact v16All_set (P := fun i' t2 => ∀ j' k', P i' j' k' (t2Get d t2 j' k'))
-      (fun i' j' k' => by rw [v16Get_const]; exact hd i' j' k')
-      (t2Set_pres (t := .e) (hd i) (fun j' k' => hd i j' k') hf)
-  | n v =>
-    exact v16All_set (P := fun i' t2 => ∀ j' k', P i' j' k' (t2Get d t2 j' k'))
-      ht (t2Set_pres (hd i) (ht i) hf)
+theorem single_bit {c x : Nat} (h : single c x = true) : ∃ u, x = 2 ^ u ∧ c.testBit u = true := by
+  unfold single at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  have hx0 : x ≠ 0 := fun e => by rw [e] at h2; exact absurd h2 (by decide)
+  obtain ⟨u, hu⟩ := pow2_of_and_pred x hx0 (Nat.eq_of_beq_eq_true h1)
+  refine ⟨u, hu, ?_⟩
+  have h3' : Nat.land c x = x := Nat.eq_of_beq_eq_true h3
+  have := congrArg (fun y => y.testBit u) h3'
+  simp only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] at this
+  exact this
 
--- Assignment trie: Val records forced polarity for each (a, b, c)
-private inductive Val | u | t | f | b
+/-- resolve on a variable that is positive in the first clause and negative in the second -/
+theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = true)
+    (_hbu : bq.testBit u = true) (ha : CSat g ⟨ap, aq⟩) (hb : CSat g ⟨bp, bq⟩) :
+    CSat g ⟨Nat.lor (drop ap (2 ^ u)) bp, Nat.lor aq (drop bq (2 ^ u))⟩ := by
+  cases hv : value g u
+  · obtain ⟨i, h | h⟩ := ha
+    · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2
+      refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
+      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
+      rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
+    · refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
+      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
+      rw [tb_or, h.1]; rfl
+  · obtain ⟨i, h | h⟩ := hb
+    · refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
+      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
+      rw [tb_or, h.1, Bool.or_true]
+    · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2.symm
+      refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
+      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
+      rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
 
-private def valOk (v : Bool) : Val → Prop
-  | .u => True
-  | .t => v = true
-  | .f => v = false
-  | .b => False
+/-- Linear resolution step: the first clash, positive in `a` first. No clash keeps `a`. -/
+-- The first test reads all four masks, so the kernel evaluates them here and no chain of
+-- unevaluated clauses builds up.
+def resolve (a b : Cl) : Cl :=
+  let c1 := Nat.land a.p b.q
+  let c2 := Nat.land a.q b.p
+  cond (Nat.beq (Nat.lor c1 c2) 0) a
+    (cond (Nat.beq c1 0)
+      (let x := low c2
+       cond (single c2 x) ⟨Nat.lor (drop b.p x) a.p, Nat.lor b.q (drop a.q x)⟩ taut)
+      (let x := low c1
+       cond (single c1 x) ⟨Nat.lor (drop a.p x) b.p, Nat.lor a.q (drop b.q x)⟩ taut))
 
-private def valSetT : Val → Val
-  | .u => .t | .t => .t | _ => .b
+theorem resolve_sound {g : Table} {a b : Cl} (ha : CSat g a) (hb : CSat g b) :
+    CSat g (resolve a b) := by
+  obtain ⟨ap, aq⟩ := a
+  obtain ⟨bp, bq⟩ := b
+  unfold resolve
+  dsimp only
+  cases Nat.beq (Nat.lor (Nat.land ap bq) (Nat.land aq bp)) 0
+  case true => exact ha
+  cases Nat.beq (Nat.land ap bq) 0
+  · cases hs : single (Nat.land ap bq) (low (Nat.land ap bq))
+    · exact taut_sat g
+    · obtain ⟨u, hu, hcu⟩ := single_bit hs
+      show CSat g ⟨Nat.lor (drop ap (low (Nat.land ap bq))) bp, Nat.lor aq (drop bq (low (Nat.land ap bq)))⟩
+      rw [hu]
+      rw [tb_and] at hcu
+      simp only [Bool.and_eq_true] at hcu
+      exact resolve_core hcu.1 hcu.2 ha hb
+  · cases hs : single (Nat.land aq bp) (low (Nat.land aq bp))
+    · exact taut_sat g
+    · obtain ⟨u, hu, hcu⟩ := single_bit hs
+      show CSat g ⟨Nat.lor (drop bp (low (Nat.land aq bp))) ap, Nat.lor bq (drop aq (low (Nat.land aq bp)))⟩
+      rw [hu]
+      rw [tb_and] at hcu
+      simp only [Bool.and_eq_true] at hcu
+      exact resolve_core hcu.2 hcu.1 hb ha
 
-private def valSetF : Val → Val
-  | .u => .f | .f => .f | _ => .b
+/-! ## The clause database: a binary trie keyed by `index + 2 ^ D` -/
 
-private def isFalseT : Val → Bool
-  | .f => true | .b => true | _ => false
+inductive DB where
+  | e : DB
+  | n : Cl → DB → DB → DB
 
-private def isFalseF : Val → Bool
-  | .t => true | .b => true | _ => false
+def DB.get : DB → Nat → Cl
+  | .e, _ => taut
+  | .n v l r, k => cond (Nat.beq k 1) v
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.get l (Nat.shiftRight k 1)) (DB.get r (Nat.shiftRight k 1)))
 
-private abbrev BT := T3 Val
+/-- A node whose new left (right) child is evaluated before the node is built: the trie never
+holds a chain of pending updates. -/
+def DB.nl (v : Cl) (l r : DB) : DB :=
+  match l with
+  | .e => .n v .e r
+  | .n a b c => .n v (.n a b c) r
 
-private def BTValid (fn : C) (bt : BT) : Prop :=
-  ∀ i j k, valOk (fn i.toFin j.toFin k.toFin) (t3Get .u bt i j k)
+def DB.nr (v : Cl) (l r : DB) : DB :=
+  match r with
+  | .e => .n v l .e
+  | .n a b c => .n v l (.n a b c)
 
-private lemma btValid_e (fn : C) : BTValid fn .e := fun _ _ _ => trivial
+def DB.set : Nat → DB → Nat → Cl → DB
+  | 0, t, _, _ => t
+  | f + 1, .e, k, x => cond (Nat.beq k 1) (.n x .e .e)
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.nl taut (DB.set f .e (Nat.shiftRight k 1) x) .e)
+        (DB.nr taut .e (DB.set f .e (Nat.shiftRight k 1) x)))
+  | f + 1, .n v l r, k, x => cond (Nat.beq k 1) (.n x l r)
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.nl v (DB.set f l (Nat.shiftRight k 1) x) r)
+        (DB.nr v l (DB.set f r (Nat.shiftRight k 1) x)))
 
-private def hasFalse (bt : BT) : Lit → Bool
-  | .P i j k => isFalseT (t3Get .u bt i j k)
-  | .N i j k => isFalseF (t3Get .u bt i j k)
+def Good (g : Table) : DB → Prop
+  | .e => True
+  | .n v l r => CSat g v ∧ Good g l ∧ Good g r
 
-private def setLit (bt : BT) : Lit → BT
-  | .P i j k => t3Set .u bt i j k valSetT
-  | .N i j k => t3Set .u bt i j k valSetF
+theorem get_sat {g : Table} : ∀ (t : DB) (k : Nat), Good g t → CSat g (t.get k)
+  | .e, _, _ => taut_sat g
+  | .n v l r, k, h => by
+    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    unfold DB.get
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact get_sat r _ h'.2.2
+      · exact get_sat l _ h'.2.1
+    · exact h'.1
 
-private lemma hasFalse_sound {fn : C} {bt : BT} {l : Lit}
-    (hv : BTValid fn bt) (hf : hasFalse bt l = true) : ¬ evalLit fn l := by
+theorem nl_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
+    Good g (DB.nl v l r) := by
   cases l with
-  | P i j k =>
-    have hok := hv i j k
-    unfold hasFalse at hf
-    cases hg : t3Get .u bt i j k with
-    | u => simp [hg, isFalseT] at hf
-    | t => simp [hg, isFalseT] at hf
-    | f => simp [hg, valOk] at hok; simp [evalLit, hok]
-    | b => simp [hg, valOk] at hok
-  | N i j k =>
-    have hok := hv i j k
-    unfold hasFalse at hf
-    cases hg : t3Get .u bt i j k with
-    | u => simp [hg, isFalseF] at hf
-    | f => simp [hg, isFalseF] at hf
-    | t => simp [hg, valOk] at hok; simp [evalLit, hok]
-    | b => simp [hg, valOk] at hok
+  | e => exact ⟨hv, trivial, hr⟩
+  | n a b c => exact ⟨hv, hl, hr⟩
 
-private lemma btValid_setLit {fn : C} {bt : BT} {l : Lit}
-    (hv : BTValid fn bt) (hl : evalLit fn l) : BTValid fn (setLit bt l) := by
-  cases l with
-  | P i j k =>
-    apply t3Set_pres (fun _ _ _ => trivial) hv
-    have hok := hv i j k
-    cases hg : t3Get .u bt i j k <;> simp [hg, valOk, valSetT] at hok ⊢ <;> first | exact hl | (rw [hl] at hok; exact Bool.noConfusion hok)
-  | N i j k =>
-    apply t3Set_pres (fun _ _ _ => trivial) hv
-    have hok := hv i j k
-    cases hg : t3Get .u bt i j k <;> simp [hg, valOk, valSetF] at hok ⊢ <;> first | exact hl | (rw [hl] at hok; exact Bool.noConfusion hok)
+theorem nr_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
+    Good g (DB.nr v l r) := by
+  cases r with
+  | e => exact ⟨hv, hl, trivial⟩
+  | n a b c => exact ⟨hv, hl, hr⟩
 
--- Clause trie: maps Cid → Option (List Lit)
-private abbrev CT := T3 (Option (List Lit))
+theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
+    ∀ (f : Nat) (t : DB) (k : Nat), Good g t → Good g (DB.set f t k x)
+  | 0, t, _, ht => ht
+  | f + 1, .e, k, _ => by
+    unfold DB.set
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact nr_good (taut_sat g) trivial (set_good hx f .e _ trivial)
+      · exact nl_good (taut_sat g) (set_good hx f .e _ trivial) trivial
+    · exact (⟨hx, trivial, trivial⟩ : CSat g x ∧ True ∧ True)
+  | f + 1, .n v l r, k, h => by
+    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    unfold DB.set
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact nr_good h'.1 h'.2.1 (set_good hx f r _ h'.2.2)
+      · exact nl_good h'.1 (set_good hx f l _ h'.2.1) h'.2.2
+    · exact (⟨hx, h'.2.1, h'.2.2⟩ : CSat g x ∧ Good g l ∧ Good g r)
 
-private def CTValid (fn : C) (ct : CT) : Prop :=
-  ∀ i j k, match t3Get none ct i j k with | none => True | some cl => EvalCl fn cl
+/-! ## The certificate stream
 
-private lemma ctValid_e (fn : C) : CTValid fn .e := fun _ _ _ => trivial
+A block is a number whose top set bit marks its end. Tokens are read low bits first, as groups of six
+bits: five value bits and a continuation bit. Token 0 ends a derived clause, token 1 is a new premise
+whose 28-bit code follows, token `v + 1` refers to the entry `v` places back. -/
 
-private def ctGet (ct : CT) : Cid → Option (List Lit)
-  | .k x y z => t3Get none ct x y z
+def rdv : Nat → Nat → Nat → Nat → Nat × Nat
+  | 0, s, v, _ => (v, s)
+  | f + 1, s, v, sh =>
+    cond (Nat.beq (Nat.land s 32) 0)
+      (Nat.lor v (Nat.shiftLeft (Nat.land s 31) sh), Nat.shiftRight s 6)
+      (rdv f (Nat.shiftRight s 6) (Nat.lor v (Nat.shiftLeft (Nat.land s 31) sh)) (sh + 5))
 
-private def ctSet (ct : CT) : Cid → List Lit → CT
-  | .k x y z, cl => t3Set none ct x y z (fun _ => some cl)
+-- The test on the resolvent makes the kernel evaluate it at once (a tautology is replaced by `taut`).
+def join (acc : Option Cl) (c : Cl) : Option Cl :=
+  match acc with
+  | none => some c
+  | some a =>
+    let r := resolve a c
+    cond (Nat.beq (Nat.land r.p r.q) 0) (some r) (some taut)
 
-private lemma ctValid_set {fn : C} {ct : CT} {c : Cid} {cl : List Lit}
-    (hct : CTValid fn ct) (hev : EvalCl fn cl) : CTValid fn (ctSet ct c cl) := by
-  cases c with
-  | k x y z =>
-    exact t3Set_pres (d := (none : Option (List Lit)))
-      (P := fun _ _ _ o => match o with | none => True | some c' => EvalCl fn c')
-      (fun _ _ _ => trivial) hct hev
+def KEY : Nat := 262144
 
-private inductive ScanRes | conf | unit (u : Lit) | open2
+structure St where
+  db : DB
+  n : Nat
+  acc : Option Cl
+  last : Cl
 
-private def scanAux (bt : BT) : List Lit → Option Lit → ScanRes
-  | [], none => .conf
-  | [], some u => .unit u
-  | l :: ls, cur =>
-      match hasFalse bt l with
-      | true => scanAux bt ls cur
-      | false =>
-          match cur with
-          | none => scanAux bt ls (some l)
-          | some _ => .open2
+def St.ok (g : Table) (t : St) : Prop :=
+  Good g t.db ∧ (∀ c, t.acc = some c → CSat g c) ∧ CSat g t.last
 
-private lemma scanAux_some_ne_conf (bt : BT) : ∀ ls u, scanAux bt ls (some u) ≠ .conf
-  | [], _ => by simp [scanAux]
-  | l :: ls, u => by
-    unfold scanAux
-    cases hasFalse bt l
-    · simp
-    · exact scanAux_some_ne_conf bt ls u
+/-- The tokens of one block. -/
+def inner : Nat → St → Nat → St
+  | 0, t, _ => t
+  | f + 1, t, s =>
+    cond (Nat.beq s 1) t
+      (match rdv 8 s 0 0 with
+       | (v, s') =>
+         cond (Nat.beq v 0)
+           (match t.acc with
+            | none => inner f t s'
+            | some c => inner f ⟨DB.set 20 t.db (Nat.add t.n KEY) c, t.n + 1, none, c⟩ s')
+           (cond (Nat.beq v 1)
+             (let c := ofClause (premise (Nat.land s' 268435455))
+              inner f ⟨DB.set 20 t.db (Nat.add t.n KEY) c, t.n + 1, join t.acc c, t.last⟩
+                (Nat.shiftRight s' 28))
+             (inner f ⟨t.db, t.n, join t.acc (DB.get t.db (Nat.add (Nat.sub t.n (Nat.sub v 1)) KEY)),
+               t.last⟩ s')))
 
-private lemma scanAux_conf {fn : C} {bt : BT} (hv : BTValid fn bt) :
-    ∀ ls, scanAux bt ls none = .conf → ∀ l ∈ ls, ¬ evalLit fn l
-  | [], _, _, hl => absurd hl List.not_mem_nil
-  | l :: ls, hsc, x, hx => by
-    unfold scanAux at hsc
-    cases hf : hasFalse bt l with
-    | false => simp only [hf] at hsc; exact absurd hsc (scanAux_some_ne_conf bt ls l)
-    | true =>
-      simp only [hf] at hsc
-      rcases List.mem_cons.mp hx with rfl | hxs
-      · exact hasFalse_sound hv hf
-      · exact scanAux_conf hv ls hsc x hxs
+/-- All blocks. The test on the counter makes the kernel finish a block before the next one. -/
+def outer (blk : Nat → Nat) (NB F : Nat) : Nat → Nat → St → St
+  | 0, _, t => t
+  | f + 1, j, t =>
+    cond (Nat.blt j NB)
+      (let t' := inner F t (blk j)
+       cond (Nat.beq t'.n 0) (outer blk NB F f (j + 1) t') (outer blk NB F f (j + 1) t'))
+      t
 
-private lemma scanAux_unit_some {fn : C} {bt : BT} (hv : BTValid fn bt) :
-    ∀ ls u0 u, scanAux bt ls (some u0) = .unit u → u = u0 ∧ ∀ l ∈ ls, ¬ evalLit fn l
-  | [], u0, u, hsc => by simp [scanAux] at hsc; exact ⟨hsc.symm, fun _ hl => absurd hl List.not_mem_nil⟩
-  | l :: ls, u0, u, hsc => by
-    unfold scanAux at hsc
-    cases hf : hasFalse bt l with
-    | false => simp [hf] at hsc
-    | true =>
-      simp only [hf] at hsc
-      obtain ⟨heq, hrest⟩ := scanAux_unit_some hv ls u0 u hsc
-      refine ⟨heq, fun x hx => ?_⟩
-      rcases List.mem_cons.mp hx with rfl | hxs
-      · exact hasFalse_sound hv hf
-      · exact hrest x hxs
+theorem join_sat {g : Table} {acc : Option Cl} {x : Cl} (ha : ∀ c, acc = some c → CSat g c)
+    (hx : CSat g x) : ∀ c, join acc x = some c → CSat g c := by
+  intro c h
+  cases acc with
+  | none => simp only [join, Option.some.injEq] at h; subst h; exact hx
+  | some a =>
+    simp only [join] at h
+    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0
+    · rw [hb] at h; simp only [cond_false, Option.some.injEq] at h; subst h; exact taut_sat g
+    · rw [hb] at h; simp only [cond_true, Option.some.injEq] at h; subst h
+      exact resolve_sound (ha a rfl) hx
 
-private lemma scanAux_unit_none {fn : C} {bt : BT} (hv : BTValid fn bt) :
-    ∀ ls u, scanAux bt ls none = .unit u → u ∈ ls ∧ ∀ l ∈ ls, l ≠ u → ¬ evalLit fn l
-  | [], u, hsc => by simp [scanAux] at hsc
-  | l :: ls, u, hsc => by
-    unfold scanAux at hsc
-    cases hf : hasFalse bt l with
-    | true =>
-      simp only [hf] at hsc
-      obtain ⟨hu, hrest⟩ := scanAux_unit_none hv ls u hsc
-      refine ⟨List.Mem.tail _ hu, fun x hx hne => ?_⟩
-      rcases List.mem_cons.mp hx with rfl | hxs
-      · exact hasFalse_sound hv hf
-      · exact hrest x hxs hne
-    | false =>
-      simp only [hf] at hsc
-      obtain ⟨heq, hrest⟩ := scanAux_unit_some hv ls l u hsc
-      subst heq
-      refine ⟨List.Mem.head _, fun x hx hne => ?_⟩
-      rcases List.mem_cons.mp hx with rfl | hxs
-      · exact absurd rfl hne
-      · exact hrest x hxs
+theorem inner_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) :
+    ∀ f t s, St.ok g t → St.ok g (inner f t s) := by
+  intro f
+  induction f with
+  | zero => intro t s h; exact h
+  | succ f ih =>
+    intro t s ht
+    obtain ⟨hdb, hacc, hlast⟩ := ht
+    rw [inner]
+    cases Nat.beq s 1
+    · simp only [cond_false]
+      generalize rdv 8 s 0 0 = r
+      obtain ⟨v, s'⟩ := r
+      dsimp only
+      cases Nat.beq v 0
+      · cases Nat.beq v 1
+        · exact ih _ _ ⟨hdb, join_sat hacc (get_sat t.db _ hdb), hlast⟩
+        · have hc := ofClause_sat _ (hprem (Nat.land s' 268435455))
+          exact ih _ _ ⟨set_good hc _ _ _ hdb, join_sat hacc hc, hlast⟩
+      · cases ha : t.acc with
+        | none => exact ih _ _ ⟨hdb, hacc, hlast⟩
+        | some c =>
+          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, (fun _ h => by cases h), hacc c ha⟩
+    · exact ⟨hdb, hacc, hlast⟩
 
-private def checkHints (ct : CT) : BT → List Cid → Bool
-  | _, [] => false
-  | bt, hid :: rest =>
-      match ctGet ct hid with
-      | none => false
-      | some cl =>
-          match scanAux bt cl none with
-          | .conf => true
-          | .unit u => checkHints ct (setLit bt u) rest
-          | .open2 => false
+theorem outer_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
+    (NB F : Nat) : ∀ f j t, St.ok g t → St.ok g (outer blk NB F f j t) := by
+  intro f
+  induction f with
+  | zero => intro j t h; exact h
+  | succ f ih =>
+    intro j t ht
+    rw [outer]
+    cases Nat.blt j NB
+    · exact ht
+    · simp only [cond_true]
+      have h' := inner_ok hprem F t (blk j) ht
+      cases Nat.beq (inner F t (blk j)).n 0
+      · exact ih _ _ h'
+      · exact ih _ _ h'
 
-private lemma checkHints_sound {fn : C} {ct : CT} (hct : CTValid fn ct) :
-    ∀ hints bt, BTValid fn bt → checkHints ct bt hints = true → False
-  | [], _, _, hc => by simp [checkHints] at hc
-  | hid :: rest, bt, hv, hc => by
-    unfold checkHints at hc
-    cases hget : ctGet ct hid with
-    | none => simp [hget] at hc
-    | some cl =>
-      simp only [hget] at hc
-      have hev : EvalCl fn cl := by cases hid with | k x y z => have := hct x y z; dsimp [ctGet] at hget; rwa [hget] at this
-      obtain ⟨w, hwmem, hwev⟩ := hev
-      cases hsc : scanAux bt cl none with
-      | conf => exact scanAux_conf hv cl hsc w hwmem hwev
-      | unit u =>
-        simp only [hsc] at hc
-        obtain ⟨_, hrest⟩ := scanAux_unit_none hv cl u hsc
-        have huev : evalLit fn u := by
-          by_cases hwu : w = u
-          · rwa [← hwu]
-          · exact absurd hwev (hrest w hwmem hwu)
-        exact checkHints_sound hct rest (setLit bt u) (btValid_setLit hv huev) hc
-      | open2 => simp [hsc] at hc
+def empty (c : Cl) : Bool := match c with
+  | ⟨p, q⟩ => Nat.beq p 0 && Nat.beq q 0
 
-private def assumeNeg : BT → List Lit → BT
-  | bt, [] => bt
-  | bt, l :: ls => assumeNeg (setLit bt (negLit l)) ls
+def start : St := ⟨.e, 0, none, taut⟩
 
-private lemma assumeNeg_sound {fn : C} :
-    ∀ ls bt, BTValid fn bt → (∀ l ∈ ls, ¬ evalLit fn l) → BTValid fn (assumeNeg bt ls)
-  | [], _, hv, _ => hv
-  | l :: ls, bt, hv, hne =>
-    assumeNeg_sound ls (setLit bt (negLit l))
-      (btValid_setLit hv ((evalLit_negLit fn l).mpr (hne l (List.Mem.head _))))
-      (fun x hx => hne x (List.Mem.tail _ hx))
+theorem refute {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
+    (NB F G : Nat) (h : empty (outer blk NB F G 0 start).last = true) : False := by
+  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, (fun _ h => by cases h), taut_sat g⟩).2.2
+  generalize (outer blk NB F G 0 start).last = r at h hs
+  obtain ⟨p, q⟩ := r
+  simp only [empty, Bool.and_eq_true] at h
+  have hp : p = 0 := Nat.eq_of_beq_eq_true h.1
+  have hq : q = 0 := Nat.eq_of_beq_eq_true h.2
+  subst hp hq
+  obtain ⟨i, hi | hi⟩ := hs <;> simp at hi
 
-private def checkStep (ct : CT) (cl : List Lit) (hints : List Cid) : Bool :=
-  checkHints ct (assumeNeg .e cl) hints
+end CC8
 
-private lemma checkStep_sound {fn : C} {ct : CT} (hct : CTValid fn ct)
-    {cl : List Lit} {hints : List Cid} (hc : checkStep ct cl hints = true) : EvalCl fn cl := by
-  by_contra hne
-  have hneg : ∀ l ∈ cl, ¬ evalLit fn l := fun l hl he => hne ⟨l, hl, he⟩
-  exact checkHints_sound hct hints (assumeNeg .e cl) (assumeNeg_sound cl .e (btValid_e fn) hneg) hc
+namespace CC8
 
--- Original base clause specs using H directly
-private inductive OrigSpec
-  | m1F (a b c d : H) | m1T (a b c d : H)
-  | m2F (a b c d : H) | m2T (a b c d : H)
-  | m3F (a b c d : H) | m3T (a b c d : H)
-  | k5 (a b c d e : H) | k6 (a b c d e f : H)
-  | j44 (a b x y u v : H) | j35 (a b x u v w : H)
+def blocks : Nat → Nat
+  | 0 => 0x42d42ac016d0bf12c0f8008532604016912216a16b16c16d16f13b0a612c584945c45d4d603d44b4f0a71c1bc1cc2c84a82a0575b962a0510b97538043b6dd6010bb5c4bd80ef684c85e450059459859c5a05a45ad22c217125d1260a41350ee0ba12e004c04ec4bc712e005942dc806e06f0700a30ae005883ec5905941a01b04b540fe0ab0dc97580553298e810ec0aa97ca63a0438439838c3904e0013e0f713f1601611621631642c4a82b83e859c5a8372e1601305083a428860632029829c013e13f0b00670680690aa0a707d07b0a5004ec3d04f04f44fc5805842ec84c49c3dc5902e59460107d505989131754ca3b043941f41f82e5d520100652110428028420ab06306407f07d130004d84dc4e04e44e84ec4f0018c8541061b87ca6b05d2e58e8113b13c13e344fc372e12010edb748076dfe9ac10f2fa6321907e9950a4112675ca63a05d3298e8197ca65a044e849c3725d201125120127123128004ac4b04b44ba990c86411310b9654805d72992810fb0fa004942f849849c4a04a44a84afb73ea6c100edc9507fb725a41fedc949042f44a44a81904ac4b04b7fb65da411c4b84bc365d4e0112f12c0065321054c9906c112fa97f65b04018c84c1142a43841902f41943a800fa0fb0fc0fd0fe0ff12006cb87c96b041c848803b72dc1a96321906a5be8ec1fa9631907ea58c241a96f43b0773b2e28100cb943043721d60100c876304484b07dfa9642907ea590e410ac0764218041d90ca01fa9421907d0c84241a9432190616e50a8175c943a041f01981d800e70e80b96428042a060dc854804e85b962a061728ca8128f07621080400e10e30e40b27c3a02e594a010af08752180421d50a01521630b04019484c1542631b07ea5886410b184b962a0400b9527631a041ad0858c2c1fa32109042150860175ca32a0551d8ca8107a002bc1a000000fc10af0b00b10b20b30b40b96328054c9d86c175b963a042f0032a584100ca963041a82a01ac1942c432e596010b4008532404372dd601b97ca6b04372a620106d06b00cb7630403b729410b4681b0371d4a0138190194a06d54c963a041ac37150a010da975805509d86c1076321760b07d8c842410b9732806a5fd8ec1001e1107a07b290c9d86c14c2e5d0e0100b9765040077fa9641907ea590241527641a04c85902c1180072f64320905b643210906a5fd92c10690852108050752961b040069000001f041a41a81ac1b01b41bbfb6a4e41feda949041b80261d8c106f07100a9635042ea50e0100a964507b6a5da4106f85b963a0612e58e810b964380616e592810ba9758042ea5d20106b0084326041b099753219041a8214c82010dc754805d5258ec10854328050c9842c1432961b0500145565c371d4e0175c964a061ee5928161a0c965480421d50e0171950c864165321090421d0ca010843208042108420174c963a054c9842c10dc742807ea584241742961b040000000f04000017c1000006f04000023c1000009f0400002bc100000bf07b73d96c100b8763061ee5968100b9652042e594e0100edcb507d94c86410dcb6580421d4ca0100cb76105d7258e81fedc769040371d501
+  | 1 => 0x5d6e5928107312d009c48a87909c89cc9d09d49d89ddf060fedc639044815a87b96b049dc9e09eee9f71ac112030372ea201341cc7a905e1eea5a81a96c43b048a3fb710e41ca93219061db712c1876932b045f72a590e412381a322a0c69c7f32a5886411b10fe10480026426526626726826926a743d06c5b26c26d00edb8405dfdb7639043b61d601131876dc3b05cedc321905d008f898098899114bf6ea52411c3b402a1d8c1876a93b061daa52c11a60ecfdba769045bc7bff2590e4122a1751fc14023cfc96319072a58c641207008dc8e403258cc1c9632190403258d412324c842410ba9658076ebf26c1fdba93907f258c24175a932a045e0617a17c008b08b48bc8c3f2a58e41ca96309045d48c82b421d086011761780ba75480460f60e174b962a05d6d8ca81a96c32b076dbf0ec1180221224225dbfca7a048a29d70cac1db7fc6b07f0c8424100fc6350401fb1b41fc1fd1fe1ff220221fedca3907fb729a41fedca9907fb728241fedca19042abfb729241fedcba904032e8cc100cba0304032e84c10a11ad1f916a1fa1341fb0ca965804032ea44100cba23041d47f21dae8ec1876ba0b061dae86c10edb838043b6e120107b07c17500ba961061dae8ac106f1f7832ba1b047e03881a019dc503c018818e5b290e810e81313c7d03ec1a44886a4217b130204c8a2c4d0c136382b8d2401e417d1e51e61e71e81e912300cb96005f0085424045f87a87ac2e594201647c40194c04113116c1211f20875308046a42a0c87282c112e975ca3b044afb73e8ec1c96fa3b05d770ca81edfc97a043b5d5201006dc6e46e86ec6f06f419c18690c842410064321046fda06706116b85b642a0401b316c1b41b51b61b71b81b91270a054916f1bb1bf0b90770a213f2c5d43c83f41b01b8c0a40a5144f5113e1a3975a63b041ca5f2992810730aa138174327641a050006bc5a06c46c86cc6d039402990d41406985a9213a1a01721a517a201bc2941c04d4c9d84281132961ca0b0469458858c1d44c029c4b86fc01ab1641ac1ad1ae1af1b01b112b341e091671b31b40720a51b706f07a0e11370ef0753c2e5d4a01962ca1b045ec5b43cc6805d41c43b840fd07707907adbfa97a041e81ee5d298ec107d07e006a06ae58f282c1963ca1b0439c1f83a83b05f401a31a51a61a71a81a907b1ab1ac1ad1ae205982e990e01964ca1b042946c0a2cc341c8e7001a00f31a21a31a41a51a660372596010cba9880659328ec11a51a61a71a80edb658044a802a590c100cba43041fa1dae92c11a81c2bc3e5d7290e81fa432190403e99141db6fa4b04199d6d90e813c01730e6174175176177178179a96ca4b07f6e1da4100fedb2043f82905e43b43b6e1601dcedb8a07fb728a410fd0a307e0e1db28ac107a0a40ad122
+  | 2 => 0x4be472f33632f22ea37c0682f4229f258e81a97c63b045989a8cd8cc08ac4fb25fd8ec100da4c88af0da8dacdb4db802ea1c0132437137326212d2f4edca76904b9090e10f5a75c63b04994aac8bcdd7d9508641a97c65b04cfc4136137fc961090725fd96c136023900d8cbca9610904c98cf8033f2f836100ba754044e4b88ca552e58e812f90ba5428043ad50a01a54c63b0552a58e81ebfca5a0402ea58c1fca976904bec03352a833633733833933a33b0ba1e50fa0e733d33e3611b71e71e80f30fd0e9008752607fb7246410a6fedc909048cbfb724a412620f1137876c93b061db242c1876c94b061db24ac10652aa26300ca91304188b8821c8420126c3298b246c12216e9d2810a50a30af1240712751e407275527a007632004215082010ba73280509cc4281a73c91b040323326327329742a91b046c8bec4ea12e98a8106670194d00c809ccc88c90c94c981d86c09f423290be2785c1e8380761a1510fa7c02ff3233250730a5067327a7c964a041cc6e549d0c6810664002fe2ff3203212b92ef07632523f00a9652043729ca010dca65804a23e2ed6098421d08201542630b0698f242c114af96321905094c42811f7753a91b04c8802f72f80743552e98e8107500bc0bd0bd81ec1ac680af0689654b72a631a07e590c641f96310904150c420100bac8f8bb4bb8bbcbc0bc45ec1909a0af8bd08b85f42a4032a4cc11ed0aa70be61f729a81429d724ec1a64c93b0418ca101908b01c8accd336ebe5ac11d022a215430a0402e62e82e90be2ed87ba64a04021d51011c01d508c175a632a040150848122300af8b80b84b88b8cb9155c5b9c2e816374a632a045bdcfdba63905c7616e99281748a9f7802ba2bd2be2e03802e9d4812e1174db7f96b058f964309056a7c932a042e9c8601217430a0401d8848123e5884241200259094100764200402af2b02b12b22b32b42b52a12722631311b71c81602bb2a6fedc939045c83729d6010a8271a74c93b047f42e9d0a011fa421760b0402ab2ac2ad2ae2af27b9632109049949ee9f2596812b02b112c75a964a043729d2011ea6542109041f9d2a4ca81f9321090403e58d41db6f93b076fe5968154b632a043b6d5201009f07bc9f49f8a80a84a884b0306138c2a51bf2a812e260064407802e9d4a012670a11e21f8107841c01d01b90009e87b49ec9f09f89fca80c084a8a8ca98e3d80a0687dd5406c114c027906c741881806bc027827a27c27d27e1280622a11720b0101a81ac1b3f2588641754a93b047806ec9bc6f8027527727927a27b12506d449f8a805bc2b46fc01950c4126d3c6f06e729d50e41
+  | 3 => 0x50dd0e50eaebb6e2812bf1eb00dcba2061eea1a811eb23100a876104e9c7c9070ab07e47d07e09d9f0064311046e8d9837190a0143700c964507250c864100ca94705bca4321905b365087d87dc7a06b9d3631aa3ba3700108d09109509909d0a10a46fc6e50ad0b4aa0d886ebf10c864100db76104edc6e803f19141edafc4b04ebfb5ff1ac175da43a043b5d4a0100fecff0ff4ff8ffd0810843a4bec3acaac29108cdd109109c032e44c106b1b81ae06d1ba220132144981e85f04d458c3b6d4e012b4532b91b05d6e98e8142600fd8da4fe0fe4fe8fecff09880190c8c13720ee3fd3fe3383ff27a33200ca943043bcbdc3423344176dbe52c113c2a02ae00fc8fd4fd8fe05984e8fe8c2adf943219044e803e5914100fbcea0d88fc0fc4fc8fccfd0fd45a01e310c84241326943210904fd8fe0fe40194c8c11a0876943b04fe87c401d8c9013670e31a00e51bc1bd1aec96f43b05d6a50e8126a13c2e8a7c943a0403e637f3e83e93ea3eb3ec2761ab0eb96580661ee5ac12761ac00b985205f0af859432a07fae50e41876b94b04bd84540150c9013ab054210804e884dc59443448c600ef4cc0ef8efcf80f84f88f8c9b46885bcf98f9cadc988fa49bc5ec6945c4ec9617d1e30a922a0f533a008752205085a632a05212000ca633044ee16e98a8120580eacdf47e031761381ab85a932a046b003b73bb3bd0cefc9c85dbf6dd8a413272f71b113f00edcee4ee83f4590ef8abc4f821d50201546210a0403b23b33b43b63b73b82342ba2626ccaceecaecef8280494284288b845c0598032e4cc100cb92304b845c06da1dae4ec1876b92b04280398390bbc29403b00b9342f003ac3ad3ae3af3b03b13b207823c104f8ed4ed8a988c4ee08f85a87acde05805b0bd06cbf6d8c6410e385b632a042d8a0b900ea4ea8eaceb4eb8ebc8e41d44ecec8ecc8b8ed48ec59c4f7f6d90e4136c1681ae1f5f96421907259086410be0e12280ec0f90e000e94be0e98e9cea0ea4ea8eacbe40190c881348d0eb0eb49f8ec002590d411371bb2351613753671a936516337a36f3200bb37b0084324049c3298c86412712c690d00c643504031951411c3d45e4ca74c63b041801a05fdd5298ec12cb8950a586c1602ea55201ca9f65b0403793322ec37a37b37c37d37f2ed26700ba87704cd0e80e909a04b3f6dd864117afdb7609045f3f18c82412f2243c45d9d2a58e817ff2a58641fca960905c0b9610805136a2f7321960b072a7d8ec10ba932804036d3262e036e36f3703713722e1185329376378132366
+  | 4 => 0x53ad3b13b53b8036e1c4137706b4ef4604f04f136c37974ba88c02b4a98a5c99c7ccff50e05807e821eb1c4f8cd0b98585212a36926623a204dc04e64e74e84e94ea4eb06afed876904726543e4ee6c03b721c13660ec8758048d84ce1d324ec11c613c2241250a852180498216e4ca810138138538d39018cab53a152e40a87528049007642204ca82a1d0a010a85208061d370ec1527640a07fb70c241964c30b0404b9964c32b044c0ae43e004b44b64b84ba26636444d983bd9012cd2d52dd2e471823632653654180ee012c92d12d52d92dd2e163624ba4bb20d902a1d52014752600a8542804dac7e49bc6f108404af4b14b52742612773004ae4b04b14b24b34b43eb4b64b73a82fa4a31ba4a21f723d369012b52bd2c12c52c92ccb33d4b54b614cfd08d1b8da04dd0882a14ca01a8b965a0402a1d5011c9bc9c839418404a94ab4ac4ad4ae4af0a96548052c42a1d4e010087532049ac8e02ea14e010edba88042fc9b11e4a4781ff0128d0f0fd929129529929d2a12a4af05b4fdd198543f4ab4ac18df402e9d9c13a842142e0edba78043f4ff91d8a608f51d52c0cec7754962b048bcb20ceca2a1304b8d011fd0e0fc928128528928d2912941c01c4cbd0ed2a002e595013784aa07233042a07307400ba8720402ea14812a20730b73f926406106c4714d1c12accd82e9d4e01265d50864143d2291f50b9542807190c8641333162a95c64b069d7192c12770ba95380448d4ca586c1011ccf991d11d51d91dd1e11e43c4c8e1ee58e8147b47d47e2303760672322783ef1aa0617c990bd07b3f6ea464113f0dca73805d52a46c1732a91b06993246c1087320804bacc95042811a634046a3bd46b46c46d46e46f4703e02fa3be0f34724763252fc1fe0f50f442b2703bf4333e43e71091be4203fe3ef3fb42d165ca96409043f88eff259024123b0119d1a51a91ad1b5d6a58e813bc3ba46e130321269fc632190448099bf2a592410f24274323508b2a7d92c101188ed518d1991a07a03ad1a91b87d83b46ac826824fc8efc6d82e9d0e0114d804bc5903da9d3246c1f964109044e8c9d04281010f4fd90fd181185188afc010c84c13f84643e80e723f0e6fdb7649050c9d82c13ea3e51cddcff7f1908641426f64321906a5f192c108ac08a87b0f80043b2b80f4c97f64b04fb0bd40439fc96419072a590641225224010c4fa8e910c90cd0d10d50d90dc03b6e98100edba404afc010c8541
+  | 5 => 0x55dc1a1b0f51d3a95e95ed1ad1e95f5d0e736027d0eb56657f0a8543804fc91e02988f91c11fd0d01858cb246c147f4a053332f87dc63a046be1db246c107206d4e23be0e2b64c91b04194056b56c56d56e56f5705713b71770ef5100db9658055cd2b55d0fbd29c380c845a50cb186c1432c91b040310c8c10aa46afedc619048d0ca02eee1f71ac13e73f732313f78c94580bf8c9a16e50e8117b06d00db943052910cb042c1ed9fc4b07fb7042410ed965806d93706c1962dc1b053b51f01f4053c53d53e53f5605615624c60e0147565566568202c81fd5a8a2d1b61db10ec117223447c6cb3ff30bedc7bb73e52c116a510e8ef258f106c16d2951e01e405384f153953a53b53c53d53e3cac45ac5b11c003fb70c100b8765054fd58158803f72dc116bedcf43b055885ac032e184122cfedc86905246332e1f10ec1431edfcb8a04ec8bc112e58f102c1321c40b0485d8c28187dc32a042a1c8601014a91f54ad4b14b54b94bd4c0ee803fb6c013ba0ab077594c54c94cceb8eecef0b9d2a0e510e8ba5298d182801b028cf906cc3bc9c85d11f84e88d48881f84e4985b643a061f250e813909c498ea48fedc409049964c40b041b41ad1905f07111990f405244bd52552652752852952a3b447d52d52e3a92e207e0672e43b13bd1322c4d048c4e9d6e50e814334233a52f232013adb6f43b047ed0e82a1cca0146287dc43a0658b106c1fedc4190404fd4ff5205215225232af06f96432190473ac5255265273a107912e1223ae37e0a100c9643043d4ba83a03d84c14a833b62633a8134db6fc4b04af83e4abcac004f94b24fb4fc4fd4fe4ff12f3aa0ff52152437b2fc3fd2e80fa0763208043dcab8ba8af216a50e8113047127d4ad0bb013d93e13e93ed3f021744ff5212a80682a30730ad4ea52507c0a4013d53dd3e13e53e93ec1e4e953f53f81ace9c1bd2d91ac1a8ec11a85fc04f6061062091a05c85c404f34f44f54f64f74f84f93a33034fc4fd3782b13ae3755818cacceb0b8a5b10ca812ef2a92f12ab42816b19d7918cad0acc04f14f24f34f54f64f71bf2643f11e13a1075291a93e93ecdd83e0585084588abc19cf84eb140611322b1754b92b05d6e4ca814251c5a1d0ae46c175b642a052167642c91b07b73e5ac187dc64a0404e94eb4ec4ed4ee4ef12c22b3794f336e26226824dec9a858004e84e94ea
+  | 6 => 0x14ae4af3ba0a83e13ae47e0076432046814b0eecebc5e0ba4ba93ecbac2bee9f25ac10b32ee56f1ba0fb53b2cbc48a88ac4c0f12f0d6c16a86b9d6990a8136d1ba14085a642a048fee9b712c1017d57e6e1d906411a8181d90c20185a643a04010c40415ba286d0bb8bb005f15f35f42792291753640fa1b122a5b92eb4612e91b32fc641c90b044944017b95857bd7c17c57c97cd7d01a0d0792210a60a83bd5f65f75f85f94734a03ac07a3a51ed432ca1b04ec8dfc2a0ebc8890e47e47b45c8eb4fe05a837190e015fb5293ad56937f1ed1e60f522300fc965047b879879c2a8b914b07a02b0b9861cef5f741888903d61ea50e81062564a73dc1b055fc21cc4201534c9631090405395e85ea5eb5ec106d41817bc34783a40721e43a6017954e17a4dac7a87f87a571e737a0eda98806a5b712c1017895ed4d578d79179579979d7a053b13b03b2701b50b47d93e818d7ad4957b47dcecc1b8e9cdd0ff87e02bc7e81817c44fcfb8dd54fc33783b45aea770ec16191fa3b74d4942f149c2cc05e15e33391f72b92bb642ec2c82cc2d29f70ca8132b016f95dd4c56fd78178578978d79033ad3ac3ae607a81a579d7a47cca47037c06a5a13a33705ed1f437e36f13b087d4dc4fa53fcadd4ecae4dd0ec123d3f5157437752a0e10a6016fd7810e94a4eb15cc7d13f13f90d405bc52f5bd5be5bf5e05e15e25819ceb0ea8ead7917953fd7991841a0e84db8800c6431052f86ec880db04e17a8aa0db8ac4d85d6990e81a75c43b047c842dd7710e8136d1bd36eed7fa6b054d1188f8d184fcc05b656f5295b75b85b95bb5bc0613a641788da003250c410613691ebedcfa4b042dc2bd0f81f0fc133e0931c40b054c0ae8da5caa4c6813a4ba9c43b0405b10b233a0b31eea7712c1207a07016bd6c16cc36a5960175a962a053ad5894f05ea593106c1edafc9b042b43b69d601a7dc43a0405a75604fa5a85a95aa5ab5ac5ad0635525635b04ea5b3339533512bfb7258e41374375b8dc97a054edc63190771b90ec13ef1ba4a6365076310807f90c8641e432109052f53856bdaedc3109042965d710ec1962c31b0771bf92c13f30fdc9880539c032a608153033036c85a962a06ebf726810fba85804057657757957a57c196883fb6e201440372e081db87639051ecd84d8803718d411a926b334072301880571572573574575576
+  | 7 => 0x19876439059e99ed9f508d9fc7846d0e5e21e22b46353a42eb1b54be1b61b11b0375019c19c59c99cd9d19d59d859d3c95e01a17a59e59e95e59f003f72c0133d3e233e56f33f57e0dcb838054c94f44fc9d4af99f15f8afd5fc19cb80abcb84d8169122cda441a437a3ee0a76328041d1084ffc78c6f46c025be2b01be6313a02e71b14ba1b21ad1ac371019bc43eb1ac1ad019ad9b19b59b99bd9c19c46a1e5e46746756771a91f02bb42b67933c33d3fd1bb1ae16b0fe0fd5bc1bc18c87242c1521760b046a46a8b80fa2d8f242c1edcf93b044ec4f04f4066666766866a66b66c3371ea66f6706721bc4260087542046a19cd6dad9324ec12a70c6a468c5ed90f246c11783674b01a30198d99199d9a0ecd09d8c68166b66d17666f85dc64a06d8f246c10ed852804ad4063d63e63f6606616626635e233617a42d54da559d9956d999999d3883bcae85ec01d0c801172edf965a051b08ec988fecaf03bc01d0c90175dc63a05189a1705ae2bc4a234c0dca858046b6a1f25ac185dc63a0402a1d1010ed8548042a10ca01854b92b0613718e812740ed84280610ae46c1018b98c18c98cd8d06908906ac894f84032584ba73a057e17cd53718e816240ed5428056b8062962a62b62c62d62e62f0b40a3716898c948d8d4fb8eed1811852ed2f02d52ad7f8ef54e8bdcdf0be14a4be57f502fb0bd2fd2302fa2fc5b3832b91b047a04439150c4bf48d43bfb73d92c12371f0121086b5857c0189d8a18a58a98ac6e0e808fd2a18bd5a58c46dd8d4bd46e54a54a86eccc86f04f186c057862662762a2ef4a757d5215a242c0189189589989d8a18a58a90d42a594a010a96538045ed50ad07c62b62e5f74a43e73b44b53e00ae5f62f02f15223b65333e242b2f70bb22f242d8ce848d6b0788612708563137c1b45255261b332e1b51381b75c6e140188588988d89189589989c4501ec362962b4a623a4a30ad188848c4bbc8c82ebb5fe5ac10692250188588988d8908cd8a18a88e17d58b805fe5ff6206216226236240780a912344f9589d8a92c12c42a8f8cec1280452f3b22ec2ed4fe2ee0b214bc86f8690e915cc33c8c80378320371017f17f57f97fd8818858884847841d829cf3e3625628
+  | 8 => 0x406ee6a76f06f16f26f34a83250fb965807ee4c864133e01badbb5bc1bc52b1bd55c18f1132e53836601ba9badbb1bb9bbdbc1a803892e1881bcd9e91ec6995f12a1ab92a82b72590c641964c31b07fb70c641854dc3b0529cfed8c848006e567e6e66e76e96ea6eb1e847c0bd4b54b36ee1ad1311f44762fb1a157726a62447722522863101b919f5b95b99b9dba1ba5ba800c840c10bb4b34b10fd3206ec6264b447447d17f4fb5754a12683214a347549a9cd117e51f261d90241479521640b044b4884c8006e06796e16e26e46e56e6070964c43b057d0ae51c0bf05d9ba1ba55911db250842410042103045e72590424156e2612fa46e1ff66c1fc5295fb5f62fbb64dc3b045e4893fb650e41421c30b045ee5b710a8101ae1ae5ae9af00190c90122242616d57d4784ba2659370ec157f1771f5ed9fc3b047d4036e4cc101ad1ad9adc2a1506012226ba5ab5f9748841f551d886810a8421807258842415f801ab5ab9abdac1ac5ac9acc6914bd6d5e0a56266b65b66b97d080ded6b4df4df16f15c729cc86413a917d2fc5bc2fd5bd24bf8bb4bfcdf9094181788f98361a8d08420b30624601e243e22242c1ef061012990857f10897e806aa6ab6ac6ad6ae6af6b066e06163e42347a1e73f06236b36b452f5b36b65b21e800dba6104be56e0de847421bf43a4293f34281ea5173e51e91ff43d0b03a13f53fe3f601aa9ab1ab5e6b13a03f44683fd3f567f643c90b046f806a76a93f1425426060edaf96b0439c3f406a46a56a66a86a96aa17b07c5265ac397f5ab5ab9ac163f75a43743733725685736b21755b42f54642e52f75ba681851fd0a8fb14fc207337c2e73f967b1bb0621b93a84f163a01a8da99a9c021d504107a00cba70059e0032e1c413f53713f6095b01817c57bc067f6a06a16a26a36a46a5b876319044e840766a71d4c44c19a81916bedf718e8107313184b732a041cd9d588005ec0dc632804dd18c7242c1375019eceb0dd0e90dc97a4067767867967a67b67c67d1ad42806f3a34f957f2be5775f06a05a06a33ea5a653b5a72e75a82b82e95ad2c61ed2bd42b62d0dc8528041f51c4ff179d788ea83008754604dbd9b0dc4fa8fac0676638854c63b04e98ea0067262b6736746766776781f7363
+  | 9 => 0x61ea59681975c64b05ae5af02d08420176cb4d972a0612a58a81ed97539043eea1201bafed9a04076d76e76f77177277309dd9de4384b9cbcd4c93fc5d1484076c76d76e76f77077177216453c53a0622ddd54f53f42a462282e313f5fe52a46473052c21494791a883c964309052dd2e1b06b2b52b401dae9f64ca817021ab2b52b267e0b101da5daddb54a95b02d02d48a807677207682624fe0a313f5375354f82391b3a7c432a044e4df12c88e8076576676776976a76b13d5334f609db88859ed48d4b1495c813f86e53f13ec076952d4ff1bb1b801d8dd91d9928c1d9ad12d1490abd49407626fb76376476576676776866113a5315325304d86fe76b76d72e0755334f31f0378b876309041981f93b93fc6b4ae04d03c54853e149d4f148948caa8255bedac1b90401d81be5d89d9508d4ec6e1bf1a8c2fcf6ec6a653a6af0ba521805d524cac15fe723974c32b0509c2e5d0601182e5886010ac962c30b0421504201417620a0400aa621c30b0552a58a81a5dc62a043b69520101cd01e99fc566f47e27c217640a040731732733734735184a13fd3f9ce5cec1b81b5bf13842f05a92f448dc9c5d94ad39da859fc40f01a84a6409e40318c0c1077223a7dc42a051e8072f732099e99a93d93a069068407315215251a31a001cac00000bc172b72c72d72e72f73038029d94011214f84f77323600bd4ba66a1e5196ed39c74e96682384e54b31ad4e017d0634e21a063f0eda658044a64dc3b049f43e8db4a9148ae9b70ec167746c56501c95c9dca5ca8aa9cb92dc9d5b6766e956401c91c99ca1ca5ca92a9cb52dc99ca852d807237247257267277287296b90fb4f24f11dcb19bd2d13ba58f0c6c11ea13c4ee1be708945d93805e53885e92ed90ae6f9a74dc3b0420f44c9c92cd9c89c407217234fb4ef3376714763f93fa427630a04fe8fee58f042c11361bf01bf5ad9bf9bfdc81c85c89c8c2806acccd3b13b53adae5c997dd4d56bd6c12ec5a504aeca97639058b52f12cd8f52f52d56265876c31b045fd8e9995ac4c6f46633f526c2720ee4e13be4a13e06ab518e1098c4281642c31b072a4c4241a5dc64a05d4a4c6c16796bb6b03e016e0eda528069f71928152a961a051a65870c2c1427610a0406f06f16f26f46f51d2f9be51d88cd28438d2882ea14a01
+  | 10 => 0x101fd5fd9fddfe1fe5fe978978d87fd6ee5a5374739461a654219071950864173a5e9f71968100c6313056f04a97889908c0301d89fc1fd19c55a5db12f55ad3913b807ef5be5b92650e7554c95b298f706c154ab807ec73f7ed7ee7ef7f07f242f0df95da4459bdaa5b18ec10fe57c72c2a75a762373501fb1fb9fbd7914a9fcd4a407e97ea7eb7ec7ed7ee7ef5bb4ef23d593c537f20854b92a566b5a75b85a90fc72a1829d59007e873b7ea7ec7ed765553c1d84032a48c10d0e1d52a4ac14390dc9c07e67e87ea48f5762fb5b342c4f153f52956101f91cddf95f99f9dfa1fa5fa8a806f1d8514ec39fb1fb5fb99a5fc17f118c6ac83e44311b90dcba7804666553dbac965a054d52c14f92dd2e4dd538859ee9b24ec15252734ed1651e26b162a74ba53a046a14caa46c17ee01efdf81f85f89f8df916b96b5ca29ee596817e67206b76e056726133d546320a05fac8cc3d82d69d770ec11fb0eda748054e13fa4cb042c10b427a4b9a62dc1b0407b777072a7b87b97ba7bb7bc7bd26373412e3729e811ae7727bf5f66f96b07e22721099098d4c1d8bb71942416eb5a32305a410990a23223160d815dc8d1eb1be99f8c5b72374bf4726f94be6fb07977b47f5407b476d0ab7277b57b67b77b87ba0ac7314bc5281ac7707e0068760260270db8764904984981ba5aefb7190e412b85a122d5a0548b89848bdea55d08c44248d10ed4e16b4b72308fd45c9a37c77747c4807b176a7b27b37b47b57b7588f5bb99c5db49b48fdcf462602a56fe573256acb720a97c32b041d0c77547a2c8e88e418cd38f01ebdda1ec1ec5ec9ecded1ed43fb6ea014c8e98c2eb725e817697b57b66f07b926923b23a2b373932c22aedc6309048ec8acf6e900ba976057915b48b6e1f0cac129bddbc09f9691bb82e5c860127f0ab06d975c32b054e99c5be52882d50860185a964a06d765d28122f22e6371bf8ec1d97e32b07f8c8424101e85ce9e89e8de95e99e9c2d08b51ddcf5ea9eb5b888bc8ba5cb0c6c100c97650488ee1f192c1094c0bb8b8dbbc4f8f84077d73677f7a17a27a33210fedb58048a05ec83b173822a7ab728197cd995ba1bb5cc82d4842013be223b5d972a044e88902e5d0a0133b65d0e4101deddf1df4bec3fb6d2012ef
+  | 11 => 0x58bd6f42a0ef95e07e04e56900060fc18600618418625a75bd061995e56f1e858cc0060f4183e0618018610618928c78c18200a00619418683d5f4dc81e87e002ea598177f5a5ba9c63b057955d80060ec183d060f8182506189ccd790795df98cd6d80060e1eac1839060e8183c060f4183e32f7b50a50a206d061208c01861061907a81f16c9ae9d81ec13c54fd6ad49d499ce1bf0ca54f95bd4b51957e15817fddb95c8308456c1e036e1bf001838060e4183a060ec183c060f5c8c1ec18607310618d3c01d5dfddf1788182357d0775693d4b40060d81837060e01839060e8183b060f0ba15888b8183e06181aed2dcdb10d8db48dc182d144001835060d81837060e01839060e8183b079088b4183d060f8183f6ba061841cdfe55ed0d47c57d41d57815a87cd5a0dac8d9d36c110e8182c0d5d8b9c0060d01835060d81837060e01839060e88b0183c060f5ddc183e6b9060810d07816fc182b53d7795615620618dcdcb99580da88d5d3718e810ed74280407a4060c81833060d01835060d818376207ae07e07b066685060e9dd1cac1d5dd95c1cd0ec5f77953a061809ad4ed4f84d0499d4e986c12f1129064ba6dc1b042e98ca0100182d7a0060b8182f060c01831060c818332a82255fd5fb5fc7aa07a0770625818367701600715be73076e4e63ad2e948183c6bf5eb5ff5335a85ed0e920b1265f35b87f91859c4523089f1d8d798cc0ca0bd49ecab000e2164085430804856053d26500182a060ac182c060ba1e98ca8124633873f5e05e2001828060a4182a060ac182c060b4182e12732e2a72205f85f7060c7fb71924113a2e37686b95e52ab5e71c34fd001827214b4526e5bd001825060994dcffc9d09ccc816f89ddcec9084fcdb84f881800fe0ff56a0018230609018250609c1828060a4ff419c182f3a306126327313d36c5ba2a713ca75dc4b056ec9d21ee58a810764108043b69ca014f5941c30b05caa5068101ff1ff5ff818200608418225b25f47b95b85e82b81f4060956cdab96e9ced6f1ec96d5cc96ddfb9ce5f81495fa048d6a84948edfca7a05aec499081d5370ec175dc64a044cc48407f876b7f97fa7fb7fc7fd7fe1f077506534188a6f200742130446f65e55e600754270569c4a4ac959159daa11c5ee95c5f89ecd7896c9691cf9cd4032a5dc14ef7ab6b50fc1200fe
+  | 12 => 0x418aa062ac9f460818ad062bdeb818b16ac11ab5ab9ac5ce5abdac018b36b37726b672c6b86b46b5062d5ae48e1da5dd1ebdcb5afdae9aedb8018b77f67bb2a17217297e2061a418717f476d7f206094ba400629018a50629818a7062a018a9062a821418ad77e7ad062c1aac36ac6ad6b07386ae6af7e94f16b27716b572b6b76b36b44f26b823776877372c6be6b96ba6bf2a06fc7217ee7ec061f400628c183c0629018a50629818a7062a018a91e1117f0183f062ac18ac7e6062b5df5eb018af6aadcecbaa05aa9aadab9ab1ab46d4182e23e7e77a5062c1ac1dbdacdca5ac5b95ac9dac019508c1062c018b16b52347657707296b66b76bc6e5062cc9f4aedbf5f9df95af9fb1b99b9dba1ba5ba8006281fcc18a10628818a30629018a506299ff43b43a81a49e19062a5f8dde818ac0e45b76384200be5f372266e63133c73263e66055ed96061c9ef41864259c97ecb8021d506016613e8ba9c32b045c1f915058c2c17e1087410804bc59f8032589415f7921c30b05d2a486810018787eb061e4187a061ec187c061f4187e670c632109058a19c2a5b28ec1061f8187f7b906281bedef1f8f28c842414757b97e4206a96dc3b0442b1678edafc3b059e1d768ca814756bb019cdae01ddae80061c41872061cd8c8ee59c81d99b9ae44d9d7718a8113a00186e0609defc4c4182a17300a9752040061b0186d2646252d88d8880061ac1824061b0186d061b8186f061c018711fb4e92b15a26260af061d1eb98896f98f4facaf5bb4aad1958b4ed0ede58f0c2c177f7b01ad7ae75a942a040061a01869061a8186c061b4cfc2d42c91109801825061c501d5b802a1d4012230e277d56f5f220b0fdb85804df0c8807b8061981867061a01869061a81b818227e20b20af061b9ea16f95adda15b418740a10c7b1ea5eac4dc23ae63513a0ab6360ac5e3001865061a5b996f94cd7815bd6a000618c18640619418660619c1868061a58e429c8ed6f01820061ac186d6e8061bd8d178828569024636330a35e31fd7796e576b26457d5327275a91fa060bdaa97b9ab0006189fec18630619018660619c18683394a31a1cb87649048fdee8186a061b47cddc4684cc9d85e95885b8cad97e8dc17e000618018610618818630619018650619818245b9061a42147f1295e917c57ad5f0bf03d97f9b8888d4bc8846e80061801861061881864061958d5683b7298e410a27b2
+  | 13 => 0x6d7725281b5dc74a0771ff9ac1942c61b0650f186c1246d94e63b047a6d7650a810019630659019670ba743961b04193e1e56b6062d14a10c681bafed7a06e9ff9ac11e3fe6321906d75d0a81d74e63b040064e418f2064e8193b6eb32547e063d4c9c19371429840a1001938064e4193a064f0193e0b1060d87ac6acf9018ac3e23f4edc6329056d2eb7262815b4984c63b06a2e59281322001933063b01934064d41936064dc1938064e42b178e1da586c17241a51b73be063b8193b064f818a6062f149c0372d4813ed17f062f418763be060dd4edc61090418bb060e01a81e25d3186c106a625972c61b04025d49412418bd752c61b04d38aacef42810c8ca1d06814a1b8dc75a0418ed0a107ddc7e64b046f2e31d0e8100fba84043ee0ca01001925062f819260649c1928064a4192a064ac1f95062ec6a8ec5bdc6ac18e1064c52d0187f3e11731ac0cec81a821a81ddd844256b73af1b83ae14ea8e9400649018bd064981927064a01929064a82a5e997b8ec018e00793e0172062c002a5d941062b47a01c9ad4eb46d8eb01ec1e818e62684297743a80a9732804e8b65f90ec10019200648419220649018b0060a3b71906414251a217a06e0706b12310018fe062dc18ff064801921064881923064901dcde818ec6f007332b961a0418b9064a52b1fecc0629cea81825edc96090419418ee062fc1ac1cdab914002d4c9811a1062c88a5706e3037294a01175061bc8b02e94ca01528731a069725ce8153a961a05cc6582c10b53108040063cc18ac063d018f5063d818f7063e018f96e5367141a018af063fea5ee5ac106c005321304186637e0a9753805fe018a7680063bc18a8063c018f1063c818f3063d018f50683632019018ab063ec1a45d418a537c5c02d4c901061a1fd935d80638018b1194c451018bc065b5c943a07727992c10018eb0629018ec063c019018e233f5785818a70655d35a561ac018e94300018c18b5196c96bc0063a418eb063b018ed062061b51e12b85dc724b3e9319ecf0018e80628418e9063a818eb063b018ed063b8184b99184cf1d3a40629018f4477060bc18bb71886413747e53ee1f18ac17ee5bc40187dbac975a04c0054326041868062e45c802d0c901b4c972a06d325ce81ed9721905cca586c154efd521cca810b85328059be16a58e810ba8548040062e81873062ec18bc062f418be062fc18e04d7f0cb8f57f061d818e651688d9dee3b725da417e1edc964907b7258641062a4187a284c85564061842d50ca01b5ca74a06d725d28156e062c99e4fe40062cc18b4062d42a1d0e0167766456c1e40ca7438054a1d068174a961a040062b81867062c018b1062c82e150a01db87619041878061a2e365d681060d7990c8641060d81835d97e64b040062a018a9062b018ad062b891018b43343357b077532306b00dca970402a58cc12fa0018a50629818a7062a018a9
+  | 14 => 0x163e53c061c1ce5ef9eaccac3475975c63b04a941a270fa063f00067dc19f8067e419fa067ec18ff160161066e9dc89c83edd52586c1067885a8ca1506810678c5b2e329d6810ba8328044a1ab6a3250e81b8c943a04372a0a0100b8326060aa586810b82108040067b019a5067b419ee067bc19f0067c419f21655419b77be6b427723f478066a019f8065805852a01911e418f2dc63219041960063cc495d5318ec13c4941d0196e49b809e019e327a27c27d084c84a5e12b12f16012e0019e90668819ea067ac19ec067b419ee162061ada13e4a51267bb562065b419a556c064f40325d841066f43dc9d819e10b953280418ed6599848612a58e810702781d1bc4ad1b84a819af065f04f2e37256810bc0a00aad95e63b0765f98ec1b4d952a0438654b186c1060d42c800678449802ea1501854962b04c0dc985804c3500ae0019bc065d419bd066f819e1067884d419a76a4065e14fc19e86a15645b10f8954c63b0448eeb7256810019b9065c8192c066e819bb066f019bd066f819bf13252f26422c465007543504197406791e404b51d0192d46530193c43552d0671202660680a3985c63b042a615201364badc85a043ee952010ba54080499951d84281548210a07b661da410a1b4d982a0660b186c10019ad066b819b1066cd0a448819b90e543a0f7062d40066b019af066c019b24380848419305ee5710019ab066b019ad066b819af066c44908d87f88c10dc2066dd4e835a007b1204671f943873d0b9062cd2ad811ff01f02b5ffc8b960fa064d40066a81963066ac19ac066b419ae066bc19b012352777c23522f4360659819b6063f94e5057f00dcb42041e51947dd0d81935062bc2dc38c18b15839130f300c9613059f90901e4d14f4ae3e100dc645042a419371a87f8064f48b7b7104241064b50ba5cb106c142f22c23844006690193d0669419a60669c19a8066a419aa0fd0b9641804196622842f775064fc18f75320f843f064bc89418a90bd06d0a5365d318ec122f14183c0f9065bc18f7537065ac2d4c8201c97321904396d765ce814290f72320019a0066883dc1975063c81970006432005bb40065f01935065f4197e065fc19a00668419a20f522142876e064e019a8063c14ac2e58c6010f04374280aa0649c18a10063103042d018a20a97428041924987621904ec4032588c12a76e8064859c5b9c388150c82011f11f27ea420063f48a7b65cc641001974064b418e7065d41976065dc1978065e4197a0ed6245b71e71f94207661bf00dcba704184192f065ec197d0639c18d0bd08019a1064fc2f818ff757c0190788032e1cc1066897c07d7b721da4100b9644047ac1967b5dc84a042e50ca013375f1842c61b042a610a015155620ba8428049f4fd558aa1318ec1282dc7c82c9d0b186c13f2
+  | 15 => 0x41a285290668a98c84241068b0657b0688819a312a3eeedc640904183f060b04a968078019b8068f41a2e069981a656fe0b1063c50c84734067ddcc01a3f7645221c7c05c42e371f98ec1065dc0325ccc1064e00069dc1a78069e41a7a069ec1a7d1f02e21a753306a8c19eb0fd4f4524067f798c84241065f819630a3edca609046e42e148601321a60b042f419b3dcaf63b053e05df72798ec172285c932a040069bc1a28067881a70069c41a72069cc1a751e82fa4fb077506068ac1a7b0678c3d439c7914adce419f32ba067ed3f019754ec0646342fd067b99064f06a5ac46b576b60661aa6f3060b4ca73a041a2e76407b732a61b0419419c3ee15201067cc19cbeee1ff9ac10a9130001a6a0688c19bd069ac1a6c069b41a6e069bc1a701e32f54f60723c1a265355ed066f802e58d010ef1be52506289ccc19ed00a97610403b719414e400ba86705b62b2f4720ed6321905a9c19e20ae068c16066e81a2a1ab07f4aa5718ec11ac6ea0aa0a01a80b8540806a1758ec10b10feda8805c884c81a21165b4da92a0402e4c981a92c61b042e484201001a3c067d41a3d068f81a3f069801a621b567f2e14e80643019f8069901a680e24f8061d5c98193a1a44e94b95bb065901929edc962904690695a8819fe19bac18ae975a64b06e32a5e816f90ba973807b72a5a417ad1792a27326ba0ba1ae068945b19c40068d819ef066a41a37068e01a39068e81a3c6796e61250b4067e5f953c87f0b067ec19f20698849c01908441066c0032a5c4106780491384031885413b427e063b4193b064802f45b838ca6419a81f67293421a6779177405f82d868018ad006adad837c6980068c419a4068c81a33068d41a36068dc6a92f595b40b74ed4ad6fb5b94ae6060e15258ec10761a406c001a2f067a019a2068c01a31068c81a33068d01a351a8063bd9c8ad12ec18686f9062c419eb068dc1a3b0668c2d403261c411a34ea27c4bb00ba760042ea61601067c419b80fc064c82f12a418f9063985999cd1066842d859d4c9c882f419ef38187f066a40372a401edca61905b90036a608100a9613065ca986c10fed988045e5db05a831710a917206281d0a986c12ad001a24066f41a25068981a27432a61b0419ad17adcae64b0419be85ca43a0419ad3ac066b214a586c11782a62a70019ff066e01a20068841a221785e9066ec1973066ac3a419aa6b5066a419a616a0aa0b2061cc2e2a5318ec10ef0ba9428042e40067f019b5065bc19fd067f819ff17526b0fe061b4187b066e01970edca6490419a70e5065e019a26b10019fb067f019fd067f819ff1732a70688c1a25065b83f039018fe0c1a290019f9066c819fa067ec19fc067f419fe067fc5c8fe1294e066d41a2206894196d4b506e06695298f224
+  | 16 => 0x419f2169174566572234181aa006be41aa17a5061c0337a12506b8d4e65421905db891c006ba01aa106ba81aeb06bb01aed06bb89841e86dcdcc706a901af1068f18e12901a3d069d018ad061e88b819b137a17e22d1ab1ac501a621ad376069fb5d798ec1069fad35d4a81001ae506b981ae806ba41aea23e067b53908bc1abb259c85b4c953a04888dc9da50b8c954a045e4d0fe001ae2069ec1a3506b8c1ae406b941ae606b9c1ae823b063edeb15b91101a7e06ba81aeb064881aed066f05a19855f81ab60608418bd068fccb41a6e53f32e06adc1a3a066addf41ab977f06bc42ac1aa8185854f88b3727996c166e223a7c953a05eec006afc1a78068c81ae006b841ae206b8c1ae406b948e01a3e0a9063e1ea4da95ace069ec1ae706ba01aea066e41aeb068cd8f82ea6120157a06ac818b9069a95ac19e406acc19a7066ac5b42987e0c0b516e069f87e41aed0b70b6e653219041ab3532a61b042df72b996c1d97e65b05ec002950d410b3b8ca54a04d9c2e10ca0136584ca53a0610a586c10dc842804006acc1ab406ad41ab706ae48b15bc1abf13953056076e06680bf9be81f4192207b001ab2069ac1a2506acc1ab406ad41ab606ae08acc94cdd4f81903069b81abe06899984689756e581a31068f94fc8f180698dd068dc7d419ba656c81a395b8335061dc1a7576c069981aa909df01f029c1e828c1a72064b07f42a8cb82b43c0022a0f61fc73e1fd001ab0069a41a2306ac41ab206acc1ab406ad41ab622932333553c062081a6c6ed06ae41abb06af01a2463f555b146ee0a5068f01aa653d23a06985b068d47cc7d1de819b813f5d6c01a370f51f51605b633306188353a0f23e2479069cc43636f50699060ee46806a9c7ec732c372204bd4b06d4181d84930a38b40d0eb3d1001aaf069a01a2206ac01ab106ac81ab306ad01ab5228068b0cd14ec1841a6b06ae81abb0688d8f85fd456b4c1a3b06a954f08e41a60681a340a0066dc4f965af068d84fd6d4cc81861009873705d901a71069ca60c84241069847c402ea15810dc8328041aa21f600c8531043d371798ec12c7c46b991f673a7e0743960b05cedf91dc8da8c8e9724ca8147000dca5006a324ca810feda58042ea08601eda8769048610c281b5da84a042ec0069fc1a3806a801aa106a881aa306a901aa51f8064843726120132352a401a3a06aa819f20d4e93e82068a94ac8a01a2f241a230a5141a250698d690c85da01a612f9068c859c1a750bc0fd2fa001a7d068d819f0069f81a7f06a801aa106a8c7d83a36e1d8241538068e01aa8067c18ac4881a214f9
+  | 17 => 0x16e706ca818b17b40096413058edc8dcbdec11eb2ea5064100c6415056a90b046e806cb9ba4031840c1754a61b057c85323066c0006cc01b3106cd0a73a942a05ce990a8153ba64dc1b041d9082015ed942c10b04006ca81b2b06cb01b2d06cb81b2f06cc0a8c4068a5fe5fe0193b5296a306ccc1a336b9068c9ffc1933068b81a39068ed6f81a7f6a4063bc18bc0ecba88054c1abc18a36ba06295af1ed9af8206bf81afd52d6bb62e6bf6eb53b63f53e001b2a06cb0a841aff069f01afa7a57a6001b2706b801b2806ca41b2a06cac1b2c06cb4a80de96cc1d8198306b8c1b3006cc81a2106ccdbf01a6c06bed9dd38d5eca841ab35b406bf018ec062e49b419f0068bdf849b09c42541afd591001b2806ca81b2b27f26a06cbc4cc1b356e1001b2506af81b2606c9c1b2806ca41b2a06cac9f81d96c41901ae106cb81b30067fc1b31069e46ac1a6a06be59d5385784dc01ab15b206be818b726b0bf5a22019ee068b49a83842c01afb062881b3433c12e5a122a0b5753960b05ed48614c28174c932a042801f8372a120113c06bb8c754a047c75d63b04006bf81ab706bfc1b2006c841b2206c8c1b242772d43715aa06d741aba06c9c1b29067e01b2a06cb59e1bcd6e81a6306bc92e87f01896ac81818b006bcc9908bc699eb8c1ef346d95e80325d4c1975c61b0771f996c13ee371d2811b0064135001af906ac81afa06bec1afc06bf41afe06bfc9c8e916941a1806ad41b2206c9019f306c95aa16d41aed669063ac1aa5756981aee062ac19e20688498c5c95d47a81af46ae06bc42d0c82011791330cea9f3ab001af706ac01af806be41afa06bec1afc06bf49c1af01af03a52273a25a306658406acc1b20068e81b2206c8da99dd88d41a3e16f5b3667063a47d48a1b5a4132231062a419ff3a92323aa7ed78e9ad365ce81089805bd5c879c5dc1af16ab001af506bd81af706be01af906be9e956c5a881b201e64991e8555c4006bd01aad06bd41af606bdc1af806be41afa26d0a637f3675a04c1ab006bf419ee06c801a6817a068e41ae86644b02695b06af06a81685ba419fa06ba418b9062988e81a6957122e063bc19bd067f08e41a6e0fd17e06aa95c08fa16a5868106aa823a106bb0e3a33a51b71b61b834006bc81af306bd01af606bdc9ad9ac19fa1f723c06beca77742a961a051bac954a042e90820135912a1a5428510a050a1d4681751960b04006bac1aa406bb01aed06bb81aef06bc01af12640098747041f0dd55d8906a981af3067901af6068f85c01a2f06af8182963a4a61625a6069d95dc19f006afc1ae1061f08c159c89019b3
+  | 18 => 0x4006e9c1ba82ff0a05bea7dc63a041af9666632c10b04006e8c1ba507d06cf97e8206ce4196a06ccc1b3a771061841b6606dc0006e901ba52fb06cd81af606d941b3373b001ba106ce8be81e81b6d876963b0401d90c013fa7fd001b7e06cdc1b7f06e801ba106e881ba306e90bdc1e0197057d5f20754cd0c1b3a06bc84d8ab41881b7406eac1a20077480150c8017fc06dd55ad8e08843060a81af27bf06dd81b787f85692ae1e626a06589be81930065e0eb4f917d0183c060ec4001b7c06cd41b7d06df81b7f06e801ba106e88bd41d8ab0c065b95ed7c01cd12c1b3806bc04d0aac1801b7206ea419fe07541fed5a88821d2e4ec11b41f4060a01af006dd1fd959c1bad06dacab02ac9a019602706f808183a0d7c8192c3e24783ab001a713ee06de018f0001b7906cc81b7a06dec1b7e07316c07206e825ee59681060dc1aaa1f75ef06ea90803b690a0122fa4dc53a06eb71d2810ba432804006dcc1b2c06dd01b7506ddc1b782ec06d62f5ef067d41b2f1f95f062e1ac06bfc7c81ba53fb07a22b001b7206cac1b7306dd01b7506dd81b7706de0bac1b01b341ad065915c57981a4706cb81b7b066a8a841b7f198b97b81b7906b9d8b4a8dbb14cb186c1076060c01923328751a0579c5f83b6a1201a8dc53a04006db41b2606dbc1b7106dc81b732e650b881b7806da019a506d941b2f001b6c06db81b6f06dc01b7106dc9cc55adb9418c206dd41a7006d8419ee063f9b895e5b997f5606b85f9cb841b30067f8006dac1b2406db01b6d06db81b6f06dc01b712e40656e87616ef45cc09ec193d56956a6e45bf06206c9d8d81b7406dd41a7406dddbe9d89c801ab227a3c1b60067b418c1b791f406cfd66394e063a381a7c06cb93063e9bd01b3306b801a26068ae1db186c1876a91b04af9a8d893fb6a4641067ea1db706c1063eaeb7196812c1b2a6270ba5438051c8ced1bdc9418bb0eda538050dd8828153a972a0658b042c1972c10b050b001d080c1060e4006cf81b3f06d801b6106d881b6361991ee41b693380698b194c8641063c15a9cac75b46e30eda73804db0006cec1af406cf01b3d06cf81b3f06d801b6155ae14e818615af481b64068fc1b36066f661d8424106abc26b56607286b6216c43250cce5fb001b3906bc81b3b06cf01b3d06cf81afc064adac81af506d89b889a01b2e26a06cb4f9818b43ad6bf001b3806ce41b3a06cec1b3c06cf4ac527b663e066ddbf41b6106d8c18e53327b3068f01b3306cb14ad5951f461d4dd90a816ed5f86bd1cca4006cdc1b3806ce41b3a06cecabd06fb064a019675356af060f16a8d06cfdb94193f068e81b2b066e018aa
+  | 19 => 0x172206fe9ccb186c172385dc73a056a4006f941b7e06f981be706fa41bea06faccf82fdd893dc1a15201ba106fb89ac1941bf45d989a801b711ee976c61b041aad06da08a4006f8c1b7c06f901be506f981be806fa42f59ed8dc1986d9ea9eb01b7706dfc1af53325bd06dbc1bf5065d41b6e7607af2b563a2b91f1a8dc43a043b6a160166906ddd3bcad93b6eb71d681a5dc43a04b9c006ef81bbf06f801be206f8c1be43370b867a061381be706cc81a70065f01bed069801b7f065f9de4406e9dccc1b3806e85cd56c418a1066e4b98363609e0629818a34ac06d8890786d9fc006ef41b7606f801baa7664ea0a477d06d9c006ef01b7506ef81bbf06f841be23350b67ae630065b8c381b7806cc18cc1d53b81a3e06da17c81d0277806d801b7f221701b6606dbc1b677a8001bbb06ef01bbd06ef81bbf06f801be13340b5060e5b858bde06f901b2f060e0ed41bea677776069b4197906df0197b06e91cc01b357325ae0658490c18b6081b6b06dc5a3656325d8cc006ee81bbb06ef01bbd3330b4065cc19a106cb9af41b750d8c96001bb906dc81bba06eec1bbc06ef41bbe06efccc82cd9d58b5c237068a81be206cb41a6b065dc1be87b34f806de8197977406da81ba272e06ccc19727305ac06dbdaf1ad019a0061f18cb106c100c9413041b722bfa5dc63a061da506c14e1068a538e587102c1001bb306db01bb406ed41bb606edccb02b578018317a14f86b9501b2776254c990c68162924eb1dc98a97acd062b5dd4a2cc673001bb106ec81bb306ed01bb506ed81bb732a0ab06ac02a018a0061fc1ab10678818b706ee41b2a06ee81bbb06ae81bbd76006ae41bb006f801ae1066e818b906efc1ae0069d5db01be27f206f841ae206dc8192506f8c18a366506de9c98186606dec1b3572772806ccc1965065d81b325b8091062b0182f77806889dc5dc9dd16f5dcd799b9c006ec01bb106ec81bb406ed41bb63290aa068c81ab806785306ee41ab906ef0187f06afc1a74066e41ba406b841b7106dd16d018a206de5c941b7c7777267277700659019755b7001baf06da01bb006ec41bb206ecc1bb406ed4ca02a41a3162b069bc19a1623481bb8069841bbe06dc1da81b7872406ca5c95c99cb108c1935066a81b7a3cd627081b7206d8dce01b7c06d941d81b6606ce48a1dbd9a92f0006eb81b6706ebc1bb006ec4c9c2a0182c6b47a13c1b2240ea1db8206d913c81b3f3384f34ed2819ff062a4006eb41bae06ebc1bb13260a7752941b05ac9cef6ea506413a5065c81b3b4f000431030578c506295db4c9d90281a74dc1b06593042c1668
+  | 20 => 0x41c37070e01c39070eceb84bc8a1ec8182b0b86c18c306fc41b67060b1fe81c2e061e0df52dc1c671018b4061dd22796f006fdc8981d8ab81a6d37b33d36032c37a0b85318040070cc1bec070d41c363ac06ee01bef06e9c1bbf06ee41bba063a80070c81beb070cc1c34070d41c36070dc1c383ab12c6ee075067941a630b500a9767041bed070e81ba5069a41ae37f6062e81a3a071801bf37b606e9c18b00b100ba756041c29063e01bfb33806ed861c1b2f06bc018e7fc9760904cb81bb4001c2e070bc1c30070c41c32070cc1c343a71280b151eac2070dc1ba27f36e9070f449dba819e17e9062ec1a6606b8018f1064981bf033606fe818ad063d81c274fc3b8079001c2e070bc1c30070c41c32070cce9849c1bac0b04cb7aa7a9070d80372e8017f137006e981c3b0ac7e7063d0372952014f9103333a5c963a041b2906ba91f81bf5068940070a81c2e123468063b01b2847d001c2806f841c29070a81c2b070b01c2d3a11221fb004321105fb01be3070c01b7b06ce41d81bb3070d81c3906294306facec41bad06fcc8c0906bc01a7e23e06832f07248f216fe9770ca814e8001c2506ef81c260709c1c28070a41c2a070acdf83fc1bfe061a07e01bbb7ea06f841b682ab062901b3706db01bb106f9c1c371f3068f5b84bf1a89d5318ac122d06bb400708c1c24070941c260709c1c28070a5be8df03f41be43680a8063241c2b070b41c2f06dddec81ae73be178369070c41b2906cac6a1afccac1c331f106c88e070d4ab59fc3061993bcd993c5da5dc73a040070841bba070881c23070901c2537a0fb06e98c87182c106ef01b747af06eb01ba606e9fb73d8ec1973c60b06a370ca81218730a045e8006fec1bb406ff01bfd06ff81bff07080dd03d41ac19ed66f07e15e06edc1c242a1069f41b4ca81c2a6786b61bfb718a4106e981808cc9cd72236b200c760304a8c1beb06ef01ba30a975280567e136706e8c1be15f2066a9f90ba8cf59bcbb982265c006fdc1bb006fe01bf906fec1bfc06ff5bb8dc03c43c1006766b07a681bb3070801e1e989f41e41ae506dc41a79069070999d1acbfb71824106e88187406b981bb722f26f4c7fc9d5cc0ec41c2812606afd1f9cc82901b7a2ae1858019a82317732ac23b0a2428731a045842885e10ea58681fc9876904192866a731c60b041f05001bf106fc81bf306fd01bf506fd81bf736a0eb72e06fe9e81cbc36a1d6016f006c8803b6a141241c210792a9371ce8100ed854041e97901e55371ce810edba58042950ca01a5b964a04006fa01ba106fa41bea06fac1bec06fb41bee3610e20e106b60b101ba477706ad81a6a6a3065e9cf81ab82216e873d
+  | 21 => 0x5cf81841c3e24196c071a01aba3ea28507190c070999e40072841c3a06fd01ca307290fe85ec18c1bfe066e41801c3d06fd4196b064841c2d071981af8112ca97649041c246bd481c304c186f06ef41c63071902071b101818686775d6001c7f070e01ca1072882060a01c3b070a41869070ac1c2a001c7e070dc1bf1071fc1ca0072885e01801ab4070e81968ca97619041b2006fe81aad06aa00071f01c35071fcfd41c260fd1630fe071a40071ec1c3406fb81c7c071f41c7e071fc1ca007284fd05d5968f070dc1ca3072941b2006fbc03fb714106ac8f88187afec9769041c3b0d8cb286c1060d01aa3061ec1bf545290d068980071dc1c3056e06fa81c78071e41c7a071ec1c7c071f4fc05c59064f9306cdc1af90076542041c32071f9fe41ca006bec1bea065809a4abc1c6b070881876070ec1ca806bb4196106fcc1a7e069f41aa106a821db286c1876ca0b041bf806b99ff01b662ba6be00ec95204c00e9750040071c41c2a06f901c73071d0fa85ac1bee066a41c2d06f951f4193c063c6a5f71ac17fb6ad0fda9880403fb69c1fea54390403a9d4011198d98953698e810609fb6bf1ac1001c69071ac1c6c071b41c6e071bcf8858c03b5d581101c70071c81aed06ef0192f061a01824061ac00719c1c2006ee81c68071a41c6a3e0161249b819f8461722edcfa6b048e45070881bba064c01c2b0a306ce01b7806fc93a01bea071e01abd76c064accec1c29070a81c7906ae41be80c1bf106fc01c3206c9c192d069b81be3063f0193106fb7b7f2968107f63c07a001bb7071944f8182e06ad01be1069b000718c1bfc071901c650719c4f5bfc223606ffd0f5bf89a81b7506fbd395da41aba071d41c2733a1e733806fe40071881bfb06ed41c63071901c65071981c683bb13c101af423506ff81c6e2e8064b0edc79dbf8036e1cc16ee06dcc1bed3a94e31a42366be43b6fc06826877d06cb81c732ba2eb070981afb069a41bb606ef8e9418f7060ac1be806fb01be607b06fac1f18b8a9018a40ef1ad1ab63284dc73a040070fc1bf8071801c61071881c63071901c657363b81390e2065181bfb0719c1c68071a41c6b7ee071b9ebc1c1ed9cfc1beb071b41bb57b40073213041c6e06be41bff071c1de01b223f977a06d9878dbe81c01b3d06f8dbe4195ae818a10a42108041dcb9ccc1a529a4b972a054a83b6e9201681f0d8c0070e81c3b070f01c3d070f81c3f07181cc4ecc4d019ff067b1399ab82f41801c62071901c665ec06eb8d7b70fcba88041c684dff81c67feda76905abdfcc29c1c680da75480418b518189e7c33ccfc20a80708c1b3606fedaccfc80070dc1c3b3af130063f81c2106bd81a6706cd41a3f34c001c3506fb81c36
+  | 22 => 0x41cef070f40072f81cbf435071981c30064e41ca8064e81ca0001cbb072f01cbd072f81cbf073801ce14341b506be41ba80738c1ce4073981bb50739c1c2f361073ac1b7f06ea81caf064073b41c7c071f41cb0072946d01cb30c1cb906cc0d881cb6201cea753ca1b040072e41cba072ec1cbc072f41cbe072fd0c86cc1ce10738c1b3e073941c2d062e41ce7073a41ceb072d41bae06eadc8c1d12a129c0072e01c71070ac1cb9072e81cbb072f01cbd072f90c46c8b081c74073841ce306ec81ce4070b01bfd070d41c6453a06ef81ae006afc1ae306e841ba506cc01afc06eb81ba70739d3981c22072b81cb1001cb7071c01c2a072e01cb9072e81cbb072f01cbd4301b107918a141c73072fc1ce0060e81ce106ec41b3c070ac186633d06bc019a1064dc1bfc072ac1ce62f10718c18b706ef41836581ba0069cc1ab2009753704afc1b252243374600699c1872071f01aee06da0186b062e41c20071dc4cc1aff072bddddd4f706c115390214c42014a333b18197506b064e5bc4193a140072cc1c6c070981cb4072d41cb6072dc1cb8072e50b06b41d4f8c032a5941141c6e072e81cbb06bc81b79072f01cbd06eb01b37070981861065f01b7c064c81ca6070f818b2072a05d81a6e0729c1b7b1ab071e8196f06bd01c7827b06bcccc4ccd49c186e0619ddb818b5072b41aea065cc1bfc060fc1cab060fb25d08641a9dc65a051fdbb5d3698e81066001cae0719c1c21072bc1cb0072c41cb3072d109c6a01c01b43081c6a072e41c2206ec81ab9070e81ca406ed01c2b061f41a6a071c41c7206fb41b01ae606fe072f706da01c7a53b060dc0072b41c66072bc1cb0072c909822a0071a41cb8070841bb1641c3952f581b2d070881c7006d9c192e53a001cac071941bff072b41cae072bc1cb0072c41cb24251a606e06b27f071a01cb5070801976071b41c38072ec1c260085322041a41ae3071b41c72108c50d4ad01c70081c2806acc1ab506db58070c81c30001caa0718c1cac072b508c1c6606ff81c36ca97609050cc1c2e064fc1c30001ca8071841bfb072a41caa072ac1cac072b41cae4211a206a070f81bfe067072841c64072c01cb206cb41bfc06b84197206d8d4a818a80609df881e4472b06bb0ac54d41c7306abc18640709419e0062ac192806bdc1c6e00c974504232b071cc1922071ac0072981ca7072a01ca9072a81cac3ff1a006806ff018a1062881a3d06294182f072b81abf06d8418a3071a418257e0061d418266e2068fc1c36001ca5070f81ca60729c1ca83fe17f0672780647c1c6106fe4196f070c549c1c6a06bf08070a4196a141aad06ac01ab13a1db292c1081c3406c901c67071a01c70070b81b7d070bc1af4001ca3070f01ca4072941ca7072a4ff05f4194bb001d50c41321678
+  | 23 => 0x41cf806fa81b29066e81c6d066b01975061bc1976069981977065cd3d80073bc1ca8071881cf0073c41cf2073cc1cf4073d51a07a42c58341b38072ac1cf8061c81be91700718c19b9071b01c7b070d05c41bf50719c1aab066c01bb8065c01bee1c197176b0fa7aa066b01b270c1c39073a019ab066bc1974073d92f8197574dc53a04aac5f8ca00073b41c60073b81cef073c01cf1073c919879c2bcb283b81cf5073d81870073e01c6106c9819b7071a81ce3071cc186c07194c9c3bc1ae800c960304aa51f02ea54a01070bd486582c1001ce9072881c3c073ac1cec073b41cee073bc2ac77a5670065e4ee1ac52dc1ca5073c81cf4071981b2106dec1bef38cc81cf84b8071d41aa5070cc1cbf1ad06ec81ce20669819a9001ce8070ec1ce9073a81ceb073b01ced073b91847882a91181a79073c01cf1073c81be206db41c3c066c81c657a4063a01c2d06fb91c8594197477a5c1aa406c81ea418eb066d81968070c81b3106efc1ce1081b624f7066a03066a52dc1cf7061d5a061d01fd9725001c3a073a01ce9073ac1cec073b51807842a50141cf0073c8db41c6407388db81c3f073d81be64dd8d406de41ca8001ce6071fc1c390739c1ce8073a41cea073ac1cec43f1e00a8101a77072881cee073bc1cf006f801b6b070e8db019b00718de881c72063981c2b163065c9506de01baf4f57a7063a419660729c1b3506cbd24cdb419a706698196b4b5065b185c1f5c8c0073941c38073981ce7073a41cea1bf0a70c1ced073b81afe066bc1c62070a81864070f4a881ae0065ac19a0065a93accf81b2e7a06ad001c37073981ce743d0a6081c38066b81c61071a81973065d81975065dc00738c1c7c073901ce5073981ce7073a01ce943c1bd0a53003b728c106ba81ae906bb41aec06bb81cea073ac1cec073b41beb073b858c1c36066b003b2e90106eb81b68073bc1be706bc01af167406e941bb006da41cf136a06bd81af706bf01cf36bd06ef41bb806e843267071c81cb7964ca0b041cef0728c1ca406ed01c74072a81cac072ac0072fc1c78070c81ce0073841ce20738c1ce4073950e06e42841bac0739c1ce8073a41cea06fa01ceb160070cc19a906fb99c81ba306eb81ced06f941b6206fc01ca0072841cef36806bbc1b01ac1cf106be81b766bb072981c75072e05072a841b8081be3070d01b3f072bc1ca206edc0072f81c77072fc1ce0073841ce20738c1ce44371b80a006eac1ce60739c1ba5073a01b6306f9c1cea13f070c81bed06e881bad062f81ced06ea01cec06706fbc1c7f367073b81ac1a81ca7501cf06ba081ca17e406cf92e01c6e6a6070f818e306ec9ca01bb0001cbd072f81cbf073846dc1caa06bec1bb5073941b32073b41c74
+  | 24 => 0x1001c73074841d220748c1d24074941d264791fa0e2069785103081d29074ac1c74071f41ce3070981c7806af018ef060981bff070913e9df01be0074bc1bb2070fc1cb6072dc91819256e8001cff072e01c72074801d21074881d23074901d251f90e106874e10308192b062a018e80749c1d28062881bf906ce019e9071f018e4073d0fb81c256f9061f81c7706aec2841cf30728c1bfe0739018a777b062a41bb1062ac1c3e062b01cb5074b81cb606a9418aa5251419246e77687ba7b7001c71074801d210e070d0819e8071ec1cec062ec1cbc0738418bc0639c0071c02fdb101c7a066ac0071bc1cfe073fd1d42f9a2c1cb0071c01c79072fc1cad062d00073ec1c6e073f01cfd073f81cff074801d214741f50bd06464a201aac07a073a41d24071bc19e5071e1edc1cef072e41c214a57ad16406adc1bad064a019e97fe070e81bbb072c41cb20648148dd901d80071b41cfb073f01cfd073f81cff074811cc7d02f018d8241d23071b8e801c77070801c7206ad819bb06fe4dcce85dd9ed58e01bac141cbb070e41d290738c1cb00739c1cbd063a418f4083063fd46e27bb177001cf9073e81cfb073f41cfe073fdfc07cc1881ca906fe41d2207495aad2e41bb97ea16e06ae458c1ab27fc001cf8073e81cfb073f01cfd073f91c47c82e93f83074801d21074881b7d071b01b310749c18f8061dffb5d9241063e81ca7062cc1a7d066c80073d81c69073dc1cf8073e41cfa073ec7c02e1f505426073f81cff06ef41d2106fc01b2f071cc1ceb06f801bfa061d41c6e06ac81cea063941bf5072e41bb6061fdd4e58ac14fd0c187b4fb062800073d01cad0719c1cf5073d81cf7073e01cf9073e91b47b82d920c1cfc073f41bee17506cb419be071c41e41ce9071f85d81873071b01ce83e3469077061f4db419a206e981cb97af072d53f01cbd072f03b5d4e01061e53e4187e001cf2072ac1c65073cc1cf4073d41cf6073dc1cf846b1ec0b46d01eb073ec1875073f45cc1c6637806cac1c6f17406fe01c6a06106ab81bf1065c9db81bb206d941b2a06e901a38072d01c3c072f81cea072f4b0819a2379073b419a063032c074841ceb380073c41c64073c81cf3073d01cf5073d81cf746a1eb0b368f0c1cf9073e81cfc071941b2a071b81c3606fdc1870071a41aad066c81aec06fc0276d06fa01cef06ca41c3b073a8e0739d3dc1d20066b00073c01c63073c81cf4073d47a82c8e527
+  | _ => 1
 
-private def specClause : OrigSpec → Option (List Lit)
-  | .m1F a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.P a b c, .P a c d, .N a b d] else none
-  | .m1T a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.N a b c, .N a c d, .P a b d] else none
-  | .m2F a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.P a b d, .P b c d, .N a c d] else none
-  | .m2T a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.N a b d, .N b c d, .P a c d] else none
-  | .m3F a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.P a b c, .P b c d, .N a b d] else none
-  | .m3T a b c d => if a.ltb b && b.ltb c && c.ltb d then some [.N a b c, .N b c d, .P a b d] else none
-  | .k5 a b c d e => if a.ltb b && b.ltb c && c.ltb d && d.ltb e then some [.N a b c, .N b c d, .N c d e] else none
-  | .k6 a b c d e f => if a.ltb b && b.ltb c && c.ltb d && d.ltb e && e.ltb f then some [.P a b c, .P b c d, .P c d e, .P d e f] else none
-  | .j44 a b x y u v => if a.ltb x && x.ltb y && y.ltb b && a.ltb u && u.ltb v && v.ltb b then some [.N a x y, .N x y b, .P a u v, .P u v b] else none
-  | .j35 a b x u v w => if a.ltb x && x.ltb b && a.ltb u && u.ltb v && v.ltb w && w.ltb b then some [.N a x b, .P a u v, .P u v w, .P v w b] else none
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 50000000 in
+theorem checked : empty (outer blocks 25 500 25 0 start).last = true :=
+  by decide +kernel
 
-private lemma specClause_sound {fn : C} (hm : Mono fn) (hnc : ¬ CupCap6 fn) {sp : OrigSpec} {cl : List Lit}
-    (hs : specClause sp = some cl) : EvalCl fn cl := by
-  cases sp with
-  | m1F a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h0 : fn a.toFin b.toFin c.toFin = false := by cases hv : fn a.toFin b.toFin c.toFin; rfl; exact absurd ⟨.P a b c, by simp, hv⟩ hne
-      have h2 : fn a.toFin c.toFin d.toFin = false := by cases hv : fn a.toFin c.toFin d.toFin; rfl; exact absurd ⟨.P a c d, by simp, hv⟩ hne
-      have h1 : fn a.toFin b.toFin d.toFin = true := by cases hv : fn a.toFin b.toFin d.toFin; exact absurd ⟨.N a b d, by simp, hv⟩ hne; rfl
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).1 (h0.trans h2.symm)
-      rw [h0, h1] at this; exact Bool.noConfusion this
-    · cases hs
-  | m1T a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h0 : fn a.toFin b.toFin c.toFin = true := by cases hv : fn a.toFin b.toFin c.toFin; exact absurd ⟨.N a b c, by simp, hv⟩ hne; rfl
-      have h2 : fn a.toFin c.toFin d.toFin = true := by cases hv : fn a.toFin c.toFin d.toFin; exact absurd ⟨.N a c d, by simp, hv⟩ hne; rfl
-      have h1 : fn a.toFin b.toFin d.toFin = false := by cases hv : fn a.toFin b.toFin d.toFin; rfl; exact absurd ⟨.P a b d, by simp, hv⟩ hne
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).1 (h0.trans h2.symm)
-      rw [h0, h1] at this; exact Bool.noConfusion this
-    · cases hs
-  | m2F a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin b.toFin d.toFin = false := by cases hv : fn a.toFin b.toFin d.toFin; rfl; exact absurd ⟨.P a b d, by simp, hv⟩ hne
-      have h3 : fn b.toFin c.toFin d.toFin = false := by cases hv : fn b.toFin c.toFin d.toFin; rfl; exact absurd ⟨.P b c d, by simp, hv⟩ hne
-      have h2 : fn a.toFin c.toFin d.toFin = true := by cases hv : fn a.toFin c.toFin d.toFin; exact absurd ⟨.N a c d, by simp, hv⟩ hne; rfl
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).2.1 (h1.trans h3.symm)
-      rw [h1, h2] at this; exact Bool.noConfusion this
-    · cases hs
-  | m2T a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin b.toFin d.toFin = true := by cases hv : fn a.toFin b.toFin d.toFin; exact absurd ⟨.N a b d, by simp, hv⟩ hne; rfl
-      have h3 : fn b.toFin c.toFin d.toFin = true := by cases hv : fn b.toFin c.toFin d.toFin; exact absurd ⟨.N b c d, by simp, hv⟩ hne; rfl
-      have h2 : fn a.toFin c.toFin d.toFin = false := by cases hv : fn a.toFin c.toFin d.toFin; rfl; exact absurd ⟨.P a c d, by simp, hv⟩ hne
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).2.1 (h1.trans h3.symm)
-      rw [h1, h2] at this; exact Bool.noConfusion this
-    · cases hs
-  | m3F a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h0 : fn a.toFin b.toFin c.toFin = false := by cases hv : fn a.toFin b.toFin c.toFin; rfl; exact absurd ⟨.P a b c, by simp, hv⟩ hne
-      have h3 : fn b.toFin c.toFin d.toFin = false := by cases hv : fn b.toFin c.toFin d.toFin; rfl; exact absurd ⟨.P b c d, by simp, hv⟩ hne
-      have h1 : fn a.toFin b.toFin d.toFin = true := by cases hv : fn a.toFin b.toFin d.toFin; exact absurd ⟨.N a b d, by simp, hv⟩ hne; rfl
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).2.2 (h0.trans h3.symm)
-      rw [h0, h1] at this; exact Bool.noConfusion this
-    · cases hs
-  | m3T a b c d =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨hab, hbc⟩, hcd⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h0 : fn a.toFin b.toFin c.toFin = true := by cases hv : fn a.toFin b.toFin c.toFin; exact absurd ⟨.N a b c, by simp, hv⟩ hne; rfl
-      have h3 : fn b.toFin c.toFin d.toFin = true := by cases hv : fn b.toFin c.toFin d.toFin; exact absurd ⟨.N b c d, by simp, hv⟩ hne; rfl
-      have h1 : fn a.toFin b.toFin d.toFin = false := by cases hv : fn a.toFin b.toFin d.toFin; rfl; exact absurd ⟨.P a b d, by simp, hv⟩ hne
-      have := (hm a.toFin b.toFin c.toFin d.toFin (H.lt_of_ltb hab) (H.lt_of_ltb hbc) (H.lt_of_ltb hcd)).2.2 (h0.trans h3.symm)
-      rw [h0, h1] at this; exact Bool.noConfusion this
-    · cases hs
-  | k5 a b c d e =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨⟨hab, hbc⟩, hcd⟩, hde⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin b.toFin c.toFin = true := by cases hv : fn a.toFin b.toFin c.toFin; exact absurd ⟨.N a b c, by simp, hv⟩ hne; rfl
-      have h2 : fn b.toFin c.toFin d.toFin = true := by cases hv : fn b.toFin c.toFin d.toFin; exact absurd ⟨.N b c d, by simp, hv⟩ hne; rfl
-      have h3 : fn c.toFin d.toFin e.toFin = true := by cases hv : fn c.toFin d.toFin e.toFin; exact absurd ⟨.N c d e, by simp, hv⟩ hne; rfl
-      exact hnc (Or.inl ⟨a.toFin, b.toFin, c.toFin, d.toFin, e.toFin, H.lt_of_ltb hab, H.lt_of_ltb hbc, H.lt_of_ltb hcd, H.lt_of_ltb hde, h1, h2, h3⟩)
-    · cases hs
-  | k6 a b c d e f =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨⟨⟨hab, hbc⟩, hcd⟩, hde⟩, hef⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin b.toFin c.toFin = false := by cases hv : fn a.toFin b.toFin c.toFin; rfl; exact absurd ⟨.P a b c, by simp, hv⟩ hne
-      have h2 : fn b.toFin c.toFin d.toFin = false := by cases hv : fn b.toFin c.toFin d.toFin; rfl; exact absurd ⟨.P b c d, by simp, hv⟩ hne
-      have h3 : fn c.toFin d.toFin e.toFin = false := by cases hv : fn c.toFin d.toFin e.toFin; rfl; exact absurd ⟨.P c d e, by simp, hv⟩ hne
-      have h4 : fn d.toFin e.toFin f.toFin = false := by cases hv : fn d.toFin e.toFin f.toFin; rfl; exact absurd ⟨.P d e f, by simp, hv⟩ hne
-      exact hnc (Or.inr (Or.inl ⟨a.toFin, b.toFin, c.toFin, d.toFin, e.toFin, f.toFin, H.lt_of_ltb hab, H.lt_of_ltb hbc, H.lt_of_ltb hcd, H.lt_of_ltb hde, H.lt_of_ltb hef, h1, h2, h3, h4⟩))
-    · cases hs
-  | j44 a b x y u v =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨⟨⟨⟨hax, hxy⟩, hyb⟩, hau⟩, huv⟩, hvb⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin x.toFin y.toFin = true := by cases hv : fn a.toFin x.toFin y.toFin; exact absurd ⟨.N a x y, by simp, hv⟩ hne; rfl
-      have h2 : fn x.toFin y.toFin b.toFin = true := by cases hv : fn x.toFin y.toFin b.toFin; exact absurd ⟨.N x y b, by simp, hv⟩ hne; rfl
-      have h3 : fn a.toFin u.toFin v.toFin = false := by cases hv : fn a.toFin u.toFin v.toFin; rfl; exact absurd ⟨.P a u v, by simp, hv⟩ hne
-      have h4 : fn u.toFin v.toFin b.toFin = false := by cases hv : fn u.toFin v.toFin b.toFin; rfl; exact absurd ⟨.P u v b, by simp, hv⟩ hne
-      exact hnc (Or.inr (Or.inr (Or.inl ⟨a.toFin, b.toFin, x.toFin, y.toFin, u.toFin, v.toFin, H.lt_of_ltb hax, H.lt_of_ltb hxy, H.lt_of_ltb hyb, H.lt_of_ltb hau, H.lt_of_ltb huv, H.lt_of_ltb hvb, h1, h2, h3, h4⟩)))
-    · cases hs
-  | j35 a b x u v w =>
-    simp only [specClause, Bool.and_eq_true] at hs
-    split at hs
-    · rename_i hlt; obtain ⟨⟨⟨⟨⟨hax, hxb⟩, hau⟩, huv⟩, hvw⟩, hwb⟩ := hlt
-      injection hs with hcl; subst hcl
-      by_contra hne
-      have h1 : fn a.toFin x.toFin b.toFin = true := by cases hv : fn a.toFin x.toFin b.toFin; exact absurd ⟨.N a x b, by simp, hv⟩ hne; rfl
-      have h2 : fn a.toFin u.toFin v.toFin = false := by cases hv : fn a.toFin u.toFin v.toFin; rfl; exact absurd ⟨.P a u v, by simp, hv⟩ hne
-      have h3 : fn u.toFin v.toFin w.toFin = false := by cases hv : fn u.toFin v.toFin w.toFin; rfl; exact absurd ⟨.P u v w, by simp, hv⟩ hne
-      have h4 : fn v.toFin w.toFin b.toFin = false := by cases hv : fn v.toFin w.toFin b.toFin; rfl; exact absurd ⟨.P v w b, by simp, hv⟩ hne
-      exact hnc (Or.inr (Or.inr (Or.inr ⟨a.toFin, b.toFin, x.toFin, u.toFin, v.toFin, w.toFin, H.lt_of_ltb hax, H.lt_of_ltb hxb, H.lt_of_ltb hau, H.lt_of_ltb huv, H.lt_of_ltb hvw, H.lt_of_ltb hwb, h1, h2, h3, h4⟩)))
-    · cases hs
+end CC8
 
-private def loadInit : CT → Cid → List (List Lit) → CT × Cid
-  | ct, idx, [] => (ct, idx)
-  | ct, idx, cl :: rest => loadInit (ctSet ct idx cl) (cidSucc idx) rest
+theorem ancestor_solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1.H1 := by
+  dsimp only [OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1.H1]
+  intro h packet assumption0 assumption1 assumption2 assumption3 assumption4 assumption5 assumption6 assumption7 assumption8 assumption9 assumption10
+  refine Classical.byContradiction fun hc => ?_
+  refine CC8.refute (g := h) ?_ CC8.blocks 25 500 25 CC8.checked
+  apply CC8.premise_sat (g := h) packet
+  · intro row hrow
+    have v1656 : CC8.value h 1656 = h 6 7 8 := CC8.value_turn h 6 7 8
+    have v1929 : CC8.value h 1929 = h 7 8 9 := CC8.value_turn h 7 8 9
+    have v1383 : CC8.value h 1383 = h 5 6 7 := CC8.value_turn h 5 6 7
+    have v2202 : CC8.value h 2202 = h 8 9 10 := CC8.value_turn h 8 9 10
+    have v3294 : CC8.value h 3294 = h 12 13 14 := CC8.value_turn h 12 13 14
+    have v2748 : CC8.value h 2748 = h 10 11 12 := CC8.value_turn h 10 11 12
+    have v1691 : CC8.value h 1691 = h 6 9 11 := CC8.value_turn h 6 9 11
+    have v291 : CC8.value h 291 = h 1 2 3 := CC8.value_turn h 1 2 3
+    have v3038 : CC8.value h 3038 = h 11 13 14 := CC8.value_turn h 11 13 14
+    have v1931 : CC8.value h 1931 = h 7 8 11 := CC8.value_turn h 7 8 11
+    have v1385 : CC8.value h 1385 = h 5 6 9 := CC8.value_turn h 5 6 9
+    simp only [CC8.pins, List.mem_cons, List.not_mem_nil, or_false] at hrow
+    rcases hrow with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · revert assumption0
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1656]
+      cases h 6 7 8 <;> decide
+    · revert assumption1
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1929]
+      cases h 7 8 9 <;> decide
+    · revert assumption2
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1383]
+      cases h 5 6 7 <;> decide
+    · revert assumption3
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v2202]
+      cases h 8 9 10 <;> decide
+    · revert assumption4
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, exists_eq_or_imp, v3294, v2748]
+      cases h 12 13 14 <;> cases h 10 11 12 <;> decide
+    · revert assumption5
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v3294]
+      cases h 12 13 14 <;> decide
+    · revert assumption6
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1691]
+      cases h 6 9 11 <;> decide
+    · revert assumption7
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, exists_eq_or_imp, v291, v3038]
+      cases h 1 2 3 <;> cases h 11 13 14 <;> decide
+    · revert assumption8
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v291]
+      cases h 1 2 3 <;> decide
+    · revert assumption9
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1931]
+      cases h 7 8 11 <;> decide
+    · revert assumption10
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v1385]
+      cases h 5 6 9 <;> cases h 11 13 14 <;> decide
+    · revert assumption10
+      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false,
+        exists_eq_left, v3038]
+      cases h 5 6 9 <;> cases h 11 13 14 <;> decide
+  · intro a b c d e ab bc cd de hx
+    exact hc (Or.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx.1, hx.2.1, hx.2.2⟩)
+  · intro a b c d e f ab bc cd de ef hx
+    exact hc (Or.inr (Or.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩))
+  · intro a b x y u v ax xy yb au uv vb hx
+    exact hc (Or.inr (Or.inr (Or.inl
+      ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
+  · intro a b x u v w ax xb au uv vw wb hx
+    exact hc (Or.inr (Or.inr (Or.inr
+      ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
 
-private lemma loadInit_sound {fn : C} :
-    ∀ cls ct idx, CTValid fn ct → (∀ cl ∈ cls, EvalCl fn cl) → CTValid fn (loadInit ct idx cls).1
-  | [], _, _, hct, _ => hct
-  | cl :: rest, ct, idx, hct, hev =>
-    loadInit_sound rest (ctSet ct idx cl) (cidSucc idx)
-      (ctValid_set hct (hev cl (List.Mem.head _)))
-      (fun c hc => hev c (List.Mem.tail _ hc))
-
-private def loadSpecs : CT → Cid → List OrigSpec → Option (CT × Cid)
-  | ct, idx, [] => some (ct, idx)
-  | ct, idx, sp :: rest =>
-      match specClause sp with
-      | none => none
-      | some cl => loadSpecs (ctSet ct idx cl) (cidSucc idx) rest
-
-private lemma loadSpecs_sound {fn : C} (hm : Mono fn) (hnc : ¬ CupCap6 fn) :
-    ∀ sps ct idx ct' idx', CTValid fn ct → loadSpecs ct idx sps = some (ct', idx') → CTValid fn ct'
-  | [], ct, idx, ct', idx', hct, hl => by simp [loadSpecs] at hl; obtain ⟨rfl, _⟩ := hl; exact hct
-  | sp :: rest, ct, idx, ct', idx', hct, hl => by
-    unfold loadSpecs at hl
-    cases hsp : specClause sp with
-    | none => simp [hsp] at hl
-    | some cl =>
-      simp only [hsp] at hl
-      exact loadSpecs_sound hm hnc rest _ _ ct' idx' (ctValid_set hct (specClause_sound hm hnc hsp)) hl
-
-private inductive SpecTree
-  | leaf (xs : List OrigSpec)
-  | node (l r : SpecTree)
-
-private def loadSpecTree (ct : CT) (idx : Cid) : SpecTree → Option (CT × Cid)
-  | .leaf xs => loadSpecs ct idx xs
-  | .node l r =>
-      match loadSpecTree ct idx l with
-      | none => none
-      | some (ct', idx') => loadSpecTree ct' idx' r
-
-private lemma loadSpecTree_sound {fn : C} (hm : Mono fn) (hnc : ¬ CupCap6 fn) :
-    ∀ tr ct idx ct' idx', CTValid fn ct → loadSpecTree ct idx tr = some (ct', idx') → CTValid fn ct'
-  | .leaf xs, ct, idx, ct', idx', hct, hl => loadSpecs_sound hm hnc xs ct idx ct' idx' hct hl
-  | .node l r, ct, idx, ct', idx', hct, hl => by
-    unfold loadSpecTree at hl
-    cases h1 : loadSpecTree ct idx l with
-    | none => simp [h1] at hl
-    | some p =>
-      simp only [h1] at hl
-      exact loadSpecTree_sound hm hnc r p.1 p.2 ct' idx' (loadSpecTree_sound hm hnc l ct idx p.1 p.2 hct h1) hl
-
-private def runSteps : CT → Cid → List (List Lit × List Cid) → Option (CT × Cid × Bool)
-  | ct, idx, [] => some (ct, idx, false)
-  | ct, idx, (cl, hints) :: rest =>
-      match checkStep ct cl hints with
-      | false => none
-      | true =>
-          match cl with
-          | [] => some (ct, idx, true)
-          | _ :: _ => runSteps (ctSet ct idx cl) (cidSucc idx) rest
-
-private lemma runSteps_sound {fn : C} :
-    ∀ st ct idx ct' idx' done, CTValid fn ct →
-      runSteps ct idx st = some (ct', idx', done) →
-      if done then False else CTValid fn ct'
-  | [], ct, idx, ct', idx', done, hct, hr => by
-    simp [runSteps] at hr; obtain ⟨rfl, rfl, rfl⟩ := hr; exact hct
-  | (cl, hints) :: rest, ct, idx, ct', idx', done, hct, hr => by
-    unfold runSteps at hr
-    cases hcs : checkStep ct cl hints with
-    | false => simp [hcs] at hr
-    | true =>
-      simp only [hcs] at hr
-      have hev := checkStep_sound hct hcs
-      cases cl with
-      | nil => obtain ⟨_, hm, _⟩ := hev; exact absurd hm List.not_mem_nil
-      | cons l ls => exact runSteps_sound rest _ _ ct' idx' done (ctValid_set hct hev) hr
-
-private inductive StepTree
-  | leaf (xs : List (List Lit × List Cid))
-  | node (l r : StepTree)
-
-private def runStepTree (ct : CT) (idx : Cid) : StepTree → Option (CT × Cid × Bool)
-  | .leaf xs => runSteps ct idx xs
-  | .node l r =>
-      match runStepTree ct idx l with
-      | none => none
-      | some (ct', idx', true) => some (ct', idx', true)
-      | some (ct', idx', false) => runStepTree ct' idx' r
-
-private lemma runStepTree_sound {fn : C} :
-    ∀ tr ct idx ct' idx' done, CTValid fn ct →
-      runStepTree ct idx tr = some (ct', idx', done) →
-      if done then False else CTValid fn ct'
-  | .leaf xs, ct, idx, ct', idx', done, hct, hr => runSteps_sound xs ct idx ct' idx' done hct hr
-  | .node l r, ct, idx, ct', idx', done, hct, hr => by
-    unfold runStepTree at hr
-    cases h1 : runStepTree ct idx l with
-    | none => simp [h1] at hr
-    | some p =>
-      rcases p with ⟨c1, i1, b1⟩
-      simp only [h1] at hr
-      have h1s := runStepTree_sound l ct idx c1 i1 b1 hct h1
-      cases b1 with
-      | true => exact False.elim h1s
-      | false => exact runStepTree_sound r c1 i1 ct' idx' done h1s hr
-
-private def checkProof (inits : List (List Lit)) (specs : SpecTree) (st : StepTree) : Bool :=
-  let (ct1, i1) := loadInit .e (.k .A .A .A) inits
-  match loadSpecTree ct1 i1 specs with
-  | none => false
-  | some (ct2, i2) =>
-      match runStepTree ct2 i2 st with
-      | some (_, _, true) => true
-      | _ => false
-
-private lemma checkProof_sound {fn : C} (hm : Mono fn) (hnc : ¬ CupCap6 fn)
-    {inits : List (List Lit)} {specs : SpecTree} {st : StepTree}
-    (hinit : ∀ cl ∈ inits, EvalCl fn cl) (hchk : checkProof inits specs st = true) : False := by
-  unfold checkProof at hchk
-  have hct1 := loadInit_sound inits .e (.k .A .A .A) (ctValid_e fn) hinit
-  cases hs : loadSpecTree (loadInit .e (.k .A .A .A) inits).1 (loadInit .e (.k .A .A .A) inits).2 specs with
-  | none => simp [hs] at hchk
-  | some p2 =>
-    simp only [hs] at hchk
-    have hct2 := loadSpecTree_sound hm hnc specs _ _ p2.1 p2.2 hct1 hs
-    cases hr : runStepTree p2.1 p2.2 st with
-    | none => simp [hr] at hchk
-    | some p3 =>
-      rcases p3 with ⟨c3, i3, b3⟩
-      simp only [hr] at hchk
-      cases b3 with
-      | false => simp at hchk
-      | true => exact runStepTree_sound st p2.1 p2.2 c3 i3 true hct2 hr
-
-open H Lit Cid
-
-private def initClauses : List (List Lit) := [[N I J K], [N J K L], [P G I J], [P K L M], [N Q R S,N M O Q], [N Q R S], [P I L O], [N B D E,N O R S], [N B D E], [N J K O], [P G I L], [P O R S], [N J L Q]]
-
-private def sp0 : List (OrigSpec) := [
-  .m2F A B D E, .m3F A B D E, .m1F A B D F, .m3F A B D F, .m3F A B E F, .m1F A B E I, .m3F A B E L, .m3F A B E Q,
-  .m3F A B F Q, .m1F A B G I, .m1T A D E F, .m2F A D E F, .m3T A D E F, .m3T A D E G, .m1F A D E I, .m3F A D E I,
-  .m3T A D E J, .m1T A D F G, .m3F A D F I, .m1F A D G I, .m1T A D I J, .m1T A D J M, .m3F A E F I, .m3F A E F J,
-  .m3F A E F L, .m1F A E G I, .m1T A E I J, .m3F A E I Q, .m1T A E J K, .m3F A F I Q, .m3F A I J Q, .m3F A I L Q
-]
-private def sp1 : List (OrigSpec) := [
-  .m1F B D E F, .m2F B D E F, .m3F B D E F, .m1F B D E G, .m3F B D E G, .m1F B D E I, .m2F B D E I, .m3F B D E I,
-  .m1F B D E J, .m3F B D E J, .m2F B D E L, .m3F B D E L, .m2F B D E Q, .m3F B D E Q, .m1F B D F G, .m1T B D F G,
-  .m3F B D F G, .m3T B D F G, .m2F B D F Q, .m3F B D F Q, .m1F B D G I, .m1F B D G J, .m3T B D G K, .m1T B D I J,
-  .m3T B D I J, .m2F B D I Q, .m3F B D I Q, .m1F B D J Q, .m2F B E F I, .m1F B E F J, .m3F B E F J, .m3T B E F J
-]
-private def sp2 : List (OrigSpec) := [
-  .m3F B E F Q, .m1F B E G J, .m1T B E I J, .m2T B E I J, .m3F B E I L, .m2F B E I Q, .m3F B E I Q, .m3F B E I R,
-  .m3F B E J Q, .m3F B E L Q, .m2F B F I Q, .m3F B F Q R, .m1F B G I Q, .m3F B G I Q, .m2F B G J Q, .m3F B I J Q,
-  .m3F B I L Q, .m3F B I M Q, .m1T D E F G, .m2T D E F G, .m3T D E F G, .m1F D E F I, .m1T D E F I, .m2F D E F I,
-  .m2T D E F I, .m3F D E F I, .m3T D E F I, .m1F D E F J, .m1T D E F J, .m2F D E F J, .m2T D E F J, .m3T D E F J
-]
-private def sp3 : List (OrigSpec) := [
-  .m2T D E F K, .m3F D E F L, .m2T D E F O, .m3T D E F O, .m1F D E G I, .m1F D E G J, .m1T D E G J, .m2T D E G J,
-  .m3F D E G J, .m3T D E G J, .m2T D E G K, .m3T D E G K, .m1T D E G L, .m3F D E G L, .m2T D E G M, .m3T D E G M,
-  .m2T D E G O, .m3T D E G O, .m1T D E I J, .m2T D E I J, .m3F D E I L, .m2T D E I M, .m3T D E I M, .m3F D E I Q,
-  .m2T D E J K, .m3T D E J K, .m1T D E J Q, .m2T D E K O, .m3F D E L Q, .m3F D E M Q, .m3F D F G I, .m2F D F G J
-]
-private def sp4 : List (OrigSpec) := [
-  .m3F D F G J, .m2T D F G K, .m3F D F G K, .m3T D F G K, .m2F D F G L, .m3F D F G L, .m2T D F G O, .m3T D F G O,
-  .m1F D F I L, .m2F D F I L, .m3F D F I L, .m3T D F I M, .m2T D F J K, .m3T D F J K, .m1T D F J L, .m2F D F J L,
-  .m3F D F J L, .m3T D G I J, .m2T D G I L, .m1F D G I Q, .m3F D G I Q, .m2T D G J K, .m3T D G J K, .m2F D G J L,
-  .m3F D G J L, .m3T D G J L, .m2F D G J Q, .m3F D G J Q, .m2T D G K M, .m2T D G K O, .m1T D G L O, .m1T D I J L
-]
-private def sp5 : List (OrigSpec) := [
-  .m2F D I J L, .m2T D I L O, .m3T D I L O, .m1F D I L Q, .m3F D I L Q, .m2T D J K M, .m3T D J K M, .m2T D J L M,
-  .m2F D J L Q, .m3F D J L Q, .m3T D J M O, .m1F E F G I, .m1F E F G J, .m2F E F G J, .m2F E F G K, .m2F E F I L,
-  .m2T E F I L, .m3F E F I L, .m2F E F I Q, .m2F E F I T, .m1F E F J L, .m1T E F J L, .m1F E F J Q, .m1T E F J Q,
-  .m2F E F Q R, .m3T E G I J, .m1F E G I K, .m2T E G I L, .m1F E G I M, .m2T E G I M, .m2F E G I Q, .m3F E G I Q
-]
-private def sp6 : List (OrigSpec) := [
-  .m2T E G J K, .m3F E G J K, .m3T E G J K, .m1F E G J L, .m2F E G J L, .m3F E G J L, .m1F E G J M, .m3T E G K M,
-  .m1F E G L Q, .m2F E I J K, .m3F E I J K, .m1F E I J L, .m2F E I J L, .m1F E I J M, .m3F E I J M, .m1T E I J Q,
-  .m2F E I J Q, .m2T E I J Q, .m1T E I J R, .m2F E I L M, .m3F E I L M, .m3T E I L M, .m2T E I L O, .m3T E I L O,
-  .m1F E I L Q, .m2F E I L Q, .m3F E I L Q, .m3F E I M Q, .m3F E I M R, .m3F E I O Q, .m2F E I Q R, .m2T E I Q R
-]
-private def sp7 : List (OrigSpec) := [
-  .m3F E I Q R, .m3F E J K L, .m1F E J K O, .m3T E J L M, .m3T E J L O, .m2F E J L Q, .m3F E J L Q, .m3T E J L R,
-  .m2T E J M O, .m2F E J M Q, .m1F E J M R, .m2T E J Q R, .m3T E J Q R, .m3F E L M O, .m2F E Q R S, .m3F E Q R S,
-  .m3T F G I J, .m1F F G I K, .m2T F G I L, .m3F F G I Q, .m3F F G I R, .m1F F G J K, .m2T F G J K, .m3T F G J K,
-  .m2F F G J L, .m1F F G J Q, .m2F F G L Q, .m1T F I J K, .m3F F I J K, .m1T F I J L, .m2F F I J L, .m2T F I L M
-]
-private def sp8 : List (OrigSpec) := [
-  .m3T F I L M, .m1F F I L Q, .m2F F I L Q, .m3F F I L Q, .m3F F I L T, .m2F F I M T, .m2F F I Q T, .m3F F I Q T,
-  .m1F F J K O, .m3T F J L M, .m2T F J L O, .m3T F J L O, .m2F F J L Q, .m3F F J L Q, .m2T F J M O, .m3T F K M O,
-  .m1T G I J Q, .m1T G I J R, .m2T G I K M, .m2T G I L M, .m3T G I L M, .m2T G I L O, .m3T G I L O, .m1T G I L Q,
-  .m2T G I M O, .m2T G I Q R, .m3F G J K L, .m2F G J K O, .m1T G J L M, .m2T G J L M, .m3T G J L M, .m3T G J L O
-]
-private def sp9 : List (OrigSpec) := [
-  .m2F G J L Q, .m3F G J L Q, .m3T G J L S, .m2T G J M O, .m3T G J M O, .m2F G J M Q, .m3F G J M Q, .m2F G J O Q,
-  .m2T G J O S, .m2T G J Q R, .m2T G J R S, .m3T G J R S, .m1T G K L O, .m2T G K L O, .m3T G K L O, .m1T G K M O,
-  .m2F G K M O, .m2T G K M O, .m3T G K M O, .m2T G K O S, .m3T G K O S, .m2T G K R S, .m2T G L M O, .m3F G L M O,
-  .m2F G L M Q, .m3T G L Q R, .m3T G O Q R, .m3F I J K L, .m1F I J K M, .m3F I J K M, .m2F I J K O, .m3F I J K O
-]
-private def sp10 : List (OrigSpec) := [
-  .m2F I J L M, .m3F I J L M, .m2F I J L O, .m2F I J L Q, .m3F I J L Q, .m2F I J M O, .m3F I J M Q, .m2F I J M R,
-  .m1F I J O R, .m3T I K M O, .m3T I K M R, .m1F I K O R, .m1F I L M O, .m2T I L M O, .m3F I L M O, .m2F I L M Q,
-  .m3F I L M Q, .m3T I L Q R, .m2T I L Q T, .m3T I L Q T, .m1F I M O S, .m2F I Q R S, .m3F I Q R S, .m1F J K L M,
-  .m1F J K L Q, .m1T J K M O, .m2F J K M O, .m3T J K M O, .m1F J K M R, .m1T J K M R, .m1F J K O R, .m3F J K O R
-]
-private def sp11 : List (OrigSpec) := [
-  .m2F J L M O, .m3F J L M O, .m1T J L M Q, .m2F J L M Q, .m3T J L M Q, .m2F J L M R, .m3F J L M R, .m2F J L O Q,
-  .m1F J L Q R, .m3F J L Q R, .m2F J L Q T, .m3F J L Q T, .m2F J L R T, .m1T J M O Q, .m3T J M O Q, .m1F J M O R,
-  .m1T J M O R, .m3F J M O R, .m3T J M O R, .m2F J O R T, .m3F J O R T, .m3T K L M Q, .m3T K L M R, .m1T K L Q R,
-  .m3T K L Q R, .m2F K M O R, .m2F K M O S, .m2F K M R S, .m2T K M R S, .m3T K O Q R, .m2T K O R S, .m3T K O R T
-]
-private def sp12 : List (OrigSpec) := [
-  .m2T K O S T, .m1F L M O R, .m2F L O S T, .m2F L Q R T, .m3T M O Q R, .m2T M O R S, .m2F M Q R S, .m2F O Q R S,
-  .m3F O Q R S, .m1T O R S T, .m2F Q R S T, .m3F Q R S T, .k5 A B D F G, .k5 A B D F J, .k5 A B D F K, .k5 A B D F M,
-  .k5 A B D F O, .k5 A B D G K, .k5 A B D G M, .k5 A B D G O, .k5 A B D I J, .k5 A B D I M, .k5 A B D J K, .k5 A B D J M,
-  .k5 A B D K M, .k5 A B D K O, .k5 A B D L M, .k5 A B D L O, .k5 A B E F G, .k5 A B E G K, .k5 A B E G M, .k5 A B E I J
-]
-private def sp13 : List (OrigSpec) := [
-  .k5 A B E I M, .k5 A B E J K, .k5 A B E L M, .k5 A B F G K, .k5 A B F I J, .k5 A B F J K, .k5 A B G J K, .k5 A B G K M,
-  .k5 A B I J M, .k5 A B I L O, .k5 A D E F G, .k5 A D E F K, .k5 A D E F M, .k5 A D E F O, .k5 A D E G K, .k5 A D E G M,
-  .k5 A D E G O, .k5 A D E I J, .k5 A D E I M, .k5 A D E J K, .k5 A D E K M, .k5 A D E M O, .k5 A D F G K, .k5 A D F G O,
-  .k5 A D F G R, .k5 A D F J K, .k5 A D F M O, .k5 A D G J K, .k5 A D G K M, .k5 A D G L M, .k5 A D J K M, .k5 A D J L M
-]
-private def sp14 : List (OrigSpec) := [
-  .k5 A D J M O, .k5 A D M O S, .k5 A E F G K, .k5 A E F G O, .k5 A E F I J, .k5 A E F J K, .k5 A E G J K, .k5 A E G K M,
-  .k5 A E I L M, .k5 A E I L O, .k5 A E I M O, .k5 A E J K M, .k5 A E J O S, .k5 A E K M O, .k5 A F G J K, .k5 A F G J O,
-  .k5 A F G K M, .k5 A F G K O, .k5 A F G M O, .k5 A G I L O, .k5 A G J K M, .k5 A G J M O, .k5 A G K O S, .k5 A J M R S,
-  .k5 A J O R S, .k5 B D F G K, .k5 B D F G O, .k5 B D F I J, .k5 B D F J K, .k5 B D F K M, .k5 B D G J K, .k5 B D G K M
-]
-private def sp15 : List (OrigSpec) := [
-  .k5 B D G K O, .k5 B D G M O, .k5 B D I L M, .k5 B D J K M, .k5 B D J L M, .k5 B D J L O, .k5 B D J M O, .k5 B D K M O,
-  .k5 B E F G K, .k5 B E F I J, .k5 B E F J K, .k5 B E F K O, .k5 B E G J K, .k5 B E G M O, .k5 B E I J M, .k5 B E I J O,
-  .k5 B E I J Q, .k5 B E I J R, .k5 B E I L M, .k5 B E I L O, .k5 B E I Q R, .k5 B E J K M, .k5 B E J L M, .k5 B E J L O,
-  .k5 B E J M O, .k5 B F G J K, .k5 B F G K M, .k5 B F I L O, .k5 B F I Q R, .k5 B F J K M, .k5 B F J L M, .k5 B F J M O
-]
-private def sp16 : List (OrigSpec) := [
-  .k5 B G I L O, .k5 B G J K M, .k5 B G J L M, .k5 B G J L O, .k5 B G K R S, .k5 B I J M O, .k5 B I L M O, .k5 B I L M R,
-  .k5 B J K R S, .k5 D E F G J, .k5 D E F G K, .k5 D E F G M, .k5 D E F G O, .k5 D E F I J, .k5 D E F J K, .k5 D E F J Q,
-  .k5 D E F K M, .k5 D E F K O, .k5 D E F L M, .k5 D E F L O, .k5 D E F M O, .k5 D E F Q R, .k5 D E G J K, .k5 D E G J M,
-  .k5 D E G K M, .k5 D E G K O, .k5 D E G K R, .k5 D E G L M, .k5 D E G L O, .k5 D E G M O, .k5 D E G O S, .k5 D E G Q R
-]
-private def sp17 : List (OrigSpec) := [
-  .k5 D E G R S, .k5 D E I J M, .k5 D E I J Q, .k5 D E I L M, .k5 D E I L O, .k5 D E I M O, .k5 D E I Q R, .k5 D E J K M,
-  .k5 D E J K R, .k5 D E J L M, .k5 D E J L O, .k5 D E J L R, .k5 D E J M O, .k5 D E J O S, .k5 D E J Q R, .k5 D E K M O,
-  .k5 D E K O S, .k5 D E M O S, .k5 D E M R S, .k5 D F G I J, .k5 D F G J K, .k5 D F G K M, .k5 D F G K O, .k5 D F G L M,
-  .k5 D F G L O, .k5 D F G M O, .k5 D F G O S, .k5 D F G Q R, .k5 D F G R S, .k5 D F I J M, .k5 D F I L M, .k5 D F I L O
-]
-private def sp18 : List (OrigSpec) := [
-  .k5 D F I M O, .k5 D F I Q R, .k5 D F J K M, .k5 D F J L M, .k5 D F J L O, .k5 D F J M O, .k5 D F J R S, .k5 D F K L M,
-  .k5 D F K M O, .k5 D F K O S, .k5 D F K Q R, .k5 D F K R S, .k5 D F L M O, .k5 D F L Q R, .k5 D F M O S, .k5 D F M R S,
-  .k5 D G I L M, .k5 D G I L O, .k5 D G J K M, .k5 D G J K R, .k5 D G J L M, .k5 D G J L O, .k5 D G J L R, .k5 D G J M O,
-  .k5 D G J O S, .k5 D G J R S, .k5 D G K L M, .k5 D G K M O, .k5 D G K O S, .k5 D G K Q R, .k5 D G K R S, .k5 D G L M O
-]
-private def sp19 : List (OrigSpec) := [
-  .k5 D G L Q R, .k5 D G M O S, .k5 D G M R S, .k5 D G O R S, .k5 D I J M O, .k5 D I L M O, .k5 D I L M Q, .k5 D I L M R,
-  .k5 D I L Q R, .k5 D J L M O, .k5 D J L M R, .k5 D J M R S, .k5 D K M O R, .k5 D K M R S, .k5 D K O R S, .k5 E F G J K,
-  .k5 E F G J L, .k5 E F G K M, .k5 E F G K O, .k5 E F G M O, .k5 E F I J O, .k5 E F I L M, .k5 E F I L O, .k5 E F I M O,
-  .k5 E F J K M, .k5 E F J L M, .k5 E F J L O, .k5 E F J M O, .k5 E F J Q R, .k5 E G I L M, .k5 E G I L O, .k5 E G J K M
-]
-private def sp20 : List (OrigSpec) := [
-  .k5 E G J L M, .k5 E G J L O, .k5 E G J L R, .k5 E G J M O, .k5 E G J R S, .k5 E G K R S, .k5 E G M O S, .k5 E G M R S,
-  .k5 E I L M O, .k5 E I L M R, .k5 E I L O R, .k5 E I L Q R, .k5 E I O R S, .k5 E J K R S, .k5 E J L M O, .k5 E J L M R,
-  .k5 E J M R S, .k5 E J O R S, .k5 E K L M O, .k5 E K L Q R, .k5 E K O Q R, .k5 E K O R S, .k5 F G I L M, .k5 F G I L O,
-  .k5 F G J K M, .k5 F G J L M, .k5 F G J L O, .k5 F G J L R, .k5 F G J M O, .k5 F G J O R, .k5 F G J O S, .k5 F G J Q R
-]
-private def sp21 : List (OrigSpec) := [
-  .k5 F G J R S, .k5 F G K L M, .k5 F G K M O, .k5 F G K O S, .k5 F G K Q R, .k5 F G K R S, .k5 F G L M O, .k5 F G L Q R,
-  .k5 F G M O S, .k5 F G M O T, .k5 F G M R S, .k5 F G O R S, .k5 F I J M O, .k5 F I K M R, .k5 F I L M O, .k5 F I L M R,
-  .k5 F I L Q R, .k5 F J K R S, .k5 F J L M O, .k5 F J M O S, .k5 F J M R S, .k5 F J O R S, .k5 F K L M O, .k5 F K L Q R,
-  .k5 F K M O S, .k5 F K M O T, .k5 F K M R S, .k5 F K O Q R, .k5 F K O R S, .k5 F M O Q R, .k5 F M O R S, .k5 F O R S T
-]
-private def sp22 : List (OrigSpec) := [
-  .k5 G I J M O, .k5 G I J Q R, .k5 G I L M O, .k5 G I L M Q, .k5 G I L M R, .k5 G I L O Q, .k5 G I L O R, .k5 G I L O S,
-  .k5 G I L O T, .k5 G I L Q R, .k5 G I L Q S, .k5 G I L Q T, .k5 G I L R S, .k5 G I M O S, .k5 G I O Q S, .k5 G I O R S,
-  .k5 G I O S T, .k5 G J K M R, .k5 G J K M S, .k5 G J K R S, .k5 G J K S T, .k5 G J L M O, .k5 G J L M R, .k5 G J L R S,
-  .k5 G J L R T, .k5 G J M O S, .k5 G J M R S, .k5 G J M S T, .k5 G J O R S, .k5 G K L M O, .k5 G K L M R, .k5 G K L Q R
-]
-private def sp23 : List (OrigSpec) := [
-  .k5 G K M O S, .k5 G K M O T, .k5 G K M Q R, .k5 G K M R S, .k5 G K O Q R, .k5 G K O Q S, .k5 G K O R S, .k5 G L R S T,
-  .k5 G M O Q S, .k5 G M O R S, .k5 G O R S T, .k5 I L M O S, .k5 I L M R S, .k5 J L M O S, .k5 J L M R S, .k5 J L R S T,
-  .k5 J M O Q S, .k5 J M O R S, .k5 J M O S T, .k5 K L M O S, .k5 K L M O T, .k5 K L M Q R, .k5 K L M Q S, .k5 K L M R S,
-  .k5 K L Q R T, .k5 K L R S T, .k5 K M O Q R, .k5 K M O Q S, .k5 K M O R S, .k5 K M R S T, .k5 K O R S T, .k5 M O R S T
-]
-private def sp24 : List (OrigSpec) := [
-  .k6 A B D E F G, .k6 A B D E F I, .k6 A B D E F L, .k6 A B D E F M, .k6 A B D E F Q, .k6 A B D E F S, .k6 A B D E F T, .k6 A B D E G I,
-  .k6 A B D E I L, .k6 A B D E I M, .k6 A B D E I Q, .k6 A B D E I S, .k6 A B D E I T, .k6 A B D E J L, .k6 A B D E J Q, .k6 A B D E J T,
-  .k6 A B D E L Q, .k6 A B D E L T, .k6 A B D E M Q, .k6 A B D E Q R, .k6 A B D E Q S, .k6 A B D E Q T, .k6 A B D E S T, .k6 A B D F G I,
-  .k6 A B D F I L, .k6 A B D F J L, .k6 A B D F J Q, .k6 A B D F L Q, .k6 A B D G J Q, .k6 A B D G L Q, .k6 A B D I L Q, .k6 A B D J L Q
-]
-private def sp25 : List (OrigSpec) := [
-  .k6 A B D J M Q, .k6 A B E F I Q, .k6 A B E F I S, .k6 A B E F I T, .k6 A B E F L Q, .k6 A B E F Q T, .k6 A B E I L Q, .k6 A B E I S T,
-  .k6 A B E J L Q, .k6 A B E L O Q, .k6 A B E Q R S, .k6 A B E R S T, .k6 A B F I L Q, .k6 A B F J L Q, .k6 A B F Q S T, .k6 A B F R S T,
-  .k6 A B I J K L, .k6 A B I J K M, .k6 A B I L M Q, .k6 A B I L M R, .k6 A B I L R S, .k6 A B I Q R S, .k6 A B I R S T, .k6 A B L O S T,
-  .k6 A B Q R S T, .k6 A D E F G I, .k6 A D E F I M, .k6 A D E F I Q, .k6 A D E F I S, .k6 A D E F I T, .k6 A D E F L Q, .k6 A D E F M Q
-]
-private def sp26 : List (OrigSpec) := [
-  .k6 A D E F Q T, .k6 A D E F S T, .k6 A D E G I S, .k6 A D E G I T, .k6 A D E G L Q, .k6 A D E I M T, .k6 A D E I Q T, .k6 A D E I S T,
-  .k6 A D E J L Q, .k6 A D E Q R S, .k6 A D F G L Q, .k6 A D F I L Q, .k6 A D F I Q T, .k6 A D G I S T, .k6 A D G J L Q, .k6 A D I L M Q,
-  .k6 A D I Q R S, .k6 A D J L Q T, .k6 A E F I L Q, .k6 A E F I Q T, .k6 A E F J L Q, .k6 A E I J K L, .k6 A E I L M Q, .k6 A E I L Q T,
-  .k6 A E I Q R S, .k6 A E J L M Q, .k6 A E L O S T, .k6 A E Q R S T, .k6 A F G I Q R, .k6 A F G J M Q, .k6 A F I J K L, .k6 A F I O R T
-]
-private def sp27 : List (OrigSpec) := [
-  .k6 A F I Q R S, .k6 A F L O S T, .k6 A F Q R S T, .k6 A G I Q R S, .k6 A G Q R S T, .k6 A I J K O Q, .k6 A I J K O R, .k6 A I J L M Q,
-  .k6 A I J L Q T, .k6 A I J O R T, .k6 A I J Q S T, .k6 A I J R S T, .k6 A I M Q R S, .k6 A I Q R S T, .k6 A M Q R S T, .k6 B D E F G I,
-  .k6 B D E F G J, .k6 B D E F I L, .k6 B D E F I Q, .k6 B D E F I S, .k6 B D E F I T, .k6 B D E F J O, .k6 B D E F L Q, .k6 B D E F L R,
-  .k6 B D E F M T, .k6 B D E F Q S, .k6 B D E F Q T, .k6 B D E G I M, .k6 B D E G I Q, .k6 B D E G I S, .k6 B D E G I T, .k6 B D E G J L
-]
-private def sp28 : List (OrigSpec) := [
-  .k6 B D E G J Q, .k6 B D E G K O, .k6 B D E G L Q, .k6 B D E G M O, .k6 B D E G M Q, .k6 B D E I L M, .k6 B D E I L Q, .k6 B D E I L T,
-  .k6 B D E I M Q, .k6 B D E I M R, .k6 B D E I M S, .k6 B D E I M T, .k6 B D E I Q R, .k6 B D E I Q T, .k6 B D E I S T, .k6 B D E J K L,
-  .k6 B D E J L M, .k6 B D E J L Q, .k6 B D E J M Q, .k6 B D E J O Q, .k6 B D E J Q T, .k6 B D E J R T, .k6 B D E L M O, .k6 B D E L M Q,
-  .k6 B D E L O Q, .k6 B D E Q S T, .k6 B D F G I M, .k6 B D F G I Q, .k6 B D F G I T, .k6 B D F G J O, .k6 B D F G J Q, .k6 B D F G K L
-]
-private def sp29 : List (OrigSpec) := [
-  .k6 B D F G K R, .k6 B D F G L Q, .k6 B D F G O Q, .k6 B D F I L Q, .k6 B D F I M Q, .k6 B D F I M T, .k6 B D F I Q T, .k6 B D F I S T,
-  .k6 B D F J L Q, .k6 B D F J M Q, .k6 B D F J Q T, .k6 B D G I M T, .k6 B D G J L Q, .k6 B D G J M Q, .k6 B D I J K L, .k6 B D I L M Q,
-  .k6 B D I L Q T, .k6 B D I L R S, .k6 B D I Q R S, .k6 B D J L M Q, .k6 B D J L Q S, .k6 B D J L Q T, .k6 B D J L R S, .k6 B D J Q R S,
-  .k6 B D K O S T, .k6 B D L O S T, .k6 B D Q R S T, .k6 B E F I L Q, .k6 B E F J L Q, .k6 B E G J L Q, .k6 B E G J M Q, .k6 B E I J K L
-]
-private def sp30 : List (OrigSpec) := [
-  .k6 B E I L M Q, .k6 B E I L Q T, .k6 B E I L R S, .k6 B E I Q R S, .k6 B E J L R S, .k6 B E J Q R S, .k6 B E L O S T, .k6 B E L Q R S,
-  .k6 B E Q R S T, .k6 B F G J L Q, .k6 B F I J K L, .k6 B F I L M Q, .k6 B F I L Q T, .k6 B F I L R S, .k6 B F I Q R S, .k6 B F L M O Q,
-  .k6 B F L O S T, .k6 B F Q R S T, .k6 B G J L R S, .k6 B G Q R S T, .k6 B I J K L Q, .k6 B I J K O Q, .k6 B I J K O R, .k6 B I J L M Q,
-  .k6 B I J L Q T, .k6 B I J L R S, .k6 B I J O R T, .k6 B I M Q R S, .k6 B I Q R S T, .k6 B J Q R S T, .k6 B L M R S T, .k6 B M Q R S T
-]
-private def sp31 : List (OrigSpec) := [
-  .k6 D E I Q R S, .k6 D E J L M Q, .k6 D E Q R S T, .k6 D F G J L Q, .k6 D G Q R S T, .k6 D I J K O R, .k6 D I J L M Q, .k6 D I J L Q T,
-  .k6 D I J L R S, .k6 D I J O R T, .k6 D I Q R S T, .k6 D J K O S T, .k6 D J L Q R S, .k6 D M Q R S T, .k6 E F G J L Q, .k6 E F G J M Q,
-  .k6 E F G J Q T, .k6 E F G J R T, .k6 E F I J K L, .k6 E F I J K R, .k6 E F I L M Q, .k6 E F I L Q T, .k6 E F I L R S, .k6 E F I O R T,
-  .k6 E F I Q R S, .k6 E F J L M Q, .k6 E F J L M R, .k6 E F J L Q T, .k6 E F J L R S, .k6 E F J O R T, .k6 E F L M O Q, .k6 E F L O S T
-]
-private def sp32 : List (OrigSpec) := [
-  .k6 E F Q R S T, .k6 E G J L M Q, .k6 E G J L Q T, .k6 E G J L R S, .k6 E G Q R S T, .k6 E I J K O Q, .k6 E I J K O R, .k6 E I J L M Q,
-  .k6 E I J L Q T, .k6 E I J L R S, .k6 E I J O R T, .k6 E I M Q R S, .k6 E I Q R S T, .k6 E J K O S T, .k6 E J L M O T, .k6 E J L Q R S,
-  .k6 E J Q R S T, .k6 E L M O S T, .k6 E L Q R S T, .k6 E M Q R S T, .k6 F G J L M Q, .k6 F G Q R S T, .k6 F I J K O R, .k6 F I J L M Q,
-  .k6 F I J L Q T, .k6 F I J O R T, .k6 F I M Q R S, .k6 F I M R S T, .k6 F I Q R S T, .k6 F J L Q R S, .k6 F L M R S T, .k6 F L Q R S T
-]
-private def sp33 : List (OrigSpec) := [
-  .k6 F M Q R S T, .k6 G I Q R S T, .k6 G J L Q R S, .k6 G L M R S T, .k6 I J K L Q T, .k6 I J K L R S, .k6 I J K M O Q, .k6 I J K M O R,
-  .k6 I J K O R T, .k6 I J K O S T, .k6 I J K Q R S, .k6 I J K R S T, .k6 I J L M O Q, .k6 I J L M O R, .k6 I J L M Q T, .k6 I J L M R S,
-  .k6 I J L O R T, .k6 I J L O S T, .k6 I J L Q R S, .k6 I J L Q S T, .k6 I J M O S T, .k6 I J M Q R S, .k6 I J M R S T, .k6 I J Q R S T,
-  .k6 I M Q R S T, .k6 J L Q R S T, .k6 J M Q R S T, .k6 L M Q R S T, .j35 A F B B D E, .j44 A G B E D F, .j44 A G B F D E, .j44 A G E F B D
-]
-private def sp34 : List (OrigSpec) := [
-  .j44 A I B D F G, .j44 A I D E F G, .j35 A I B D E F, .j35 A I B D E G, .j35 A I E B D F, .j35 A I E B D G, .j35 A I E D F G, .j35 A I F B D E,
-  .j44 A J B D F G, .j44 A J B E D F, .j44 A J B F D E, .j44 A J B I D E, .j44 A J B I D F, .j44 A J B I D G, .j44 A J B I F G, .j44 A J D I B F,
-  .j44 A J D I B G, .j44 A J D I E F, .j44 A J D I E G, .j44 A J E F B D, .j44 A J E F B G, .j44 A J E I B D, .j44 A J E I D F, .j44 A J F I B D,
-  .j44 A J F I D E, .j44 A J F I D G, .j35 A J I B D E, .j35 A J I B D F, .j35 A J I B D G, .j35 A J I B E F, .j35 A J I D E F, .j35 A J I D E G
-]
-private def sp35 : List (OrigSpec) := [
-  .j35 A J I E F G, .j44 A K B D F G, .j44 A K D F I J, .j44 A K E J B D, .j44 A K F J D E, .j44 A K G J D E, .j35 A L F I J K, .j35 A L I D F K,
-  .j44 A M E F D G, .j44 A M I L D E, .j44 A M I L G K, .j35 A M I B D E, .j35 A M I E J L, .j44 A Q B D J M, .j44 A Q B D J O, .j35 A Q B B I L,
-  .j35 A Q B D E F, .j35 A Q B D E I, .j35 A Q B D E L, .j35 A Q B D F I, .j35 A Q B D F L, .j35 A Q B D I L, .j35 A Q B E I L, .j35 A Q B F I L,
-  .j35 A Q E B D F, .j35 A Q E B D I, .j35 A Q E B D J, .j35 A Q E B F L, .j35 A Q E B I L, .j35 A Q E D G I, .j35 A Q E D G M, .j35 A Q E D I L
-]
-private def sp36 : List (OrigSpec) := [
-  .j35 A Q E F G L, .j35 A Q E F I L, .j35 A Q E G J L, .j35 A Q F B D E, .j35 A Q F B E L, .j35 A Q F B I L, .j35 A Q F D G I, .j35 A Q F D I L,
-  .j35 A Q F E I L, .j35 A Q G I J K, .j35 A Q I B D E, .j35 A Q I B D J, .j35 A Q I B G L, .j35 A Q I D E F, .j35 A Q I D E G, .j35 A Q I D E J,
-  .j35 A Q I D J L, .j35 A Q I E J L, .j35 A Q I F J L, .j35 A Q I G J L, .j35 A Q I I J K, .j35 A Q I I J L, .j35 A Q I J K O, .j35 A Q I J M O,
-  .j35 A Q M B D E, .j35 A Q M B I L, .j35 A Q M E I L, .j35 A Q M I J K, .j35 B I E D F G, .j35 B I F D E G, .j35 B I F D F G, .j44 B J D I F G
-]
-private def sp37 : List (OrigSpec) := [
-  .j44 B J E I D F, .j44 B J E I D G, .j44 B J F I D E, .j44 B J F I D G, .j35 B J E D F G, .j35 B J I D E F, .j35 B J I D E G, .j35 B J I D F G,
-  .j44 B K E F D E, .j44 B K E F D G, .j44 B K E G D E, .j44 B K E J D F, .j44 B K E J D G, .j44 B K F J D G, .j44 B K G J D E, .j44 B K G J D F,
-  .j35 B L E D E K, .j35 B L E D F I, .j35 B L E D J K, .j35 B L E I J K, .j35 B L F D J K, .j35 B L F E G K, .j35 B L F I J K, .j35 B L I D E K,
-  .j35 B L I D F K, .j35 B L I D G K, .j35 B L J D F K, .j44 B M E I D E, .j44 B M E I D J, .j44 B M E L D J, .j44 B M G L D K, .j44 B M I L D E
-]
-private def sp38 : List (OrigSpec) := [
-  .j44 B M I L D F, .j44 B M I L D G, .j44 B M I L D K, .j35 B M I D E F, .j35 B M I D E G, .j35 B M I D E J, .j35 B M I D J L, .j35 B M I G J L,
-  .j35 B M L I J K, .j44 B O E L D K, .j44 B O F L D K, .j44 B O I L D E, .j44 B O I L D G, .j44 B O I L D K, .j44 B O I L G K, .j44 B O I L J K,
-  .j35 B O L I J K, .j35 B Q E D E L, .j35 B Q E D F I, .j35 B Q E D G I, .j35 B Q E D I L, .j35 B Q E D J L, .j35 B Q E D J M, .j35 B Q E F I L,
-  .j35 B Q E F J L, .j35 B Q E G J M, .j35 B Q E I J K, .j35 B Q F D E I, .j35 B Q F D I L, .j35 B Q F D J L, .j35 B Q F E I L, .j35 B Q I D E F
-]
-private def sp39 : List (OrigSpec) := [
-  .j35 B Q I D E G, .j35 B Q I D E J, .j35 B Q I D F G, .j35 B Q I D F I, .j35 B Q I D F J, .j35 B Q I D F K, .j35 B Q I D F L, .j35 B Q I D G J,
-  .j35 B Q I D G L, .j35 B Q I D I L, .j35 B Q I D J L, .j35 B Q I D K L, .j35 B Q I D L M, .j35 B Q I E F L, .j35 B Q I E G L, .j35 B Q I E I L,
-  .j35 B Q I E J L, .j35 B Q I F I L, .j35 B Q I F J L, .j35 B Q I G J L, .j35 B Q I G J O, .j35 B Q I I J L, .j35 B Q I J L M, .j35 B Q J D E I,
-  .j35 B Q M D E I, .j35 B Q M D E J, .j35 B Q M D G J, .j35 B Q M D I L, .j35 B Q M E I L, .j35 B Q M F I L, .j35 B Q M I J K, .j35 B Q M I J L
-]
-private def sp40 : List (OrigSpec) := [
-  .j44 B R I Q E G, .j35 B R I D E J, .j35 B R Q D E F, .j35 B R Q D E L, .j35 B R Q D I L, .j35 B R Q D I M, .j35 B R Q D I O, .j35 B R Q D J M,
-  .j35 B R Q E I L, .j35 B R Q E I M, .j35 B R Q E I O, .j35 B R Q E J M, .j35 B R Q F I L, .j35 B R Q F J M, .j35 B R Q I J K, .j35 B R Q I J O,
-  .j44 D J E I F G, .j44 D J F I E G, .j44 D K E J F G, .j44 D K G J F G, .j44 D L E F G K, .j44 D L E F J K, .j35 D L E F G K, .j35 D L E I J K,
-  .j35 D L I F G K, .j35 D L I I J K, .j44 D M E I F G, .j44 D M E I F J, .j44 D M E I F K, .j44 D M E I G I, .j44 D M E I G J, .j44 D M E I G K
-]
-private def sp41 : List (OrigSpec) := [
-  .j44 D M E I J K, .j44 D M E L F J, .j44 D M E L F K, .j44 D M E L G J, .j44 D M E L G K, .j44 D M F I G J, .j44 D M F L G J, .j44 D M G L F K,
-  .j44 D M I L E G, .j44 D M I L F G, .j44 D M I L F K, .j44 D M I L G J, .j44 D M I L G K, .j44 D M I L J K, .j44 D O E I G J, .j44 D O E I G M,
-  .j44 D O E I J K, .j44 D O E L G J, .j44 D O E L G K, .j44 D O E L J K, .j44 D O F I G J, .j44 D O F I G K, .j44 D O F I G M, .j44 D O F I J M,
-  .j44 D O I L E K, .j44 D O I L F J, .j44 D O I L F K, .j44 D O I L F M, .j44 D O I L G K, .j44 D O I L G M, .j44 D O I L J K, .j44 D O I M F K
-]
-private def sp42 : List (OrigSpec) := [
-  .j44 D O I M G K, .j44 D O J L G K, .j44 D O J M G K, .j35 D O E I J K, .j35 D O J I J K, .j35 D O L F G K, .j44 D Q E F J L, .j44 D Q E F J M,
-  .j44 D Q E I J L, .j44 D Q E J J L, .j44 D Q E M G K, .j44 D Q F I G O, .j44 D Q F I J L, .j35 D Q E F G I, .j35 D Q E F G L, .j35 D Q E F G M,
-  .j35 D Q E F I L, .j35 D Q E F J L, .j35 D Q E G J L, .j35 D Q E I J L, .j35 D Q E I L M, .j35 D Q E J K O, .j35 D Q E J L M, .j35 D Q I F G J,
-  .j35 D Q I F G K, .j35 D Q I F G L, .j35 D Q I F K L, .j35 D Q I G J L, .j35 D Q I G K L, .j35 D Q I G K O, .j35 D Q I G M O, .j35 D Q I J K O
-]
-private def sp43 : List (OrigSpec) := [
-  .j35 D Q I J L M, .j35 D Q I J M O, .j35 D Q I K M O, .j35 D Q M I J K, .j35 D Q M I J L, .j44 D R E F J M, .j44 D R E L J K, .j44 D R E L J M,
-  .j44 D R E M G J, .j44 D R E Q G K, .j44 D R E Q G M, .j44 D R E Q J K, .j44 D R E Q J M, .j44 D R E Q K M, .j44 D R E Q M O, .j44 D R F L G O,
-  .j44 D R F Q G K, .j44 D R F Q J K, .j44 D R F Q J M, .j44 D R G L F O, .j44 D R I Q G M, .j44 D R J L F O, .j44 D R J L G O, .j44 D R K L F O,
-  .j44 D R L M F O, .j35 D R Q F G K, .j35 D R Q I J K, .j44 D S I O J M, .j35 D S E J L R, .j44 D T E F F I, .j44 E L G J J K, .j35 E L F I J K
-]
-private def sp44 : List (OrigSpec) := [
-  .j35 E L I F G K, .j35 E L J F G K, .j35 E L J I J K, .j44 E M F I G J, .j44 E M F I G K, .j44 E M F L G J, .j44 E M F L G K, .j44 E M G L F J,
-  .j44 E M G L F K, .j44 E M I L F G, .j44 E M I L F J, .j44 E M I L F K, .j44 E M I L G J, .j44 E M I L G K, .j44 E M I L J K, .j44 E M I L J L,
-  .j44 E M J L F G, .j44 E M J L G K, .j35 E M I F G J, .j35 E M I F J K, .j35 E M I F J L, .j35 E M I G J L, .j44 E O F I G J, .j44 E O F I G K,
-  .j44 E O F L G J, .j44 E O F L G K, .j44 E O F L J K, .j44 E O G L F J, .j44 E O I J G M, .j44 E O I L F G, .j44 E O I L F J, .j44 E O I L F K
-]
-private def sp45 : List (OrigSpec) := [
-  .j44 E O I L F M, .j44 E O I L G J, .j44 E O I L G K, .j44 E O I L G M, .j44 E O I L J K, .j44 E O I L K M, .j44 E O I L L M, .j44 E O I M G K,
-  .j44 E O J L G K, .j44 E O J L G M, .j44 E O J L L M, .j44 E O J M G K, .j44 E O K L G M, .j35 E O L F G K, .j35 E O L I J K, .j44 E Q F I G J,
-  .j44 E Q F I G L, .j44 E Q F I J L, .j44 E Q F J G L, .j44 E Q F M G K, .j44 E Q F M I L, .j44 E Q F M J L, .j44 E Q G M F K, .j44 E Q I J J L,
-  .j44 E Q I M F G, .j44 E Q I M G L, .j44 E Q I M J L, .j44 E Q J M F L, .j44 E Q J M G K, .j35 E Q F G J L, .j35 E Q F G J M, .j35 E Q F I J L
-]
-private def sp46 : List (OrigSpec) := [
-  .j35 E Q F I L M, .j35 E Q F J K L, .j35 E Q F J L M, .j35 E Q I F G I, .j35 E Q I F G J, .j35 E Q I F G L, .j35 E Q I F G M, .j35 E Q I F I L,
-  .j35 E Q I F J L, .j35 E Q I F K L, .j35 E Q I F L M, .j35 E Q I G J L, .j35 E Q I G J M, .j35 E Q I G J O, .j35 E Q I G K L, .j35 E Q I G L M,
-  .j35 E Q I I J L, .j35 E Q I I L M, .j35 E Q I J K M, .j35 E Q I J K O, .j35 E Q I J L M, .j35 E Q J F J L, .j35 E Q L G J L, .j35 E Q M F I L,
-  .j35 E Q M F J L, .j35 E Q M G J L, .j35 E Q M I J L, .j44 E R F L I M, .j44 E R F L I O, .j44 E R F L J K, .j44 E R F M G J, .j44 E R F Q G M
-]
-private def sp47 : List (OrigSpec) := [
-  .j44 E R F Q I M, .j44 E R F Q I O, .j44 E R F Q J K, .j44 E R F Q J M, .j44 E R F Q K M, .j44 E R G Q F M, .j44 E R G Q K M, .j44 E R G Q M O,
-  .j44 E R I L J M, .j44 E R I M F G, .j44 E R I M F J, .j44 E R I M G J, .j44 E R I M G O, .j44 E R I M J O, .j44 E R I Q F G, .j44 E R I Q G I,
-  .j44 E R I Q G J, .j44 E R I Q G K, .j44 E R I Q G M, .j44 E R I Q G O, .j44 E R I Q J M, .j44 E R I Q J O, .j44 E R J L F O, .j44 E R J L G O,
-  .j44 E R J Q F G, .j44 E R J Q F K, .j44 E R J Q F M, .j44 E R J Q G J, .j44 E R J Q G K, .j44 E R J Q G M, .j44 E R J Q G O, .j44 E R J Q K O
-]
-private def sp48 : List (OrigSpec) := [
-  .j44 E R J Q M O, .j35 E R F I M O, .j35 E R L F I O, .j35 E R L F J M, .j35 E R Q F I L, .j35 E R Q F I M, .j35 E R Q F I O, .j35 E R Q F J K,
-  .j35 E R Q F J M, .j35 E R Q F L O, .j35 E R Q F M O, .j35 E R Q G J M, .j35 E R Q G M O, .j35 E R Q I J K, .j35 E R Q I L M, .j35 E R Q I M O,
-  .j35 E R Q J K O, .j35 E R Q L M O, .j44 E S F R I M, .j44 E S J Q G J, .j44 E S L Q Q R, .j35 E S F I Q R, .j35 E S F J L R, .j35 E S I F G K,
-  .j35 E S I F L R, .j35 E S I G L R, .j35 E S I J L R, .j35 E S I J Q R, .j35 E S I M Q R, .j35 E S Q I M O, .j35 E S Q I Q R, .j35 E T F J L Q
-]
-private def sp49 : List (OrigSpec) := [
-  .j35 E T F J O R, .j35 E T F L O S, .j35 E T F Q R S, .j35 E T I J L Q, .j35 E T I Q R S, .j35 E T J Q R S, .j35 E T L Q R S, .j35 E T Q F I L,
-  .j35 E T Q F I Q, .j35 E T Q I L M, .j35 E T Q I L Q, .j35 E T Q I O R, .j35 E T Q L O S, .j35 E T Q L R S, .j35 E T Q M R S, .j35 E T S I Q R,
-  .j35 F L I I J K, .j44 F M I L G J, .j44 F M I L G K, .j44 F M I L J K, .j35 F M I G J L, .j35 F M L I J K, .j44 F O I L G J, .j44 F O I L G K,
-  .j44 F O I L G M, .j44 F O I L J K, .j44 F O I L K M, .j44 F O J L G K, .j44 F O J M G K, .j35 F O I G K M, .j35 F O L G K M, .j35 F O L I J K
-]
-private def sp50 : List (OrigSpec) := [
-  .j44 F Q I M G L, .j44 F Q I M J L, .j35 F Q I G J L, .j35 F Q I G K L, .j35 F Q I G K O, .j35 F Q I J K L, .j35 F Q I J K M, .j35 F Q I J K O,
-  .j35 F Q I J L M, .j35 F Q I K M O, .j35 F Q I L M O, .j35 F Q L G J M, .j35 F Q M G J L, .j35 F Q M I J K, .j35 F Q M I J L, .j44 F R G Q M O,
-  .j44 F R I L J M, .j44 F R I M G J, .j44 F R I Q G M, .j44 F R I Q J M, .j44 F R J L G O, .j44 F R J L K O, .j44 F R J Q G O, .j44 F R J Q K O,
-  .j44 F R J Q M O, .j44 F R K L G O, .j44 F R K Q G L, .j44 F R L Q G O, .j35 F R Q G J M, .j35 F R Q G J O, .j35 F R Q G M O, .j35 F R Q G M Q
-]
-private def sp51 : List (OrigSpec) := [
-  .j35 F R Q I J K, .j35 F R Q I J O, .j35 F R Q I L M, .j35 F R Q I M O, .j35 F R Q L M O, .j44 F S J Q G J, .j35 F S I J L R, .j35 F S I J Q R,
-  .j35 F S I M Q R, .j35 F S Q I L R, .j35 F S Q I Q R, .j35 F T I J L Q, .j35 F T I Q R S, .j35 F T Q I L M, .j35 F T Q I O R, .j35 F T Q I O S,
-  .j35 F T Q L O S, .j35 F T Q L R S, .j35 F T Q M R S, .j35 F T S I Q R, .j44 G O I L J K, .j44 G O I L J M, .j44 G O I L K M, .j44 G O I L L M,
-  .j44 G Q I L J L, .j44 G Q I L J M, .j44 G Q I M J L, .j44 G Q J M K O, .j35 G Q I J L M, .j44 G R I Q J M, .j44 G R I Q J O, .j44 G R I Q K O
-]
-private def sp52 : List (OrigSpec) := [
-  .j44 G R I Q L M, .j44 G R I Q M O, .j44 G R J L K O, .j44 G R J M K O, .j44 G R J Q K M, .j44 G R J Q K O, .j44 G R J Q M O, .j44 G R K L M O,
-  .j44 G R K Q M O, .j44 G R L Q K M, .j44 G R L Q K O, .j35 G S I J L R, .j35 G S I J Q R, .j35 G S I M Q R, .j44 G T I Q L M, .j44 G T I Q O R,
-  .j44 G T I Q O S, .j44 G T L Q O R, .j44 G T L Q O S, .j44 G T L Q R S, .j44 G T M Q O S, .j44 G T M Q R S, .j35 G T I J L Q, .j35 G T I Q R S,
-  .j44 I O L M J K, .j35 I O L J K L, .j35 I O L J K M, .j35 I O L J L M, .j35 I Q M J K O, .j44 I R L O J K, .j44 I R M Q J K, .j35 I R L J K O
-]
-private def sp53 : List (OrigSpec) := [
-  .j35 I R M J K O, .j35 I R Q J K M, .j35 I R Q J K O, .j35 I R Q J L M, .j35 I R Q J L O, .j35 I R Q J M O, .j44 I S L O Q R, .j44 I S M R J K,
-  .j35 I S M J L R, .j35 I T L J L Q, .j35 I T L J O R, .j35 I T L J O S, .j35 I T L Q R S, .j35 I T M J L Q, .j35 I T M J O R, .j35 I T M J O S,
-  .j35 I T M Q R S, .j35 I T Q J L Q, .j35 I T Q J L S, .j35 I T Q J O R, .j35 I T Q J O S, .j35 I T Q J R S, .j35 I T Q M R S, .j35 I T S J Q R,
-  .j35 I T S M Q R, .j35 I T S Q R S, .j44 J S K M M R, .j44 J S M R K M, .j44 J S M R L Q, .j44 J T L M O R, .j44 J T L M O S, .j44 J T L M R S
-]
-private def sp54 : List (OrigSpec) := [
-  .j44 K R L Q M O, .j44 K S O R M O, .j44 K T O R M S, .j44 K T O R R S, .j44 L T Q R M O, .j44 L T Q S M O, .j44 L T R S M O, .j35 L T Q M O R,
-  .j35 L T Q M O S, .j35 L T Q M R S, .j35 L T R M O S, .j35 O T R Q R S, .j35 O T S Q R S
-]
-
-private def origSpecs : SpecTree := .node (.node (.node (.node (.node (.leaf sp0) (.node (.leaf sp1) (.leaf sp2))) (.node (.leaf sp3) (.node (.leaf sp4) (.leaf sp5)))) (.node (.node (.leaf sp6) (.node (.leaf sp7) (.leaf sp8))) (.node (.node (.leaf sp9) (.leaf sp10)) (.node (.leaf sp11) (.leaf sp12))))) (.node (.node (.node (.leaf sp13) (.node (.leaf sp14) (.leaf sp15))) (.node (.node (.leaf sp16) (.leaf sp17)) (.node (.leaf sp18) (.leaf sp19)))) (.node (.node (.leaf sp20) (.node (.leaf sp21) (.leaf sp22))) (.node (.node (.leaf sp23) (.leaf sp24)) (.node (.leaf sp25) (.leaf sp26)))))) (.node (.node (.node (.node (.leaf sp27) (.node (.leaf sp28) (.leaf sp29))) (.node (.node (.leaf sp30) (.leaf sp31)) (.node (.leaf sp32) (.leaf sp33)))) (.node (.node (.leaf sp34) (.node (.leaf sp35) (.leaf sp36))) (.node (.node (.leaf sp37) (.leaf sp38)) (.node (.leaf sp39) (.leaf sp40))))) (.node (.node (.node (.leaf sp41) (.node (.leaf sp42) (.leaf sp43))) (.node (.node (.leaf sp44) (.leaf sp45)) (.node (.leaf sp46) (.leaf sp47)))) (.node (.node (.leaf sp48) (.node (.leaf sp49) (.leaf sp50))) (.node (.node (.leaf sp51) (.leaf sp52)) (.node (.leaf sp53) (.leaf sp54))))))
-
-private def rs0 : List (List Lit × List Cid) := [
-  ([N D E F,N E F G,P L Q T,P G K O,N F I J],[k A A A,k A A B,k A A I,k A A Q,k D B J,k D B M,k B F K,k I F F,k B G B,k F A D,k B G A]), ([P G J L,P L Q T],[k A A I,k A A K,k A A L,k A A M,k A A Q,k D K O,k I K B,k F A T,k I M E,k D D E,k E K O]),
-  ([P L Q T,N E F G,N D I J,P D G J,N F I J,N B I J,P G K O],[k A A A,k A A B,k A A I,k A A K,k A A L,k A A Q,k I R M,k B F K,k B F Q,k F O D,k B G B,k B F T,k B G A,k D K J,k I J K,k E K B,k D K E,k E R L,k F M T,k F O A,k D E J,k I D Q,k E B E,k B L S,k B M B,k G F L,k E O R]), ([N D E I,P B D I,P D G J,N F I J,P R S T,P O R T,N E F Q,P J K R,N E F I,N L Q T,N E F M,N D I J],[k A A A,k A A E,k A A G,k A A I,k A A L,k A A M,k A A O,k A J T,k D E B,k F E G,k B D E,k D R K,k A J D,k D T E,k D R Q,k G Q B,k F D R,k E A D,k G Q R,k D Q T,k I R F,k E A L,k I K E,k I M J,k D D G,k D E F,k G M F,k G S T,k E I Q,k E R S,k F I I,k F S L,k B Q L,k G F L]),
-  ([N A B D,P F I L,P R S T,P D G J,N F I J,N L Q T,P O R T,N D E G,N E F Q,P J K R,N E F I,N E F M,N D I J],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k B M B,k F E G,k D R K,k I R R,k D T E,k E L E,k G M T,k A J K,k D D G,k A J J,k I K E,k B L S,k E A L,k F O A,k I R F,k G A M,k D L G,k E S Q,k E R K,k E A D]), ([P F I L,P D E F,N L Q T,P O R T,P R S T,N G J L,P J K R],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k B F K,k I M M,k E J S,k B F Q,k F E G,k F E R,k D M D,k B D Q,k D I D,k D K S,k D S L,k E J I,k E S J,k E T I,k F D I,k I O J,k I O O,k I Q A,k F O E,k B B B,k B B D,k B B E,k E K G,k E K J,k I R S,k E B E,k F I J,k I D R,k D E J,k A S T,k G Q D,k D E F,k F D R,k I M J,k E A D,k E A L,k G Q T,k I R F,k D S D]),
-  ([P D E F,N E F G,P O R T,P R S T,N G J L,P J K R],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k D J R,k B F K,k I M M,k A D T,k B F Q,k F E G,k F E R,k D T E,k B D Q,k D I D,k D S L,k E S J,k E T I,k F D I,k I O O,k I Q A,k F O D,k F O F,k I R Q,k D K J,k I R T,k D F Q,k I F F,k E O D,k E O E,k D F D,k I F S,k I K E,k F F G,k E A L,k E A D,k I R F,k I G G,k D S D]), ([N E F G,N G J L,P R S T,P O R T,P J K R],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I S A,k B F K,k I M M,k B F Q,k F E G,k B D E,k F F I,k A I B,k D B J,k F E R,k D T E,k D R Q,k D R I,k A I A,k B D Q,k D I D,k I F F,k D S L,k F B J,k F D I,k I O J,k D B M,k I R M,k A O S,k E Q K,k F A F,k G S F,k I E F,k A O Q,k B M L,k F D A,k E E E,k E A D,k F M S,k F A B,k D Q T,k I R F,k E A L,k I F M,k B S Q,k G F D,k E O A,k G G R,k B L L,k E D D]),
-  ([P F I L,N L Q T,N F J K,P O R T,P E F I,N E I J,P F G J,P R S T,P I Q T,P I L T,N F I J],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A M,k A A O,k A A Q,k A O S,k B I A,k I E F,k B A M,k A O Q,k G S F,k E L E,k F D A,k G B R,k E A D,k F A B,k D Q T,k I R F,k E A L,k I M J,k D F T,k E O G,k G G S,k B L L,k E D D]), ([N G K M,N F G K,P F G J,P G K O,N E I J,N D E G],[k A A A,k A A B,k A A I,k A A K,k A A Q,k D F D,k D D G,k B F K,k G B R,k G M T,k B G B,k E L E,k B G A]),
-  ([P D E I,P L M Q,N L Q T,P O R T,N L M O,P E G L,P E F G,P I Q T],[k A A I,k A A K,k A A O,k B G T,k E L M,k E L F,k G R Q,k G M M,k D O E,k D O K,k G R D,k I L S]), ([P L M Q,N F G K,N E I J,P F G J,N L Q T,P O R T,N L M O,P E G L,P E F G,P I Q T,P E F J,P J L M],[k A A A,k A A I,k A A L,k I S F,k F A I,k B F Q,k I M G,k D E B,k G B R,k B F T,k E I E,k B Q E,k D G B,k F I E]),
-  ([N D E I,P D F J,N E I J,N F G K,N A M Q,P F G J],[k A A I,k A A Q,k D D T,k G B R,k D E B,k B G A,k B Q E,k F M J,k F I E]), ([N L Q T,P E F G,P O R T,P R S T,N G J L],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B F Q,k F E G,k B D E,k D K O,k B F T,k D Q L,k D T E,k B D D,k A O K,k B D Q,k D K S,k D M J,k E T T,k D S L,k A O L,k E S J,k F B J,k I O J,k I O O,k I Q A,k F A M,k F O E,k B B G,k D D L,k I S D,k I F F,k I S E,k I K E,k E A L,k I R F,k D O O,k D S D,k I S G,k E A D,k E J O,k F D A,k F F G,k G S G,k D G B,k I S I,k E L D,k E L K,k G M M,k G Q I,k D O K,k I L S]),
-  ([N I M Q,N D F K,N B I J,P F G J,N A I J,N G Q R,P E F G,N E I M],[k A A A,k A A I,k A A K,k A A L,k A A Q,k G Q G,k B F Q,k G Q J,k D F K,k B F T,k F O F,k D E J,k B L O,k F I J]), ([P A B D,P D E I,P L Q T,N A I J],[k A A A,k A A I,k A A K,k A A L,k A A Q,k E B L,k F I J,k B F Q,k I E A,k B F T,k D E J])
-]
-private def rs1 : List (List Lit × List Cid) := [
-  ([P D E I,N G J L,P O S T,P E F G,N G M O,N B I J,P L Q T,N A I J,P R S T,N G Q R,P F K O,P I Q T,P I M T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k I S L,k B F K,k A E F,k E L K,k E L M,k B F Q,k F F I,k I O I,k B F T,k D R I,k E L F,k D M J,k E O R,k G M M,k G F J,k G F O,k B L O,k I S K,k B M E,k F O F,k F F G,k E Q D,k D F I,k D F J,k E A D,k G L I,k G R E,k B G O,k I M B,k D J I,k F E O]), ([N G J L,P O R T,P R S T,P O S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B D J,k B F K,k B F Q,k F E G,k F E I,k D K O,k F F I,k B G B,k B F T,k D Q L,k D T E,k B K O,k D R I,k F F F,k B D Q,k D K S,k D M J,k D S A,k D S L,k I S B,k B K B,k E J I,k E S J,k F B J,k I O O,k I Q A,k A O K,k A O L,k I S J,k B K A,k F O E,k B J K,k F A D,k F A K,k E T S,k B J J,k I F F,k D G B,k B E I,k E T R,k I S E,k I K E,k E A L,k I L E,k I S M,k D E B,k G B R,k E I F,k B Q E,k F I E]),
-  ([P I Q T,N A B D,P O R T,P G J L,P L M Q,N F I J,P E F Q,P F I Q,P B D F],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I R O,k B B F,k E O E,k F E G,k B D E,k I K B,k B B E,k D F Q,k D T E,k D R Q,k E K J,k D B M,k F A B,k F A F,k D Q T,k G F D,k I R F,k B L S,k E A L,k E O L,k I M J,k D G T]), ([P F I O,P E F Q,N F I J,P O R T],[k A A I,k A A K,k A A M,k A A O,k B D E,k D R Q,k F A F,k I J O,k D B M,k E K J]),
-  ([N E F I,P L M Q,P G J L,P O R T,N F I J,P E G J],[k A A K,k A A O,k A A Q,k B T I,k D B M,k D K B,k B D S,k G Q M,k A D R,k G O Q,k E B B,k I S R,k I S Q,k G M E,k I Q A,k D S L]), ([P F I L,P B D F,P O R T,N F I O,P G J O,P L M Q,P E F I,N L Q T],[k A A A,k A A I,k A A L,k A A M,k A A O,k F A B,k D R K,k I K B,k D Q T,k E O A,k I R F,k G F B,k E A L,k D G T,k I M J]),
-  ([P B D F,N I Q T,P O R T,P G O Q,N F I O,P L M Q,P E F I,N L Q T],[k A A A,k A A I,k A A L,k A A M,k A A O,k B F Q,k D M F,k I K B,k I Q A,k D S L,k I S T,k I F E,k D F B,k E M K,k E M T,k I L Q,k D O K]), ([N I Q T,N A B D,P L M Q,P G J L,P O R T,N F I O,P E F I,P J K R,P R S T],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k I R O,k B F Q,k D R D,k I K B,k B D S,k I Q A,k B J F,k B S G,k D Q D,k B E F,k F J O,k I T A,k E Q J,k B L L,k B L M,k G K J,k E T A,k G F I,k B M B,k D M G,k E O Q,k I M J,k D Q T,k E A L,k I R F]),
-  ([N B D F,N A B D,P L M Q,P O R T,P G J L],[k A A A,k A A I,k A A L,k A A M,k A A O,k A A Q,k B L L,k B L O,k I R O,k F E G,k D M F,k I K B,k E T A,k D Q L,k B R O,k D M G,k G F J,k F F R,k I M J,k E O Q,k E A L,k D Q T,k I R F]), ([N A B D,P E I L,P O R T,P L M Q,P G J L,P E F Q,P E F I,P J K R,P R S T],[k A A A,k A A I,k A A L,k A A M,k A A O,k A A Q,k I R O,k I T D,k F A A,k D M F,k I K B,k I K G,k I S R,k I T B,k I S Q,k B B A,k I F T,k D F B,k D M G,k F M L,k I M J,k E Q R,k E A L,k D O O,k I R F]),
-  ([P B D F,P A B D,P G J L,P E F I,P E I Q,P O R T,N F I O,P L M Q],[k A A I,k A A K,k A A L,k A A M,k A A Q,k I R O,k D M F,k D R D,k I K B,k B D S,k E D F,k B J F,k D F B,k B E F,k E T O,k I F T,k I T A,k E I A,k I E G,k F F Q,k E D D,k B S O,k G G T]), ([P F G J,N D E I,P O R T,P E F I,P A B D,P D F I,N B D F,P G J L],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B F Q,k F E G,k B D E,k I K B,k E R I,k E T A,k D T E,k D R Q,k A E Q,k B S I,k B S O,k I F F,k G G T,k E D D,k I E F,k I E K,k I O J,k G E O,k D S L]),
-  ([N D E I,P O R T,P G J L,P J K R,P R S T],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I R O,k D E B,k B D E,k D G S,k I K B,k I K G,k D R Q,k A J B,k A S J,k D D E,k G Q M,k G S I,k F A R,k F D A,k I I R,k E A D,k I S R,k F A S,k I S S,k I T E,k I T F,k B S K,k I T G,k B A F,k D M G,k B A E,k I M J,k B S L,k E A L,k I R F,k D O T,k D Q T,k G G S,k E I E,k E D D,k F G D,k I E I,k I E K,k B S O,k I Q M,k G E O,k D M M]), ([P A B D,P G J L,P D E I],[k A A I,k A A K,k A A L,k A A M,k A A Q,k E B J,k D K O,k I K B,k G R K,k E B F,k D D E]),
-  ([N B D F,N E F K,N A B D],[k A A K,k B L O,k A D R,k A I R,k F O G]), ([N F G J,N F J K,P D E I,P O R T,P R S T,P G J L],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I R O,k I T J,k F E G,k D M F,k I K B,k I K G,k D Q L,k D F B,k D J Q,k D M G,k E L E,k E J Q,k I M J,k G M M,k G M Q,k D B O,k E A L,k D O K,k B O K,k I T K,k I R F,k E M J,k E M K,k I K J,k I L Q,k F F G,k E G E,k E A D,k G R G,k I K L,k D O T])
-]
-private def rs2 : List (List Lit × List Cid) := [
-  ([P E F I,P G J L,P D E I,P O R T,P R S T],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A I F,k I T J,k F E G,k I K G,k D Q L,k D T E,k E L E,k G M Q,k I T K,k E O A,k I F F,k I F I,k I T L,k E T O,k I F T,k D B J,k E J T]), ([P E G J,P O R T,P G J L,N E F I,P L M Q,N E I L],[k A A A,k A A I,k A A L,k A A O,k I S S,k G M S,k B F Q,k D S L,k F D I]),
-  ([P O R T,P O S T,P R S T],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I S O,k F E I,k D K O,k I K B,k I K G,k I R O,k B K O,k D S A,k I T I,k E L E,k I T M,k A O K,k D K E,k D J Q,k I G L,k F D R,k E A D,k I T O,k D D E,k D K Q,k F M M,k I M J,k E R K,k E A L,k D L G,k I R F]), ([N E G J,N I Q R,P O S T,N L Q T,P F I L,P L M Q,P G M Q],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A O,k D G S,k D K O,k D R K,k I K B,k D D E,k D K Q,k A J B,k E K L,k E L B,k F M M,k I M J,k E L E,k E R K,k E A L,k D L G,k I K S,k I R G,k D L E]),
-  ([N E F I,P G J L,P O S T,P R S T],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I R O,k D K E,k B F Q,k F E I,k D K O,k D R F,k I K B,k B D S,k I K G,k B K O,k A O K,k B D R,k B B A,k D S A,k D J Q,k B A T,k F D L,k I G L,k I M T,k F D R,k D T E,k E A D,k B F G,k I T R,k E K Q,k G Q M,k F A R,k I I R,k D B M,k E B B,k E K E,k E K J,k I J R,k G M G,k G M I,k A J K,k A J J,k B L S,k E O L,k D I G,k I O K,k I Q B,k B B B,k B B E]), ([N D F I,P M O R,P R S T,P D G M,P G M Q,N A E F,N M O S,N F I M,P G J M],[k A A G,k A A I,k A A L,k A A M,k A L K,k G E D,k I K B,k D G O,k B Q K,k F J G,k F K O,k I B J,k E I K]),
-  ([P M O R,N B F G,P I M O,P F I L,P R S T,P G M Q,N M O S,N I Q R,N M R S,P F G M,N F Q R,P E F I],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k I I O,k I I Q,k I J A,k A O S,k E J S,k I M T,k I K B,k F F I,k D I S,k E A D,k A O Q,k B K I,k D A I,k D R I,k B J A,k D R S,k E G T,k E L E,k B F M,k I O D,k D S I,k E I M,k E T Q,k I T T,k B O J,k E G K,k G G R,k A B S,k E G I,k B Q K,k I B Q,k G D O]), ([P F G J,P F I L,P E L Q,P O S T,P R S T,P G J L,P I M O,P G M Q,N M O S,N I Q R,N M R S,N F Q R],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I T S,k I M T,k B D E,k D R F,k I K B,k E R I,k E T A,k E T O,k I K G,k A O S,k E J S,k D T E,k D R Q,k F A Q,k D B J,k D B K,k J A A,k E A L,k I F O,k I M J,k B S B,k D G T,k F K T,k E G O,k G G T,k E I K,k B Q L,k I B E,k G F D,k E O A,k B L L,k E B R,k E D D,k G E T,k I E L]),
-  ([P F I L,P E L Q,P R S T,P O S T,P G J L,N I Q R,N F Q R,P L M Q],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I R O,k I T S,k A T T,k I K B,k B D S,k B J A,k I K G,k A O S,k F A B,k B D R,k B E D,k A O Q,k B D B,k D Q T,k D R B,k E L E,k I R G,k I R I,k D R M,k J A B,k B A F,k B R O,k D F B,k D M G,k B A E,k F K R,k E G J,k B F M,k I M J,k E I K,k B Q I,k E A L,k I B Q,k I O D,k G D K,k D Q A]), ([N E Q R,N D E I,P D F G,N M O S,P M O R,P E G M],[k A A E,k A A I,k A A M,k I B L,k E A A,k D O G,k B G O,k G D J,k B D B,k I B Q,k D R M]),
-  ([N M O S,P M O R,N I Q R,P G M Q,P R S T,P E G M,N F I L,P E G J],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k I E R,k E A A,k I F I,k I M T,k D M F,k I K B,k F F I,k B G O,k B A K,k B K I,k D O R,k D O M,k B F L,k I O D,k D S I,k G L L,k I E S,k E L E,k B R O,k D F B,k F F S,k J A E,k E G I,k G G M,k G G Q,k I K S,k D O G]), ([P E Q R,P I L M,P L M Q,P G J L,P D J L,P E I Q,P R S T],[k A A G,k A A I,k A A L,k A A M,k A A Q,k E I K,k E R G,k E S T,k D G S,k I K B,k A D K,k F S D,k G G T,k G I B,k B S O,k G F O,k F G D,k B M E]),
-  ([N D G J,N B D F,P F K O,P I L M,P L M Q,N A E I],[k A A I,k A A L,k A A M,k B S A,k D G S,k I K B,k B Q K,k B S O,k A D A,k F G D,k E G Q,k B L O,k G F J]), ([N A B D,N B D F,P L M Q,P F K O,N D I J,P I L M],[k A A I,k B L O,k B M B,k G F J,k E O Q]),
-  ([P E I L,N F G J,N J L M,P O S T,P I L M,P L M Q,P F K O,N D I J,P F J L,N F J K],[k A A I,k A A K,k A A L,k A A M,k A A Q,k A S B,k E I E,k E Q R,k D M F,k D R F,k I K B,k A S A,k D F B,k E M F,k F G E,k F M L,k B Q I,k J A I,k J A J,k G G S,k E D D,k I E I,k I E L,k I Q O,k G E S,k D M O]), ([N F G J,P I L M,P E I Q,P E G J,N J L M,P O S T,P L M Q,P F K O,N D I J,P F J L,N F J K],[k A A A,k A A I,k A A K,k A A L,k J A K,k B F Q,k D E B,k G M S,k E L M,k D M O,k I Q B])
-]
-private def rs3 : List (List Lit × List Cid) := [
-  ([P F G J,N F G K,P E F I,P G J L],[k A A K,k A A Q,k E T O,k I F T,k D B J,k E J T]), ([P E G J,P G J L,P O S T,P R S T],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A R D,k I R O,k I T S,k F E I,k I K B,k B D S,k G Q M,k G R K,k G S E,k G S I,k A R B,k B K O,k B D R,k F A R,k F B L,k F D A,k E L S,k D S A,k I M T,k E A D,k D Q L,k D T E,k B F G,k F A S,k J A D,k I F F,k I F I,k J A M,k D M G,k B F M,k I M J,k E A L,k I O D,k D E L,k A R E,k J A F,k I R G,k D J I,k D O O,k D O T,k J A G,k J A L,k I B M,k A K A]),
-  ([N L M O,P J O R,P O S T,N E G J,P R S T,P E F J,P B D J,N J L M],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k D J I,k D L O,k D O T,k B F Q,k D G S,k D K O,k I K B,k F T J,k E L S,k G R G,k D D E,k E S L,k A J F,k A J B,k E K L,k E L M,k I K O,k I Q B,k D I G]), ([N F G J,N E G L,P R S T,N E G M,N L Q T,P O S T,N E G J,P B D J,N J L M],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k B D E,k D K O,k D M F,k D R K,k I K B,k B D D,k B A F,k D D E,k D J Q,k D K Q,k B A E,k E K L,k E K O,k E J Q,k I M J,k I M F,k D B O,k E A L,k G M K,k D Q D,k J A Q,k B F F,k B G O,k I R G,k D L E,k D Q G,k I K S,k G L G,k E J M,k E S L,k B O K,k A D Q,k F S R,k F J I,k G T F,k D E S]),
-  ([P G J L,P O S T,P R S T],[k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k I R O,k I T S,k J A O,k D K O,k I K B,k B D S,k B T L,k D D E,k B D R,k A E A,k E B F,k E K K,k E K L,k E K T,k E O L,k I K J,k A M E,k F F G,k A M D,k E A D,k B M E,k B F G,k I K L,k E L B,k J A R,k E T A,k I F T,k A G T,k E J T]), ([P D E G,P F G K,P E G J,N E F G],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k A I B,k B F K,k A Q I,k F O E,k B L F,k A D T,k B G B,k F M M,k E S D,k B G A,k E R J,k D T D,k G B S,k I F F,k E O A]),
-  ([N F I L,P D E F,P G M O,P A D E,P F G K],[k A A A,k A A B,k A A I,k A A K,k A A L,k D K E,k I F F,k I F I,k F F T,k B E S,k E E R,k I M J,k F O D,k D K G]), ([P D E F,N D E G,P R S T,N E G M,P O S T,P B D J,N G I Q,P G M O,P F G K],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k B O Q,k J A S,k B F Q,k F E I,k B D E,k D R F,k I K B,k F F I,k J B A,k B F T,k B K O,k B D D,k D R I,k D I D,k D S A,k B B A,k B A T,k F D L,k E F O,k I K S,k I M T,k G K Q,k E A L,k D T E,k I K E,k I M J,k B E L,k D D G,k G M I,k G M T,k G O G,k E I S,k E R R,k I J R,k E G G,k F J E,k F Q B,k F Q D,k E F R,k D E F,k B Q O,k B M O,k G S T,k A D B,k E E E,k E I T,k F M S,k F L F,k B S Q,k G F L]),
-  ([P A B D,N B E I,P D G J,N G K M,P G K O,P B D J],[k A A A,k A A B,k A A D,k A A I,k A A L,k A A Q,k A L S,k B F Q,k E D Q,k B F T,k G F S,k B S Q,k F G D,k F M S,k E I D]), ([N B E I,N B I J,P R S T,P J K R,N E I M,P D K O,P D G J,N D K M,N D G M,N G K M,P G K O,P B D J],[k A A A,k A A G,k A A I,k A A M,k A A Q,k J B D,k F F I,k B L T,k B M G,k D R I,k F M S,k F R M,k A R O,k I B M,k B O G,k E I K,k F K L]),
-  ([P B E I,N D E F,P F I L,P J K R,N E F G,P R S T,P E I L],[k A A A,k A A G,k A A M,k A A Q,k F F I,k D R I,k E E E,k F S O,k B M L,k E R S,k E Q K,k I I R,k D B M]), ([P F G K,N E F G,P R S T,P B D J,P O S T,N G I Q,P G M O,N E G M],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J A S,k B F Q,k F E I,k D K O,k D R F,k I K B,k F F I,k B F T,k B K O,k A Q L,k D R I,k D I D,k D K S,k D S A,k J A T,k A J Q,k J B B,k A J O,k D B K,k I F G,k B B A,k F D L,k I K S,k I M T,k E A L,k D J O,k D T E,k I K E,k A M L,k D D G,k G M T,k J B F,k B M R,k J B E,k F Q A,k F R R,k A B E,k E F F]),
-  ([N K M O,P G M O,P B D J,P D G J,P R S T,N G I Q],[k A A A,k A A B,k A A G,k A A O,k A A Q,k B F K,k B L F,k E A L,k B G B,k E A K,k I K S,k F F F,k E J M,k E S L,k E T J,k I L E,k G I O,k A M K,k F T F,k A M J,k B L T,k F L K]), ([N G K O,P B E I,P R S T,P B D J,P O S T,N G I Q,P G M O,N E G M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B E S,k B F K,k F E I,k I K B,k B L F,k D T E,k F F I,k I M J,k B G B,k B F B,k D O A,k D T D,k E S E,k I M T,k D R I,k D K Q,k F F F,k B F A,k J B G,k E J M,k E R A,k F O E,k A S J,k G S A,k B O Q,k D D O,k G M M,k D E F,k D O K,k F L Q,k I A O]),
-  ([N D E G,P B E I,P O S T,P R S T,P B D J,N G I Q,P G M O,N E G M],[k A A A,k A A B,k A A I,k A A L,k A A M,k J A S,k J B J,k E Q Q,k B F Q,k D R F,k B F T,k D I D,k D M J,k J B I,k I K E,k D D G,k I S E,k G M T,k J B G,k A G B,k G O M,k E R E]), ([P B E I,P G M O,P O S T,P B D J,N G I Q,P R S T,N E G M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J B J,k J B K,k B F K,k A E D,k B F Q,k F E I,k D G S,k D K O,k I K B,k F F I,k E K S,k B G B,k E O O,k B F T,k B K O,k A J B,k D R I,k F F F,k D I D,k D K S,k D S A,k E L E,k J B I,k E K R,k F O E,k G O D,k I K E,k I L D,k E E R,k G B O,k B R F,k D M D,k F G A,k E F G,k F G T,k B Q B,k F K D,k G F G])
-]
-private def rs4 : List (List Lit × List Cid) := [
-  ([N E G M,P B D J,P R S T,P O S T,N I L M,N G I Q,N M O S],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k D L E,k D T K,k B F K,k F E I,k B D B,k D R D,k I K B,k F F I,k J B L,k I M K,k B K O,k A Q M,k D R I,k B T T,k D I B,k D S A,k B M R,k F Q K,k A R L,k A S J,k J B I,k A J O,k E E G,k F B L,k I K E,k I M T,k A M L,k D J O,k D T E,k J B E,k A G A,k F Q A,k G O O,k E E I]), ([P B I J,N B E I,P O S T],[k A A A,k A A B,k A A I,k A A L,k A A M,k F Q A,k F R R,k D R F,k E F F,k E R E,k A B E,k G O O,k B M Q]),
-  ([P B E L,P G M O,P E G M,P O S T,P R S T,N D E I,P G K O,P E L Q,N A B D,N G K M,N B E I],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A G I,k A R F,k B E T,k J B O,k E R F,k E L A,k F E I,k B D E,k D R F,k I K B,k I M J,k A F T,k D R I,k B K O,k D R Q,k E R E,k D G T,k D M G,k D A D,k D S A,k G O O,k B M Q,k F M S,k G B R,k I S E,k A B F,k F L B,k B L S,k B L L,k I F F,k E F G,k E I T,k G E T,k B B A,k E O A,k G S T,k I I R,k G B A,k B A T,k G F D,k I A T,k B T I,k E E B,k E E D,k G M I,k I J R]), ([N E I J,N D F I,P E G M,P G M O,P E L O,P R S T,P B D J,P O S T,N A B D,N B E I],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k G M L,k J A S,k B M Q,k B T R,k J B O,k A S E,k D A A,k I M I,k F E I,k B D E,k D R D,k D R F,k I K B,k B F T,k B G A,k A F F,k G O L,k B K O,k D R Q,k E E I,k E I J,k D I D,k A S J,k D S A,k F O R,k F M S,k F B L,k B L S,k B L T,k I M T,k A J J,k G F E,k G F M,k D T E,k F S B,k F S L,k E E J,k E R S,k I B E,k G S S,k I I R,k B R B,k B T I,k A D G,k E E D,k G M I,k I J R]),
-  ([P F G K,P B D K,P D K O,P R S T,P O S T,P E G M,P G M O,P E L O,P B D J,N A B D,N B E I,P G K O,N D L O],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k E Q G,k G G D,k B F K,k I F F,k D R F,k I K B,k F F I,k B K O,k B L L,k B A O,k E R E,k D R I,k D S A,k B B M,k F O S,k B B L,k J B R,k G K Q,k I B M,k F A Q,k E I K,k E R G,k F R J,k I F Q,k F S F,k F K K,k B O B]), ([P G M O,N B E I,P O S T,P E G M,P B D J,P R S T,N J L M,N G I Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J B O,k J A S,k B F K,k D A A,k E L A,k F E I,k D R F,k I K B,k F F I,k A F F,k D I B,k D M I,k A R L,k B K O,k D R I,k A E E,k J B I,k A T E,k D S A,k A S J,k I K E,k I M J,k A T D,k F B L,k I M T,k D J O,k D T E,k J B D,k J B Q,k F O T,k A O E,k A O D,k A O F,k B M G,k B M J,k F R I,k F R M,k E Q I,k J B S,k B R R,k I S E,k F G O,k I B M,k F K L,k E I K]),
-  ([N B E I,P E G M,P O S T,P J M O,P B D J,P R S T,N J L M,N G I Q],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J B T,k D A A,k B F Q,k B D E,k F F I,k D T I,k B F O,k D R Q,k D R I,k B G K,k A S J,k F B L,k I M T,k I O D,k B K I,k B F L,k B G J]), ([P G K O,P F G M,N I L M,P D G M,P B E I,P R S T,P J M O,N G M O],[k A A A,k A A G,k A A K,k A A L,k A A M,k A A O,k A A Q,k B E Q,k B E R,k A E D,k D T I,k F F I,k B I K,k D R I,k B F M,k I O D,k E O T,k E R A,k E S L,k F D L,k A O B,k A S J,k A G R,k B B A,k G E L,k G L I,k F Q S,k D K D,k I E T,k B L S,k D B J,k E A S]),
-  ([N G M O,P B E I,N I L M,P R S T,N K O S,N M O S,P J M O],[k A A A,k A A B,k A A G,k A A K,k A A L,k A A M,k A A O,k A A Q,k D I S,k D O G,k B F K,k B L F,k D T I,k F F I,k J D B,k B G B,k D T G,k D R I,k B S E,k D T D,k D T E,k F F F,k I M T,k E J M,k E R A,k E S L,k A D Q,k G S A,k A G R,k F J J,k F Q Q,k D S R,k D E S,k F E E,k I A R,k D E F,k F S S]), ([P B D J,N G I Q,P R S T,P O S T,N M O S,N J L M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k D T M,k B F Q,k F E I,k D R F,k I K B,k F F I,k B D O,k D I B,k D M I,k B G O,k B F T,k B K O,k D R I,k D S I,k J B M,k D S A,k J D A,k E Q Q,k J D D,k G O A,k G O I,k J B I,k A G B,k A S J,k E L E,k F S O,k E L S,k I K E,k I M J,k E R E,k E R A,k B O S,k G B R,k E R S,k A R F,k D E F,k I M T,k D F D,k G S T,k D T E,k G O M,k I F F,k B B A,k J B F,k B A T,k E F R,k E F O,k I J R,k G M I]),
-  ([P B E I,P D J K,P E L Q,P R S T,P O S T,P E I L],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A G B,k E Q Q,k F B T,k B D E,k D R F,k D R I,k D R Q,k E R E,k E L E,k G F A,k B O S,k G E R,k F J T,k G B J,k E F G]), ([P D E L,P G K O,N B E G,P O S T,P R S T,P G M O,N D E I,P E L Q,N B E I,N G K M,N B D G],[k A A K,k A E B,k A E K,k E B R,k A E J,k B L T,k J B Q,k A J O,k A J Q]),
-  ([P A B D,P D J K,P R S T,N G K M,P O S T,N D I J,P D J L,P D G K,P E Q T,P E F T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I T Q,k J A S,k E B E,k E D D,k B F Q,k E T K,k G F O,k D R F,k I K B,k E T L,k I R K,k G D D,k G G E,k G I D,k B F T,k B K O,k D R I,k F A Q,k F A R,k D T B,k D M J,k D S A,k E D O,k I F Q,k G J K,k G J S,k F M Q,k E I K,k D A J,k F K G,k I F F,k B S K,k G G R]), ([P K M O,N B D J,P R S T,P O S T,P D J L,P J M O],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I T Q,k I M J,k A E G,k A E I,k F E I,k B D E,k D R F,k I K B,k I K D,k I K E,k A O I,k E T L,k B T A,k D A D,k G G I,k B K O,k B D D,k D R Q,k D A S,k D M G,k D R S,k D R T,k A O G,k D R I,k A M D,k G F O,k G O B,k A T D,k D S A,k A F D,k A F S,k A O A,k E L E,k J D F,k E T J,k G E R,k I M T,k B K I,k D T E,k I Q T,k D T I,k B E L,k D S K,k J D G,k G D F,k G E T,k I D S,k I E L,k J D I,k B M B,k B M F,k F G G,k F S B,k F S L,k B R R,k E R G,k E R S,k G D E,k I F F,k I B M,k G S S,k I I R,k B L L,k B M Q,k E O A,k A B F,k G F D,k E F G,k I B E,k G B E,k B T I,k G K K,k E E D,k I J Q]),
-  ([N B D J,N M O S,P R S T,P O S T,N J L M],[k A A A,k A A G,k A A K,k A A L,k A A O,k A A Q,k I T Q,k J A S,k B T B,k B F Q,k I R K,k B D O,k B F O,k D S I,k J D J,k B G I,k E A J,k E A L,k B F L,k I O D,k E J M,k E T J,k F B L,k F L R,k F M F,k G I S,k G G G,k A D D,k B M F,k B Q S,k E B L,k F L J,k I E B,k G J O]), ([P A B D,P J M O,N I Q R,P J K R,P R S T,P B D J,P D J Q,P D G J,P G J Q,P E I Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k F K J,k E D L,k B F K,k I M M,k E B J,k I M T,k E D Q,k E I K,k I O B,k D T E,k I B M,k G F S,k D D S,k B S Q,k I O D,k I K E,k E A L])
-]
-private def rs5 : List (List Lit × List Cid) := [
-  ([N K M O,P J M O,N I Q R],[k A A A,k A A L,k A A O,k B I K,k E A L,k B F M,k I O D]), ([P E Q R,N G K M,P B D J,P G I Q,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k B F K,k E I K,k E R G,k F D S,k D G S,k F S D,k I M T,k F K M,k A M R,k D T E,k B Q L,k G F L]),
-  ([P D E F,P E F Q,P E J K,P O S T,P A D E,P F L Q],[k A A I,k A A L,k A A M,k E F R,k E F O,k D R F,k G M J,k I J R]), ([N F Q R,N A B D,P G M O,N E Q R,P F I L,N E F G,P R S T,P E I L,P E J K,P O S T,P F L Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k J A S,k F D Q,k E L Q,k B F Q,k F B M,k I B R,k B D E,k I K B,k G K O,k D R I,k B F T,k B K O,k D T E,k D R Q,k A J G,k E L E,k D I D,k D S A,k A I A,k G S T,k I B M,k I I R,k B L L,k B O S,k E O A,k J D Q,k D B M,k J B F,k I B E,k F M S,k G F D,k B L S]),
-  ([N M O S,N J L M,P O S T,P R S T],[k A A A,k A A D,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J D K,k B F Q,k F E I,k B S A,k D A R,k D G S,k D K O,k D M F,k I K B,k F F I,k B D O,k D I B,k D K R,k D M I,k J D E,k B F T,k B K O,k D R I,k D S I,k A G M,k A M B,k A Q Q,k B A A,k B B R,k B D F,k E J A,k E K L,k D S A,k A Q O,k A G O,k A M J,k B A J,k I M T,k J D M,k A F K,k J D L,k D T E,k I K E,k I M J,k E Q J,k B E R,k D D G,k J D O,k G K J,k G M T,k G O G,k I B M,k A F G,k E L E,k E L S,k I S E,k G B R,k D E F,k I F F,k I F K,k B L L,k E O G,k D F T,k I B F,k A O L,k J D R,k E I T,k E R S,k F L E,k F S L,k B Q L,k G F L]), ([P G K O,N A B D,N G M O,P L Q T,P R S T,P O S T,N E Q R],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k I R O,k B F K,k B L K,k B F Q,k B J K,k F F I,k B G B,k E J G,k E S G,k E T F,k F B G,k F D G,k I O M,k I O S,k B L A,k B F T,k B J J,k D R I,k F F F,k B M B,k B J L,k D I D,k D M J,k E O R,k I R Q,k G F L,k E T R,k E T S,k B L S,k I L D,k B E I,k F M S,k D Q L,k E Q S,k I S M,k D E B]),
-  ([N A B D,N E Q R,P R S T,P O S T,N J L M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J D S,k B F K,k B F Q,k F E I,k I K B,k B I T,k F F I,k D S D,k B G B,k B F T,k B K J,k F F J,k D R I,k B G O,k I R G,k F F F,k B D Q,k D R T,k B J K,k E T F,k F E B,k B F M,k B J J,k B M B,k D M A,k D Q F,k D S Q,k F F B,k E O R,k B E A,k G E M,k J D T,k B M E,k D I L,k D O A,k D T E,k E Q D,k G E L,k G D G,k I M T,k B Q Q,k D S T,k B L L,k E S L,k F D L,k A G R,k B B A,k I G E,k F Q F,k F Q G,k D K D,k D E R,k D G I,k I A Q,k I I F,k E M B,k E O J,k A B R,k D G A,k F A K,k I J K,k D B O,k E F M]), ([P A B D,P L Q T,P R S T,P F G J],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B F K,k B F Q,k F F I,k E J G,k F B G,k F D G,k B F T,k D R I,k F I J,k I S L,k D E J,k D E B,k G B R,k I D Q,k A S J,k E I F,k E B E,k F B L,k D B M,k I M T,k F A D,k D T E,k D F Q,k I F F,k F G B,k B S I]),
-  ([P E I L,N J M O,N D J M,N A B D,P D G J,P R S T,P L Q T],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k A O J,k B Q R,k B F K,k F F I,k G G B,k E G S,k F B G,k D R I,k A M Q,k A S J,k E Q S,k F B L,k F M S,k I M T,k B L S,k D T E,k G F L]), ([P G K O,N G M O,P O S T,P L Q T,P R S T,P D E I,N G Q R],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A O,k A A Q,k I R O,k B F K,k B F Q,k B J K,k B G B,k E J G,k E S G,k E T F,k F D G,k I O M,k I O S,k B F T,k B J J,k F F F,k D I D,k D M J,k I R Q,k E T R,k I S M,k I L D,k D Q L]),
-  ([N J L M,P O S T,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k I T Q,k J A S,k J D S,k B F K,k B L K,k B F Q,k F E I,k I K B,k F F I,k I R K,k B D O,k D I B,k D K R,k D M I,k D S D,k B G B,k B L J,k B F T,k B K J,k D R I,k B D M,k B G O,k F B S,k I R G,k I R J,k F F F,k F F A,k B D Q,k D R T,k B J K,k E S G,k E T F,k J E B,k B F M,k B J J,k B J L,k F O E,k B M B,k J E A,k F F B,k D D K,k E O R,k A T K,k A T Q,k E R G,k I D B,k B E A,k G E M,k A T L,k E M D,k A T O,k A G I,k A R G,k B M E,k A G G,k D E I,k B M T,k F B B,k F Q M,k E E K,k J E D,k B T T,k D E A,k G L O,k A G F,k J E E,k A S Q,k D O A,k D T B,k D T E,k F D L,k G B T,k G O S,k I G F,k B L L,k F O K,k D G I,k I I F,k E O J,k D G A,k F A K,k I J K,k B T J,k E E A]), ([N G K O,N K O S,P J L M,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B F K,k B F Q,k B L F,k D T E,k F F I,k B G B,k I M K,k B F T,k D T D,k I M T,k D R I,k F F F,k D L T,k I M L,k E S L,k F B L,k F F G,k A G R,k E A D,k F Q F,k G S B,k D E R,k D E J,k I A Q,k F S S]),
-  ([P K O R,P J L M,P R S T,P E G J,P G K O],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k B F K,k B F Q,k E S E,k F E G,k I M T,k B D E,k F F I,k B G B,k B F T,k F O E,k I R K,k E S L,k E T J,k F B L,k F D L,k B D D,k I L J,k F F F,k B K M,k G R K,k D D L,k I L D,k G I M,k I G B,k D I D,k D M J,k G O R,k F T F,k G R B,k B L S,k D B J,k E A S]), ([P E J L,N E I M,P R S T,P J L M,N E I Q],[k A A E,k A A G,k A A Q,k G S B,k G Q J,k E A D,k F F G]),
-  ([P I Q R,P O S T,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J E F,k B F K,k B I E,k E J M,k E S L,k E T J,k F B L,k I O R,k I O E,k F E I,k B D E,k F F I,k B G B,k I M K,k B I D,k F M D,k G A D,k F E S,k J E G,k B D D,k D R I,k F F F,k D K S,k B F E,k A G R,k A O B,k A S J,k F O E,k B O I,k G F L,k D E B,k G M T,k D D L,k E F E,k E L K,k B O O,k J E J,k D E J,k F I J,k F L Q,k G A S,k B L S,k A T K,k F R L,k J D T,k D J A,k I A O,k D D O,k I L T,k F T G,k G Q I,k D I Q,k F F G,k G R Q,k E A D]), ([P L M Q,P D E J,P G K O,N E I Q,P O S T,N L Q T,N I Q R,P J L M,P F G J,P F K O,P E G J],[k A A A,k A A B,k A A D,k A A I,k A A K,k A A L,k A A M,k A A O,k E S S,k G T R,k B F K,k A E I,k B F Q,k B D E,k B B S,k A R L,k B F S,k E J F,k E S F,k F D F,k E Q A,k B F T,k B D D,k B D I,k G M Q,k G M T,k B F R,k F I J,k F O E,k F M T,k G F S,k I T K,k B O O,k D D Q,k E R K,k B L S,k F O F,k F G K,k A Q O,k D F Q,k I F F,k D F G,k E E T,k B Q E,k F R L,k D J A,k I A A,k D D O,k I L R,k I L T,k E G L,k G R D,k I G G,k D B J,k D K J,k F I O])
-]
-private def rs6 : List (List Lit × List Cid) := [
-  ([P D E J,N E I Q,P O S T,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J E F,k J E K,k B F K,k B F Q,k F E I,k B D E,k D K O,k B I G,k E L S,k F F I,k D A B,k D E E,k I M T,k I M K,k B F T,k J E G,k B D D,k G T Q,k A R L,k D R I,k A E D,k D Q L,k D K S,k D M J,k G O G,k B F E,k B D I,k G M Q,k J E E,k J E L,k E A D,k E J O,k E S Q,k F D R,k F F G,k F M K,k G A K,k G A O,k I G M,k F I J,k G F L,k F O E,k F M T,k I T K,k B L S,k B O O,k G A M,k F O F,k F G K,k D K E,k I F F,k D F G,k F M I,k F R L,k D J A,k I A A,k D D O,k I L T,k G R D,k I F R,k D B J,k E F J]), ([N E I Q,P O S T,P R S T],[k A A A,k A A I,k A A K,k A A L,k A A O,k J A S,k J E F,k J E K,k J E M,k B F Q,k D E E,k B F T,k B D Q,k D E J,k D S L,k J E J,k I A D,k E L K,k D E M,k I O Q]),
-  ([N A B D,N B M Q,P G K O,N B D G,N D I J],[k A A A,k A A B,k A A I,k A A Q,k B L S,k B M B,k B F K,k G F L,k B G B,k G A K,k B G A]), ([P M Q R,P E J L,P D G J,P F G J,P G K O,P E I Q,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A M,k A A Q,k B F K,k E J O,k E S Q,k E T M,k F D A,k F D R,k F B Q,k G A G,k G J B,k G S J,k G Q D,k I G O,k D R I,k D E B,k G B R,k F M J,k G A L,k F M S,k J E Q,k E B A,k D B M,k G S F,k D F Q,k I F F,k F G B,k B S I]),
-  ([P A B D,P L M Q,P I L M,P G K O,N F I J,P F G J,N E I J,P E F Q,P E I Q],[k A A I,k A A K,k E B B,k E B J,k D B M,k D E B,k G B R,k F A B,k E I E,k D F Q,k I F F,k F G B,k B S I]), ([N D E J,P O S T,P R S T],[k A A A,k A A B,k A A E,k A A I,k A A K,k A A L,k A A M,k A A O,k J A S,k J E F,k J E K,k J E O,k B F K,k B F Q,k F E I,k I K B,k B F S,k I O A,k B F T,k B K O,k J E G,k B F R,k E A F,k B D Q,k D E J,k D I D,k D M J,k D S A,k D S L,k J E R,k E A D,k I M O,k E I I,k E T E,k F B F,k F D F,k G Q T,k J E S,k B M B,k E O Q,k G F L,k B L S,k F M S,k E Q R,k D E B,k E L G,k E L M,k I Q B,k I Q E,k B R L,k G T M]),
-  ([P O S T,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J A S,k J E F,k J E K,k J E O,k J E T,k B F K,k B F Q,k F E I,k D R G,k E L Q,k E L R,k B F S,k B G B,k I O A,k B F T,k B K O,k J E G,k B K T,k A R L,k B F R,k A R R,k E A F,k D K S,k D L M,k G O G,k D A A,k D E B,k E B O,k G A I,k A E D,k E L M,k E S Q,k I O T,k I Q B,k I Q E,k E A D,k I M O,k B D T,k E O Q,k E S F,k E L G,k B E G,k G F L,k F O E,k B L S,k B O O,k D D O,k F G K,k G T L,k E E T,k D J A,k F R L]), ([P F G J,P J L M,P L M Q,P E F I,N F G K,N I M R,N E I M,N E G K,N J R S,N F I M,P B D F],[k A A A,k A A B,k A A I,k A A K,k A A L,k I G S,k B F K,k B F Q,k B E K,k D L B,k E J F,k E S F,k B F T,k B E J,k F O E,k F O F,k B O O,k D F L,k G T I,k D B J,k E F K,k F I O,k I G G,k D K J]),
-  ([P J L M,P B F I,P B D F,N E I M,N E G K,P I M Q,N I Q T,P R S T,P G K O,P L M Q,N I Q R],[k A A A,k A A B,k A A E,k A A I,k A A L,k A A M,k A A O,k B F K,k B F Q,k B D E,k D M F,k I K B,k B F S,k I O A,k B F T,k D R Q,k B F R,k E A F,k B G G,k E R K,k I Q E,k I Q D,k D F Q,k D K E,k I F F,k E O B,k J F B,k D F B,k D M J,k E M K,k I K L]), ([N F G J,P J M R,N I Q R,P B D G,P B D F],[k A A A,k A A I,k A A L,k A A M,k A A Q,k B F Q,k D M F,k I K B,k B F T,k D F B,k D M G,k D M J,k E M K,k I M J,k E O L,k I K M,k J D M,k D I F]),
-  ([P D F G,N I L M,P B D J,P R S T,P E I Q,P D E I,P B D F,P F G J,P G K L],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k A K R,k E M M,k E M O,k F O F,k E M Q,k A T R,k A E F,k B F Q,k F F I,k I R L,k A K Q,k E O G,k D S L,k B B R,k E S D,k E O O,k B F T,k D R I,k G B Q,k D Q K,k D K J,k E L E,k E F G,k G M Q,k F J S,k B O K,k E J Q,k B Q T,k D J S,k F G S,k I K E,k F K D,k J B I,k G E I,k D K A]), ([N A B Q,P F G M,N I L M,N M R S,N I Q R,P A D F,P E G J,N F I J,N E G K,P E I Q,P D E I],[k A A A,k A A B,k A A Q,k F J S,k B F K,k B O O,k B G B,k G B S,k B G A,k A B T,k F K A,k F K D,k I G T,k G E G,k D L F]),
-  ([N F G K,P E G J,N E G K,P R S T,P E I Q,P D E I,N E J L,N J L M,N D F G,N G J O],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A Q S,k A T A,k D E I,k D L O,k D L Q,k B Q E,k D F D,k B F K,k D F A,k E S R,k E L M,k D S L,k F F I,k B A E,k B G O,k I K E,k A R L,k A T S,k I O S,k B I O,k D R I,k J D M,k B A L,k I R I,k B E A,k F M T,k D L R,k D F I,k G L I,k J F G,k D B J,k E F G,k G B O,k F O D,k F O E,k D K K,k B O O,k G B M,k I I A,k B O D,k E F K,k E E L,k D K D]), ([P E G J,N E J L,P R S T,P E I Q,P D E I,P G K O,N J L M,N D F G,N G J O],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A T A,k D E I,k D L Q,k B F K,k E S R,k I M I,k E B J,k E L M,k F S K,k B F Q,k D S L,k F F I,k A R L,k B E O,k B L L,k I O S,k E R S,k B F T,k D R I,k G M T,k I R I,k I I S,k J F I,k D L R,k F M T,k G K R,k I F F,k I F K,k J A T,k E E L,k E O G,k B O O,k D D G,k F G J,k F J S,k I K E,k E F G,k J D M,k G B M,k D G D]),
-  ([N E J L,P B D G,P E I Q,P D E I,P G K O,P B D F,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k A S S,k B F K,k E S R,k I M I,k E L M,k F S K,k G A G,k B F Q,k I K B,k F F I,k B L I,k A R L,k I M T,k B E O,k I O S,k E R S,k E S Q,k B F T,k D R I,k G M T,k I R A,k E A D,k A T B,k D A F,k D E J,k D L M,k B G Q,k B J A,k D L S,k A E G,k I I R,k E L G,k E L T,k F M T,k J F D,k D L O,k D L Q,k B G O,k I R I,k D L R,k J F E,k I I L,k I I M,k J F F,k J F J,k D K Q,k D L A,k I M J,k J D M]), ([N E G J,N D F G,P A D E],[k A A A,k A A B,k A A I,k A A K,k A A L,k A A M,k A A Q,k B F K,k B F Q,k D K O,k I K B,k B G B,k B F T,k D D E,k D F B,k B G A,k D K S,k A G T,k F M M,k E R I,k I F T,k F F O,k E F K,k E E L,k D K E])
-]
-private def rs7 : List (List Lit × List Cid) := [
-  ([N I L M,P B F I,N D E J,P G K O,N B Q R,N I Q R,N E I L,N L Q T,P R S T,P F G M,P E G J],[k A A I,k A A L,k A A M,k D L I,k G L I,k A J G,k G L L,k G M T,k G O B,k I R I,k D D G,k D S J,k I K E,k J D M,k D E L,k G B K,k G T G,k B M S,k G B L,k D K D,k I E T,k B T G,k A F M,k E D S,k D A Q,k I I A]), ([P B F I,P F G J,P G K O,P L M Q,N D E J,N B Q R,N I Q R,N E I L,P R S T,P F G M,P E G J,P B D F,N E I M,P I M Q,N I Q T],[k A A A,k A A B,k A A I,k A A Q,k B F K,k G M T,k I O S,k J F D,k J F M,k B G O,k E R K,k D S D,k D K E,k I F F,k J A M]),
-  ([N D F G,P B D G,N F Q R,N E I M,N E I L,P R S T,P B E I,P G K O,P L M Q,N D E J,N B Q R,N I Q R,P B D F,P I M Q,N I Q T],[k A A A,k A A B,k A A I,k A A L,k A A M,k A A O,k B F K,k A S F,k D L J,k B F Q,k G O B,k I K B,k D L L,k I O B,k B Q A,k D E F,k D E G,k D F B,k B G G,k J F L,k I M J,k I I R,k I Q D,k G M S,k J D M,k B E A,k D F I,k J F O,k A F L,k D A K,k F O A,k D I D,k D I F,k D I I,k F A S,k G L A,k G L L,k G T K,k I I T,k F D K,k D T O]), ([N L M O,P E F J,P R S T,N I Q T,N E I M,N I Q R,N G I Q,P B D F,N F G L,N J L M],[k A A Q,k D O E,k D O T,k I K R,k I L O,k E O G,k D T O,k I Q Q,k I Q E,k D G E,k G T J]),
-  ([P B D G,P B D F,P R S T,P G K O,P E I Q,P D E I],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F K,k B F K,k E S R,k A E F,k E L M,k F S K,k G A F,k G A G,k D M F,k D R E,k I K B,k F F I,k B L I,k E L S,k I M T,k A E E,k I O S,k E R S,k E S M,k E S Q,k D R I,k D Q L,k I R A,k E A D,k E L E,k D S A,k B G Q,k G M Q,k G M T,k G O B,k E L G,k A K I,k B Q A,k A I R,k F J S,k E F G,k G B O,k J F Q,k A K T,k E M K,k F M O,k F O F,k B A E,k J F D,k D J Q,k D M Q,k J F E,k E F I,k B D R,k D B O,k E M S,k J F R,k B G O,k B K S,k G L J,k I R I,k D Q B]), ([P D E I,P E I Q,P R S T,P G K O,N A B D],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k E S R,k F F I,k I M T,k D R I,k D Q L,k E L E,k G M Q,k G M T,k I T K,k J F S,k A E A,k B L S,k F O J,k A J J]),
-  ([N J M R,N E G K,P E I L,P B D J,N E I M,P E G J,N M R S],[k A A M,k A A Q,k A S B,k D J K,k D S J,k I Q L,k D R A,k F Q L,k D R J,k B J A,k E E E,k E Q O,k B M M]), ([P G J M,P F G J,P E G J,P J M Q,P R S T,P J M R],[k A A G,k G Q O,k I I L,k F A R]),
-  ([N F J M,N A E I,N E I J,N D F G,N J M O,P G K O],[k D G D,k I F L,k F I E,k B Q E]), ([N E G K,N E I M,P G K O,P E I Q,P B D F,P R S T,N M R S,N A B D],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k B F K,k B L E,k F B L,k D G S,k D K O,k I K B,k F F I,k B L I,k B O T,k D E B,k E A E,k I M T,k A J B,k A Q J,k A Q R,k D R I,k A R L,k A S B,k B J A,k I R A,k A J K,k D D E,k D D G,k A R J,k E G G,k D L M,k A J J,k A K G,k I K E,k D E F,k B L S,k B M E,k J D M,k J G A,k D E L,k J F E,k G B R,k J G B,k D I F,k F M S,k A G E,k E E E,k F S O,k E R G,k B M S,k E R S,k G B K,k G T A,k I I R,k E F G,k F J R,k F K E,k D B M,k J G D,k A D E,k I B G,k A F Q,k B R D,k E Q K,k I F A]),
-  ([N E F J,P J K M,N I L M,P E I L,P J K R,P B E I,P R S T,N D E F,P E G J],[k D B O,k A O L,k I F A,k J B F]), ([N J M O,P F G J,P J M R,P G K O,P E G K,P E I Q,N A B D,P R S T,N E I M,N G J M],[k A A G,k A A I,k A A L,k A A M,k A A Q,k B J R,k B J T,k G O K,k J F T,k G O F,k D I F,k D L A,k G M T,k B I I,k B I J,k F F I,k B I O,k A R M,k B G L,k B E T,k D R I,k G B R,k G D Q,k B L S,k F M S,k A G E,k E E E,k F S O,k E R G,k E R S,k I J A,k G L B,k A I I,k J G F,k I B G,k D G D,k I F L,k J G D,k B Q E,k F K E,k F G I,k E F G,k G B K]),
-  ([N F G K,N G K M,N D E G,P B D F,P G K O,P F G J],[k A A A,k A A B,k A A D,k D F D,k I S E,k A T R,k E Q Q,k F M L]), ([P E I J,N D F I,P J K R,P R S T,N E I M],[k A A A,k A A B,k A A G,k A A Q,k A R O,k B F K,k D F M,k G Q Q,k I I R,k F A R]),
-  ([N B E I,P E J K,P R S T,P J K R,P F L Q,P B D I,P G M O,N D F I,N A B D,P D G J,N E I M],[k A A A,k A A G,k A A I,k A A M,k A A O,k A E E,k B M R,k J G J,k F D Q,k B D E,k F M S,k D R I,k D R Q,k B L T,k G E Q,k G F E,k G F M,k F S B,k F S L,k A B F,k E E J,k E R S,k E F G,k I B E,k G S S,k I I R,k G B B,k B T I,k D R L,k E E B,k E E D,k G S L,k I J S]), ([P F G J,N G J M,P E I Q,N A B D,N E I M,P B D F,P G K O,P J M R,P E G K,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k J G G,k B F K,k F B L,k G M T,k E K S,k B F Q,k I K B,k F F I,k B L I,k A K E,k B O T,k I M T,k J D M,k A R L,k D D F,k B F T,k D R I,k A K D,k I R A,k B E R,k I K E,k I M J,k E G G,k B M D,k D S A,k J G I,k D G T,k D E F,k I F F,k I F K,k B B A,k E O A,k E O G,k B A T,k D F T,k J G K,k A G E,k F S O,k E R G,k E R S,k I B F,k G S T,k A O L,k J B F,k E F O,k E F R,k F J R,k G S M,k E F G,k I J S,k G B G,k D R L])
-]
-private def rs8 : List (List Lit × List Cid) := [
-  ([N F G J,P J M R,N I Q R,P B D F],[k A A I,k A A L,k A A M,k J F E,k I K B,k A E O,k D A I]), ([P J M R,N E I M,N A B D,P E I Q,P B D F,P G K O,P E G K,P R S T,P J M Q],[k A A G,k A A I,k A A L,k A A M,k F B L,k I K B,k J G M,k A Q T,k J G L,k J G B]),
-  ([N E I M,N M R S,N A B D,P R S T,P E I Q,P B D F,P G K O],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k J G E,k B F K,k E A F,k B L E,k F B L,k D G S,k I K B,k F F I,k B L I,k D E B,k D E D,k E A E,k I M T,k I O A,k G D M,k A Q T,k D R I,k A S B,k B J A,k I R A,k B D A,k J G O,k D S A,k D J K,k D Q B,k D S J,k B I M,k B B I,k E O I,k B D L,k E Q O,k G Q O,k I K D,k G D R,k F A R,k D T S,k B M E,k I J A,k F Q L,k G L A,k E E E,k A I I,k J G F,k E Q L,k G M A,k B M L,k B Q I,k E T O,k F F M,k D F B]), ([N F G J,N M R S,P E I L,P B D F,P E G J,N I Q R],[k A A A,k A A B,k A A E,k A A I,k A A L,k A A M,k A A Q,k J G M,k B F K,k E A F,k D M F,k I K B,k D Q B,k I Q L,k B J D,k I O A,k B A F,k D F B,k D R J,k D M K,k B B I,k B A E,k F M L,k E Q M,k E O G,k E E E,k B Q I,k F F M]),
-  ([P D E F,P M O R,N F Q R,P L M R,P G J M,P F L Q,N D E I],[k A A I,k A A K,k A A L,k A A M,k A I D,k E K E,k D G S,k I K B,k D F Q,k A J B,k I I T,k D D E,k D Q T,k G L D,k I J B]), ([N B E Q,P D J M,N A B D,P J M Q,P B D I],[k A A A,k A A B,k A A I,k A A L,k A A Q,k F S E,k B F K,k B M E,k B G B,k G F O,k B G A,k F S B]),
-  ([N J M R,P I M R,P E I M,P R S T,N A B D,P B D F,P G K O,N D E I,P J K R,P F G J,N M R S],[k A A A,k A A E,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k B I M,k B S F,k D J K,k D S J,k E A F,k B L E,k D G S,k I K B,k F F I,k I M J,k E A E,k A J B,k D R I,k E A L,k B J A,k D D E,k E T Q,k F J M,k I G K,k G Q O,k E Q J,k F A R,k G K J,k I I R,k J G S,k B M B,k D B J,k D B M,k J G T,k I F F,k E R G,k E O A,k I B D,k I B Q,k D F R]), ([N D F I,N E Q S,P E I M,N O S T,N F I M,P D J M,N F I O],[k D F R,k G F F,k I D M,k D T T]),
-  ([P D J M,N D E F,P R S T,N D F G,P G K O,P J M R,N I Q R,N A B D,N E Q R,N D E G,P B D F,P F G J,P E I L,P E I M,P I M R,P J M Q],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k G J D,k G J L,k B L K,k I M T,k B D E,k I K B,k F F I,k B L I,k A Q G,k B L J,k D R Q,k D R I,k I R A,k E M I,k D S A,k I B M,k I I R,k D B M,k I B D,k I B E,k J I B,k E O A,k I F F,k I F I,k A L A,k D F D,k D B O,k A L L,k I K E,k I B G,k B M E,k J D M,k G B F,k J G D,k E F G,k F K E]), ([P D F I,N D E F,P E I M,P I M R,P G K O,N I Q R,N A B D,P J M R,N E Q R,P B D F,P F G J,P R S T,N D E I],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k D E B,k I M T,k D G S,k I K B,k F F I,k B L I,k A J B,k D R I,k I R A,k E O A,k D S A,k I F F,k I F I,k I B M,k J G I,k D B O,k G B R,k I K E,k I B G,k J D M,k D G D,k J G D,k F M R,k F K E,k G B I,k E F G]),
-  ([N J M O,N D E F,P E I L,P J K R,P R S T,N I L M,P E G J,N A B D,P J M R,N E Q R,N G J M,N D J M,P G K O,N D F J],[k A A A,k A A L,k D I F,k G F T,k D G D,k I B M,k B I I,k B L S,k I B G,k F M S,k J G F]), ([N D E F,N E Q R,N A B D,P R S T,P G K O,N I Q R,N I L M,P J M R,P E I M,P I M R,P B D F,P F G J,N D E I,P J M Q],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k A S D,k J I E,k B F K,k A T R,k I M I,k I M T,k B D E,k D G R,k D R E,k I K B,k F F I,k B L I,k D F O,k D F S,k A K O,k B E O,k D R Q,k A J B,k D R I,k I R A,k B A O,k D D E,k J I D,k B A T,k D S A,k E O G,k I B K,k I B M,k J I F,k J D M,k I M J,k A O D,k D F T,k D G T,k B M G,k I B F,k A O L,k J B F,k B M Q,k F M S,k A F E,k G D B,k G F D,k E E B,k I B I,k I B E,k I F Q,k B T I]),
-  ([P K M O,N B Q R,P F L R,P R S T,P J K R,P D E F,N A B D,N B E I,N E I J,N D E J,P G K O],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A Q,k J F A,k B M Q,k B T O,k B T Q,k B T R,k B T S,k A K A,k D A A,k I M J,k A D T,k G A T,k B I J,k B D E,k I K B,k B G A,k B M B,k B I M,k A D S,k B G D,k D R R,k D G T,k A S J,k B G F,k F F E,k A B B,k B I B,k F M S,k J G Q,k B L S,k I B T,k G F L,k E E Q,k F S L,k G B B,k A G K,k D R L,k G S R,k I J S,k E E D]), ([N B E I,P F L R,P G K O,N G J M,P E I M,N I Q R,N A B D,P R S T,P D E F,N D E J,P I M R,P B E Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k J F A,k E K F,k I M T,k I K B,k B L I,k G K Q,k I R A,k A K A,k B M Q,k D S A,k B M B,k A B F,k E F G,k G A T,k G B D,k J I I,k E A L,k J D M,k I A S,k D I F,k G F R,k F M S,k B L S]),
-  ([P B E Q,P E I M,P I M R,P R S T,P G K O,N I Q R,N A B D,N D E I,P J M R,P B D F,P F G J,P J M Q,P L M R],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k B F K,k E R G,k D E B,k I M T,k D G S,k I K B,k F F I,k B L I,k A R L,k I B O,k A J B,k D R I,k I R A,k E L S,k J I G,k D D E,k D S A,k A I D,k I B K,k I B M,k D F S,k B O S,k B A T,k E F O,k G S K,k J I J,k F S O,k G B I,k E R S,k E F G,k G S R,k F J R]), ([N E F Q,N B E I,P B D G,P E G J],[k A A A,k A A B,k A A I,k A A L,k A A Q,k B F K,k B F Q,k G Q M,k G Q Q,k B F T,k F M S,k D I D])
-]
-private def rs9 : List (List Lit × List Cid) := [
-  ([N D G J,N G J M,N I Q R],[k A A A,k A A I,k A A L,k A A M,k D I F,k I K B,k J D M,k D G T,k I M J]), ([N M R S,P B D F,P R S T,P G K O,N A B D,P E I Q],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k J G Q,k B F K,k E A F,k B L E,k F B L,k D G S,k D M F,k I K B,k B I G,k F F I,k B L I,k D E B,k E A E,k I M T,k I O A,k A J B,k D R I,k B J A,k B K Q,k I R A,k D D E,k A S I,k B K R,k D S A,k J G R,k D S B,k I O F,k J I A,k J G B,k J I K,k J I M,k A G E,k F R S,k F S J,k F M L,k G D F,k B M B,k F S B,k J G T,k G F L,k B M F,k B L S,k F S D,k F M S,k F S A,k J I L,k D J I,k I B M,k F A R,k B G O,k E I K,k I I R,k F O A,k F S F,k D F O,k I F F,k F R T,k B Q E,k D F D,k I I A,k I K E,k J B I,k J D M,k D F I,k D G D,k I G T,k F G L,k D I T,k F K L,k F Q S]),
-  ([P E I J,P A G J,P R S T,P M R S,P J K R,P L M Q],[k A A A,k A A B,k A A G,k A A Q,k I B M,k B F K,k E I K,k F B F,k F B G,k F K T,k I R I,k D S E]), ([P D I L,P B D I,P R S T,P M R S,P L M Q],[k A A G,k A A M,k A A Q,k E O Q,k F F I,k D R B,k D R I,k I R I,k E O R]),
-  ([N G J M,P D G J,P R S T,P M R S,N A B D,P G K O,P E I Q],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k B F K,k F B L,k I K B,k B L D,k F F I,k B L I,k D E B,k I M T,k D R I,k A R L,k I Q S,k I R A,k E L S,k J D M,k D S A,k B S D,k D M L,k J E R,k E A D,k J I Q,k A K A,k B M B,k J I R,k G F L,k B L S,k F M S,k E Q R,k E Q S,k D J F,k I R I]), ([P L M R,P G J M,P M R S,P R S T],[k F E A,k I R I,k B D L,k I R O]),
-  ([P B D G,P D G J,P E J L,P G K O,P E I Q,P R S T,P G J M],[k A A A,k A A E,k A A I,k A A L,k A A Q,k E O M,k B F Q,k E O L,k B J A,k B F T,k E A D,k D M J,k J E R]), ([P D G J,P B D F,P R S T,P G K O,P E I Q,N A B D],[k A A A,k A A B,k A A E,k A A I,k A A K,k A A L,k A A M,k J F T,k J I O,k B F K,k I K B,k D E B,k J I S,k A R L,k G D O,k J I T,k J J A,k D R B,k A E O,k B L S,k A S A,k D A I,k G F L,k J E R,k E A D,k E M F,k E O Q,k G D F,k B M B]),
-  ([N D E F,P I L M,P G K O,P L M Q,N E F G,N F I J],[k A A I,k D B J,k D B M,k I F F,k F A B]), ([P B D F,P E I Q,P G K O,P R S T,N A B D],[k A A A,k A A E,k A A G,k A A I,k A A L,k A A M,k A A Q,k J F T,k J I O,k J J B,k F B L,k B F Q,k D G S,k D M F,k I K B,k D E B,k J I M,k B F T,k A J B,k B Q K,k D I A,k J I T,k D I D,k D D E,k A B M,k D R B,k G Q M,k G S I,k F A R,k F D A,k I I R,k E A D,k E Q R,k F A S,k F M L,k D F B,k E T O,k I G L,k J J D,k A I D,k E F Q,k E F R,k D F Q,k I J T,k I J M,k G S O,k I Q Q,k D I I]),
-  ([P L M Q,P E L M,N B D F,N A B D,P I L M,P F K O],[k A A A,k A A B,k A A K,k J A J,k E M F,k G D F]), ([P M Q R,P D I L,N A B D,P R S T],[k A A A,k A A B,k A A G,k A A M,k A A Q,k B F K,k E S Q,k E T M,k F F I,k G J B,k D R I,k B M B,k G A K]),
-  ([P I L M,N B D F,N A B D,P L M Q,P F K O,P E I L],[k J J F,k A S B,k A S A]), ([P E L M,N D E I,P D F G,P L M O,P J K R,P R S T,P D I L,N A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k E M E,k I K B,k F F I,k G D F,k D R I,k B M B,k F S B,k E R G,k I B M,k I B S,k G B R,k E A L,k D M G,k I M J]),
-  ([P B D I,P D F K,P R S T,P F K O,P E L Q,N E L M,N D E I,P D F G,P J K R,P J K S,P L M Q],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A O,k F B T,k G F J,k I K B,k D R I,k J I R,k F S B,k I O F,k E R G,k I B M,k B O S,k G B R,k D M G,k I M J,k B B Q,k E A L,k G D L,k G D T,k I B Q,k F J T,k G F Q,k E F G,k G B D]), ([P E I Q,P G K O,P R S T,N A B D],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J F T,k J J E,k B F K,k F B L,k D R D,k I K B,k F F I,k B L I,k D E B,k B L L,k B L O,k I M T,k D R I,k A R L,k B K Q,k D Q L,k I R A,k A S I,k E L S,k B K R,k G F J,k D S A,k D S B,k J J G,k E A D,k J J I,k D Q T,k J J J,k J J K,k B M B,k A K A,k G D F,k G O O,k E M G])
-]
-private def rs10 : List (List Lit × List Cid) := [
-  ([P F G J,N F G K,N E F K,N D I J,P A E I,P D I L,P R S T,P B D F,P D F G],[k A A A,k A A D,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A K R,k E M M,k F O F,k A T R,k B F Q,k F F I,k E O G,k D S L,k B F T,k D R I,k G B Q,k D K J,k E F G,k F K D,k A B O,k F G S,k B O K,k B Q T,k E J Q]), ([P D F G,N M R S,P J M Q,N E I Q,P B D F,P D I L,P R S T,P G K R],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A E R,k E M R,k B L E,k D A R,k D M F,k I K B,k F F I,k E A E,k A F B,k B A E,k D R I,k E O O,k E O Q,k A O B,k A S J,k E O T,k B R G,k I M T,k D Q L,k G M Q,k J J M,k D J Q,k J F E,k E J Q,k D Q B,k D B O,k G L J]),
-  ([N D E F,N D F G,N I L M,N I Q R,N E I Q,P G K O,P F G Q,P B D F,P D I L],[k A A A,k A A B,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k D A B,k D E E,k B F K,k I M G,k I M T,k A E D,k A I E,k B G B,k I K F,k E A O,k B G A,k D F F,k E O A,k E O R,k I F F,k D B J,k G R D,k G T O,k I M A,k D F L]), ([P E F J,P A E F,P D I L,P R S T,N D I J,P D E F],[k A A A,k A A G,k A A K,k A A L,k A A M,k A A O,k A A Q,k F G S,k E K D,k F O D,k B F Q,k F F I,k D Q D,k D R I,k G B Q,k F K D,k E F G]),
-  ([N A B Q,N J M O,N F I J,N E G K,P F G J,P J M Q,P A E I,N F G K,P D I L,P B F Q,P A D F,P F L Q],[k A A A,k A A I,k A A L,k A A Q,k D O L,k A B G,k F K B,k B F Q,k B G E,k B O A,k A L G,k B F T,k B G A,k E R I,k F K D,k D K S,k A B O,k G B S,k B O O]), ([N A D E,N J M O,N M R S,N I Q R,P J M Q,N B I J,N E J K,N E G K],[k A A I,k A A K,k A A M,k B Q A,k B O O,k D K O,k E L T,k F O E,k E K L,k D L R,k D L A,k I K M]),
-  ([N F G K,N M R S,N I L M,P R S T,P G K O,P J M Q,P D I L,N A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J J L,k B F K,k I M G,k D G R,k D M E,k I K B,k F F I,k B L I,k A M R,k B G B,k A T S,k B A E,k D R I,k G G G,k F F F,k B A L,k A O B,k A S J,k A E F,k A M A,k E T J,k B R G,k G M T,k G O B,k E O O,k F S L,k E T B,k I M T,k E R S,k D Q L,k I R A,k G M Q,k D L D,k D L M,k I T K,k J J O,k A L A,k B Q E,k D F B,k D F D,k D F K,k A K S,k I K E,k J J Q,k B L S,k E A L,k J D M,k A B K,k I J B,k J J R,k D K K,k D K L,k B B L,k E K E,k J J S,k E F G,k G B B,k G B O,k J J T,k J F L,k G L D,k D I F,k D S J,k F O A,k G B M,k I G R,k B O D,k E E L]), ([P A D E,P F G K,P G K O,N A B D,N M R S,P R S T,N I L M,P D I L,N D F G],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J J L,k B L L,k J F L,k B F K,k I F F,k B F Q,k I M G,k A L T,k F F I,k G R K,k A M R,k B A O,k B F T,k I K F,k D R I,k A M I,k G G G,k E O G,k G R G,k B D Q,k B D L,k A O B,k A S J,k A B Q,k A O L,k D S L,k D S J,k E T J,k G M T,k F K D,k F L F,k J A T,k B I O,k I A B,k E F G,k E I T,k A J K,k D D G,k I I R,k A J J,k I K E,k B L S,k J D M,k F O A,k D E L,k D G D,k E E L,k G B M,k F G J]),
-  ([P D I L,N I L M,N A B D,P R S T,P G K O,P L M Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J J L,k B F K,k I M G,k I K B,k B J A,k F F I,k B L I,k A M R,k I M K,k D R I,k G G G,k A O B,k A S J,k A E F,k E T J,k G M T,k G O B,k A F J,k F S L,k J I R,k I M T,k E Q J,k E R S,k J K A,k I R A,k A O O,k B A F,k I F F,k D L D,k D L M,k I T K,k G K I,k I I R,k E O A,k J K B,k B O O,k B Q A,k A E B,k G B S,k E L T,k D K R,k D L R,k E O L,k I I L,k J I M]), ([N A D E,N G I Q,N I L M,P R S T,P G J M,N J M O,P J M Q,N E J K],[k A A G,k A A K,k A A M,k B J M,k B Q A,k D R B,k I K I,k E L T,k E M A,k J I T,k A T G,k D L R,k B Q D,k I K M,k F Q Q,k E S L,k A G R]),
-  ([N E G J,N J M O,N A B D,P R S T,N I L M,N D I O,P G K O,P J M Q],[k A A A,k A A D,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k D L A,k D Q R,k B I J,k I M G,k B D E,k D K M,k D M E,k D R A,k D R B,k I K B,k B E E,k I K I,k B F R,k I K F,k B D D,k J K D,k J I T,k A Q T,k B T L,k D D E,k B D R,k B D O,k G E K,k A Q R,k A E A,k E K L,k E K O,k E K T,k J K E,k I M F,k F G A,k J F L,k E T A,k G D A,k D J Q,k B A E,k E F I,k D B O,k G L F,k G M K,k D Q B,k B B O,k I K M,k D D B,k E F D,k A G R,k F S R,k F T G,k G A A,k G T D,k F O O,k D G Q,k D E Q,k F Q R,k G T E,k B L O,k D Q J,k G E F]), ([P D F G,N M R S,P R S T,P F G J,N A B D,P G K O,N G M O,N D I L,N I L M],[k A A A,k A A B,k A A D,k A A G,k A A K,k A A M,k A A Q,k J J L,k B E Q,k G E I,k B F K,k A T R,k D K M,k F F I,k D K A,k D O J,k B G B,k D J G,k E J Q,k G R B,k F F F,k A S J,k I L B,k D Q J,k G E J,k G L K,k B L O,k B O K,k F O F,k A G Q,k E E R,k E S L,k F G A,k G T T,k D D M]),
-  ([N D E F,P B D F,P G K O,N E F G,P D E I],[k A A A,k A A B,k A A I,k A A Q,k D B J,k A I E,k B F K,k I F F,k B G B,k E O A,k B G A]), ([P B I J,P F I L,P D E J,P A D E,P J K M,P R S T,P M O Q,P L M O,P J K R],[k A A A,k A A B,k A A G,k A A M,k A A Q,k G B O,k F Q E,k F F I,k E F G,k E R Q,k D R I,k I F D,k F K F,k F I G]),
-  ([N B I J,P B F I,P A D E,P D E J,P D E F,P J M R,N I Q R,P R S T,N J M O,P B I L],[k A A E,k A A G,k A A K,k A A M,k A A Q,k F G K,k D B D,k F O D,k F F I,k F F E,k D K K,k D R I,k E A F,k I I A,k F J Q,k E F A,k E F K,k E F G,k D K D,k G B M,k E E L,k F G J]), ([P B I J,P D E J,P A D E,P D E F,P J K M,P R S T,P M O Q,P L M O,P J K R],[k A A A,k A A I,k J K J,k E E S,k D K E,k F F T])
-]
-private def rs11 : List (List Lit × List Cid) := [
-  ([N I Q R,P A D E,P D E F,P R S T,N J M O,P B D G,P G K O,N I L M,N M R S,N E I Q,P E G J],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k D T L,k B F K,k B F Q,k B I I,k I M G,k I M T,k I K B,k B L F,k F F I,k G R K,k B L I,k I O A,k B F T,k D T R,k D R I,k I R A,k B D O,k B D Q,k D S A,k D S J,k B E A,k I A B,k D E L,k J K L,k F G K,k F O E,k D D M,k G T T,k D I T,k F Q S,k F L D,k J K K,k E I T,k F M T,k I I R]), ([P A D E,P D E F,P R S T,N M R S,N I L M,P B D G,P E G J,N J M O,P G K O,N E I Q],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A Q,k J K M,k B F Q,k B I G,k F F I,k G R K,k E J M,k E S L,k F D L,k B F T,k D R I,k F L M,k F M B,k B D Q,k A G R,k B B A,k F I Q,k B E A,k F Q S,k D K D,k D D M,k D I T,k E F M,k G S Q,k I J L]),
-  ([N M R S,P E G J,P R S T,N D I L,N I L M,N J M O,P G K O,N A B D],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A K,k A A L,k A A Q,k D J D,k D J E,k J J L,k B F K,k A Q I,k G F L,k B I I,k B I J,k F F I,k B I R,k B J A,k G R K,k B G B,k B L S,k B E T,k D J G,k G R L,k B D Q,k D M J,k A S J,k D S J,k B E A,k D E A,k G L M,k B I L,k J K G,k A E S,k D F I,k G L I,k J K I,k J K O,k B O O,k F M M,k F O E,k G E G,k J A T,k E R J,k A G Q,k G B O,k D L F,k B Q E,k G B S,k E S L,k E F G,k I G T,k F K A]), ([N J M O,N I L M,N A B D,P G K O,P R S T,N D I L,P J M Q],[k A A A,k A A B,k A A D,k A A G,k A A I,k A A L,k A A O,k A A Q,k J J L,k D J D,k D J F,k B J M,k B J O,k B F K,k G D I,k D Q R,k A M T,k B I I,k F F I,k F E L,k J K F,k D J G,k G R K,k G R L,k G R M,k J K Q,k A S J,k D I B,k D M I,k B E A,k E S O,k F D O,k F F E,k I R I,k F R G,k I F D,k I L A,k I R Q,k D Q L,k G L I,k G F J,k D F I,k B L O,k F O F]),
-  ([P M R S,P J M R,P R S T,N K R S],[k A A A,k F F E,k B K K,k B F M,k I Q J]), ([P E G J,P B D F,N G I Q,P R S T,N F G M,P B D J,N B I J,N E G K,N E I Q],[k A A A,k A A I,k A A K,k A A L,k A A M,k A A Q,k F O E,k B F Q,k G R K,k D D G,k B F T,k I K E,k D I D,k D M J,k J B I,k F O F,k D F I]),
-  ([P B D F,P A D E,N I L M,N D E F,P R S T,P J M R,N G I Q,N F G M,P B D J,N B I J,N E G K,N E I Q],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J K T,k D K M,k D M E,k I K B,k F F I,k J F L,k D D E,k D K Q,k D R I,k A E R,k E M L,k F O F,k F G A,k B F M,k I M J,k I M F,k J F E,k F F E,k E A L,k E F D,k A G R,k F S R,k F S T,k F Q R,k I G Q,k D G Q,k D D B,k G T D]), ([P A D E,N D E F,P G K O,N I L M,N A B D,P R S T,P J M R,P B D J,N B I J],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k J J L,k B F K,k I M G,k D K M,k D M E,k D R A,k I K B,k F F I,k I R L,k B G B,k I M K,k J K D,k D R I,k F F F,k A S J,k D E A,k G M T,k A I J,k G R F,k I F F,k I F I,k D B J,k D B O,k G L I,k G R A,k G M O,k J L A,k D Q D,k B L O,k B L Q,k B I O,k G E J,k G F J,k G F K,k F E K,k D Q L,k D Q M,k J K S,k I K Q,k I L D,k D Q J,k E J M,k G R B,k D M G,k D M I,k F E E,k F M A,k G R K,k F J D,k D D E,k D E Q,k E G A,k F L O,k I M F,k G T E]),
-  ([N D E F,N B I J,P R S T,N I L M,P G K O,N A B D,P B D J,P J M O],[k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J J L,k D K M,k D M E,k F F I,k D R I,k A S J,k D E A,k G M T,k A I J,k G R F,k I F F,k I F I,k D B J,k D B O,k G R A,k G M O,k D Q D,k B J Q,k J L B,k B O K,k B O L,k B O O,k G M Q,k G M R,k E K O,k D Q L,k D Q O,k I M F,k I K Q,k E S L,k A G R,k F S R,k F Q Q,k G T F,k B Q D]), ([N E G J,P F G J,P J M O,P R S T],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k B F Q,k D K O,k I K B,k B F T,k D D E,k D K Q,k D K S,k F M M,k I M J,k I F T,k J D M,k E R O]),
-  ([N B I J,P B D G,P R S T,P G K O,N I L M,P J M O,P B D J,N G I M,N A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J J L,k J L D,k B F K,k I M G,k D M E,k I K B,k F F I,k A D T,k F O D,k B G B,k I M K,k E J Q,k D R I,k F F F,k D J Q,k A S J,k D K L,k J L E,k B T T,k G M T,k B A I,k B B L,k F O E,k G M S,k G R K,k F D D,k B O O,k D D G,k D S L,k D I B,k D D Q,k B B T,k I K E,k B J Q,k A Q O,k B F L,k J D M,k J B I,k J K T,k F F E,k E J M,k F D L,k D D M,k J D B,k F L M,k B A S,k D I T,k D K D,k G S Q,k E F M,k I J L]), ([N I L M,P L M Q,P G K O,N A B D,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A Q,k J F A,k J J L,k J K D,k B F K,k B D B,k D K M,k B J A,k F F I,k I R L,k G F L,k G F O,k B G B,k J K R,k D J G,k B L S,k B M E,k A S J,k J L F,k G M T,k A G Q,k E E R,k E S D,k E S L,k D M B,k J D M,k G F G,k G O D,k I K E,k B Q B,k D D G,k F G A]),
-  ([N G J L,N I Q R,N E I Q,P R S T,P L M Q,P B D F,P G K O,P I L M,P B D G],[k A A A,k A A B,k A A I,k A A K,k A A L,k A A M,k B G R,k G R S,k B F K,k B G L,k B G O,k B F Q,k B D E,k B G Q,k G M T,k D S D,k B F T,k B D G,k A S K,k E J F,k E S F,k F D F,k F E O,k D I D,k D K S,k D M J,k F O A,k F O E,k F O F,k E R K,k J F D,k B O O,k D F I,k D F Q,k I F F,k E O E,k I G G,k D K J,k F I O,k D B J,k G R E,k G T O,k I M D,k D F L]), ([P G J L,P I L M,P G K O,N E I Q,P L M Q],[k A A I,k A A K,k A A L,k A A M,k A A Q,k G R S,k B G O,k D K O,k D M F,k I K B,k G R K,k G O B,k D D E,k E K L,k F M M,k I K L,k E R K,k D L O,k D O T,k D K E,k I F F,k I F I,k E L S,k G R G,k J A M,k B Q A,k D B O,k D J Q,k E F I]),
-  ([P L M Q,P G K O,P R S T,N A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J J L,k J L G,k B F K,k B F Q,k B D E,k B G L,k B G O,k G R S,k J L J,k B G B,k B F T,k B D G,k D A A,k G M T,k D S D,k F F F,k D K S,k D M J,k A E D,k E J F,k E S F,k E T E,k F D F,k F E O,k G S B,k J E I,k E O Q,k F O E,k D E J,k D Q L,k G F L,k B O O,k F M T,k J A J,k B L S,k F G K,k F I G,k E R K,k F O F,k J L I,k I F F,k D F I,k E F D,k E I R,k F S S,k I G G,k D K J,k F I O,k D B J,k G R E,k I A G,k I M D,k D F L]), ([P I Q R,P G K O,P B D F,P D E I,N B I J,N I M Q,N A I J,N D F K,P B D G,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k B F K,k E S L,k F D L,k I O L,k I O R,k B F Q,k D G S,k F F I,k B G B,k E L F,k E L K,k B F T,k E O K,k D R I,k F F F,k G M T,k G Q J,k I K J,k B B A,k D E J,k D K S,k D M J,k D F Q,k I F F,k F S S,k F O E,k E O D,k I A K,k B O O,k I F S,k B E I,k D K J,k I S K,k F I O,k D B J])
-]
-private def rs12 : List (List Lit × List Cid) := [
-  ([P E F G,N D F G,P R S T,N G J Q,N E I Q,N I Q R,N I M Q,P F G J,N B I J],[k A A A,k A A B,k A A D,k A A I,k A A K,k A A M,k A A Q,k D E E,k G T O,k B F K,k A T R,k E J R,k B D E,k B Q G,k D F L,k B A B,k B D D,k A B L,k B D I,k D F G,k D F K,k G R D,k G Q G,k I M A,k E G D,k I O M]), ([P F G J,N I M Q,P G K O,P B D F,P R S T,N E I Q,N I Q R,N B M Q,P B D G,N F M Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k D E E,k B F K,k B F Q,k F F I,k I G L,k G A Q,k I G O,k B F T,k D R I,k F O F,k D I D,k D K S,k A S J,k F O A,k G A J,k F O E,k G M T,k G A M,k J L M,k B O O,k D K E,k J K I,k E F J,k F O D,k I F S,k D K J]),
-  ([P G K O,N A B D,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A L,k A A M,k A A Q,k J F A,k J J L,k J L K,k B F Q,k D M F,k I K B,k B I G,k F F I,k I R L,k E A D,k B F T,k D R I,k E J O,k E S Q,k E T M,k F D R,k F F G,k J J G,k A S J,k F M K,k G A O,k G J A,k I M L,k D E B,k J E Q,k D Q K,k G F J,k B L O,k J L L,k J L O,k D F B,k D M J,k E M J,k I K J]), ([N F G J,N D J L,P R S T,N G K O],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k B F K,k I M I,k B D K,k B F Q,k D K O,k D M F,k I K B,k B L F,k D T E,k F F I,k A M R,k B G B,k B E M,k B R Q,k B F T,k D M G,k D T D,k I M T,k D R I,k A M T,k F F F,k D M J,k I M J,k I M L,k E I L,k E J M,k E S L,k F B L,k A M S,k D M Q,k A M F,k I R O,k F F G,k G A A,k A S J,k G R K,k B D R,k A M O,k E A D,k B O E,k F O O,k D E B,k D D E,k A M M,k I K L,k F L L,k D E Q,k I T J,k E K O,k F S R,k D J I,k D J J,k B M I,k I M F,k B F F,k I R I,k G T E,k F Q O,k D J M]),
-  ([P B D F,P E F G,N A I Q,N J Q R,N B I Q,N E J K,N K R S,N E I S,N A B D,N F G O,N G K O,P D F J,P F G J],[k A A A,k A A B,k A A D,k A A E,k A A I,k A A L,k A A Q,k A R I,k B F K,k D Q S,k B F Q,k A R J,k F M D,k G A D,k B G A,k B F T,k F M R,k F I R,k F O F,k F T Q,k A L F,k B Q F,k D F E,k A L E,k A B J,k G K R,k I D F,k B M A,k D I J,k D S M,k B F D,k F O L,k B I S,k D F L,k F T R,k I A G,k D E I,k F L Q]), ([N D E J,N G K M,N E J K,P D F G],[k A A A,k A A I,k D E F,k G B T,k I M J,k D M T]),
-  ([N I L M,P B D G,P R S T,N K R S,P E G M,P E G K,N B I Q,N E J K,P D F G,N E I L],[k A A A,k A A B,k A A G,k A A K,k A A Q,k D L I,k G L M,k B F K,k F F I,k J L T,k B G B,k D L K,k F S S,k F F F,k A G R,k I A L,k I A M,k F Q S,k D I O,k D I T,k F Q I,k I R I,k D S Q,k F E B]), ([N L M O,P E F G,P E G K,N J Q R,N K R S,N E I Q,P L M Q,N B I Q,N D J L],[k A A A,k A A E,k A A I,k A A K,k A A L,k D J I,k D S M,k B F Q,k G S B,k B F T,k G K S,k D E J,k D O D,k F S S,k I A L]),
-  ([P E F G,N A B D,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J L Q,k B F K,k B F Q,k D K O,k D M F,k B L F,k F F I,k D T E,k B G B,k B F T,k A O K,k E J Q,k D T D,k D R I,k B I Q,k E S E,k E T D,k I M T,k F F F,k I M L,k F E K,k B M B,k E J M,k E S L,k E T J,k F A G,k F B L,k I Q I,k F F G,k A G R,k F T I,k G I Q,k I G F,k A S J,k G S A,k E A D,k F R K,k B M E,k D B O,k D E B,k G M M,k F T J,k G R G,k E L O,k D O K,k J L R,k D G B,k A O M,k G R B,k J L S,k F O E,k B L L,k B L Q,k D D I,k G F K,k J M B,k D Q O,k B G O,k I L E,k G L M,k D D M,k J L T,k J M A,k F S S,k B M A,k I A O,k A J R]), ([P E F J,P L M R,P R S T,P B D F,N D F M,P M O R,P K O R,P D E J,N B I J],[k A A A,k A A B,k A A G,k A A K,k A A L,k A A Q,k A I M,k B F K,k F O D,k B I Q,k I M Q,k I M T,k F F I,k B G B,k F E K,k E J M,k E S L,k B G S,k F F F,k F S S,k F T B,k A D Q,k I I F,k I I G,k D B S,k B Q J,k D D B,k I A I,k I A J,k D G K,k D G Q,k F J F,k I R I,k D Q F,k F E B]),
-  ([N I L M,P M O R,N F J K,P B D F,P R S T,P K O R,P D E J,N B I J,P B D K],[k A A A,k A A B,k A A G,k A A K,k A A L,k A A M,k A A Q,k J F A,k B F K,k I M G,k I M Q,k I M T,k D R B,k F F I,k I R L,k B G B,k F E M,k E J M,k E S L,k F D L,k B G S,k B L B,k F F F,k F S S,k A G R,k B B A,k I A R,k F Q Q,k F Q R,k F Q T,k D K D,k B Q D,k J M E,k A I Q,k A Q F,k D K G,k D K I,k E F M,k F E E,k F L T,k I J K,k I J L,k F J B,k I R I,k D E Q,k D J M,k G T B]), ([N L M O,N E J Q,P K O R,N B I J,P B D F,N B I Q,N J Q R,N K R S,P L M Q,N F I Q,N D J L],[k A A A,k A A E,k A A I,k A A K,k A A L,k D J I,k D Q E,k B F Q,k G A E,k I G G,k B F T,k F Q J,k D G B,k D K J,k D G K,k F T B,k F O D,k I A I,k I I F,k D B S]),
-  ([P D E J,N A B D,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J L Q,k J M D,k B F K,k A E I,k B F Q,k I K B,k B L F,k F F I,k D T E,k B G B,k B F T,k D J Q,k D T D,k D R I,k B I Q,k E S E,k F D E,k I M T,k F F F,k I M L,k F E K,k F M T,k E S L,k F D L,k F F G,k A G R,k F S S,k F T J,k F T S,k I F T,k I G F,k E A D,k F R K,k I A Q,k D K S,k A K K,k F O E,k B M I,k A I A,k B L L,k J M G,k B G O,k F Q T,k J M F,k D J L,k D T I,k I M J,k I F G,k D K G,k D B K,k F O D]), ([P D E F,N G K M,P L M R,P R S T,P E K M,N B I Q,P E F I,N B I J],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A Q,k E K B,k F O D,k F S Q,k B F Q,k I J L,k B F T,k G T B,k D K J,k D T A,k I J K,k I R I]),
-  ([N A B D,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J L Q,k J M D,k J M I,k B F K,k B F Q,k I K B,k B L F,k F F I,k D T E,k D J T,k B G B,k B F T,k D J Q,k D T D,k D R I,k E S E,k I M T,k F F F,k D E J,k I M L,k E J M,k E S L,k F B L,k F D L,k F L S,k F M E,k F T R,k A S J,k A S K,k G S A,k B B A,k G O S,k I F T,k I G F,k A D L,k J E J,k B R K,k G B T,k D S D,k D S E,k I M J,k B L L,k B G O,k B R M,k F O K,k I E T,k D G G,k J M J,k G L K,k D B O,k D B S,k G R G,k I I F,k D G A,k F T B]), ([N F J L,N B E F,N B I Q,P B D F,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k B F K,k B L K,k B F Q,k B D E,k D M F,k I K B,k F F I,k I R L,k A A S,k B A O,k B G B,k B L J,k B F T,k D R Q,k E D F,k D R I,k D F Q,k D G B,k B G G,k D F B,k F G B,k E D J,k F I K,k E I D,k A D O,k E J D,k E J J,k E J K,k F M R,k E J M,k D T B,k I J D,k E E E,k I F F,k B E J,k D E B,k B T G,k D F L,k E B J,k G T O])
-]
-private def rs13 : List (List Lit × List Cid) := [
-  ([N F I L,P J M R,N D F J,N I Q R,N B I Q,P B D F],[k A A A,k A A I,k A A L,k D F Q,k I F I,k F T A,k D F T,k I I A,k I M J,k D G D,k J D M]), ([N J M O,P J M R,N F Q R,N F I J,P B D F,P F I L,P R S T,P E F J,N D F J],[k A A G,k A A M,k A A Q,k J M K,k D G D,k F F I,k I B G,k D R I,k E I K,k F K G,k F K S,k G J T,k F I F,k B T E]),
-  ([P E F G,P E F J,P R S T,N B F J,N I Q R,N F Q R,P B D F,N D F J,N B I Q,N J L M,P J M Q],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M D,k D A O,k I M T,k D K O,k D M F,k I K B,k F F I,k B L I,k A B A,k B B M,k F A K,k D T E,k A O K,k E D F,k D R I,k I R A,k B B L,k E T T,k D F B,k A G R,k E T O,k E T Q,k F R O,k D I B,k D S E,k D B B,k I R I,k D S J,k J M M,k B A S,k E E L,k J M O,k A G J,k F O A,k J D M,k I K E,k B S Q,k G J R,k A E T,k A F A]), ([P K M O,P G K O,N D I J,P R S T,P E F J,P J K R,N B G K,N B D G,N B F J],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A Q,k I M J,k I K B,k I K E,k F F I,k D A M,k D A S,k B O F,k B S Q,k D R I,k I B F,k F G R,k G F L,k E I K,k F K Q]),
-  ([P E F J,P B D F,P R S T,N D E F,N B I Q,P E J Q,P E J L],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k A Q E,k A Q B,k D M F,k I K B,k A T D,k F B Q,k F T R,k B L I,k I R L,k A B A,k F A R,k E D F,k E B R,k D R I,k A F O,k D F B,k G D F,k A G R,k J M L,k J E B,k F R Q,k B B M,k E D I,k E E M,k E I B,k G R G,k G S G,k B B L,k F B L,k F D A,k E D K,k I M T,k E A D,k D T E,k I R A,k B J A,k F A I,k F R O,k D B G,k J M Q,k I I R,k B Q T,k F F Q,k J J D,k I F F,k B S O,k J M R,k D B E,k D B F,k E A J,k J D M,k I R I,k F A O,k J M O,k G E E,k D S J]), ([N I L M,N J M R,P F I L,N D F L,N D E F,P M O R,P R S T,N E F G,N L Q T],[k A A A,k A A G,k A A I,k A A L,k A A M,k A A Q,k B J S,k J M K,k I M G,k D R A,k D R B,k D R K,k I K B,k B I I,k B J A,k I R I,k D J K,k D S J,k I Q K,k G G F,k B K L,k F A R,k D S A,k I J B,k I I R,k G E E,k D B M,k B S O,k E G T,k F F Q]),
-  ([P A E I,P I L M,P E I L,P R S T],[k A A E,k A A G,k A A M,k A A Q,k E I E,k F F I,k E A D,k D R I,k E J O,k F M J]), ([P I L M,P J K R,P R S T,P E I L,N D E F,N E F G,P G K O,P E J L,P F G J,P E I Q],[k A A A,k A A E,k A A G,k A A I,k A A L,k A A M,k J M K,k J O A,k D G S,k I K B,k F G D,k B S O,k J E R,k E A D,k G Q R,k J J D,k F A R,k I I R]),
-  ([P F Q R,P E I L,N D E F,P R S T],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A Q,k J M K,k B F K,k E I T,k F A R,k B F Q,k F F I,k G G E,k G Q Q,k B F T,k D R I,k B T D,k F L G,k F I D]), ([N K M O,P B D F,N B I Q,N B D J,P F I L,N D F L,N D E F,N I L M,P R S T,N E F G],[k A A A,k A A G,k A A L,k A A O,k A A Q,k A L J,k J M K,k D B I,k B I K,k E A L,k F F I,k A I E,k J E B,k B F M,k D G M,k D E A,k J M T,k B A S,k J O D,k A G J,k F D L,k I O D,k B T E,k G J T,k A E T,k A F A]),
-  ([P B D F,P E J L,N D E F,P R S T,N B I Q,P E J Q],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J M S,k D K O,k D M F,k I K B,k F B Q,k B L I,k D B O,k D B Q,k E B F,k E D F,k D R I,k I F I,k B B L,k D D E,k D F B,k A G R,k B B A,k E D G,k E D K,k A O L,k F R Q,k F D L,k A I E,k I M T,k D E B,k D E E,k D T E,k I R A,k J O D,k F R O,k D B G,k I I R,k J O B,k D B M,k E G T,k F I A,k J O E,k I K E,k I M J,k B O F,k D A S,k F I B]), ([N J K M,P F G K,N B I Q,N B D F,P R S T,N F Q R,N D E J],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k D E F,k B F Q,k D R D,k I K B,k F F I,k G O B,k B J F,k D A S,k D R I,k G A B,k A S J,k D S L,k A G D,k F B L,k I I S,k I M T,k B S K,k D T E,k I F F,k G G R,k A E L,k A E M]),
-  ([P F I L,P D F I,N B I Q],[k A A A,k A A B,k A A K,k A A Q,k A L J,k B F K,k A L I,k B G B,k B G A,k A O B,k G G R,k A F I,k A E M]), ([N E F G,N I L M,P R S T,N B I Q,N F Q R,N D E J,N D E F],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J M K,k D B I,k D B J,k B F K,k B F Q,k I M G,k D R A,k D R B,k J E B,k B G B,k B F T,k F F K,k I R I,k F F F,k D E J,k D E O,k A T D,k J O F,k J O G,k I M J,k E A L,k I J B,k I F D,k B S K,k J O I,k I E T,k D S T,k D T A,k I M S,k E J M,k F B L,k F L J,k F L S,k A S G,k G R T,k D E A,k F J A,k E B L,k B T F,k I E B,k G J M]),
-  ([N E I L,P M O R,P R S T,P E F G,P E J L,N I L M],[k A A G,k A A K,k A A Q,k J M K,k A R K,k D E A,k D L I,k G L I,k G L Q,k A T E,k A A S,k G Q F,k E B J,k E B L,k I T J,k F B R,k E E G,k I E A,k I E B,k D A T,k D I B,k D M I,k I R I,k A F S,k G R B,k D O J,k I L E,k B T M,k G T T,k E J M,k A D O,k F L J,k F I L,k G J J,k B S S]), ([N D I Q,P D G M,P D F G,N I L M,N M R S,N I Q R],[k A A A,k A A B,k A A Q,k G K B,k B F K,k D O J,k B G B,k G E I,k B G A,k A O B])
-]
-private def rs14 : List (List Lit × List Cid) := [
-  ([N D E Q,N M R S,N F G K,N I L M,P D F G,N D I J,N I Q R,P R S T,N D E I,N J M O,P M O R,P D F J],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k D J B,k I M T,k D G R,k D M E,k I K B,k F F I,k G G S,k B L I,k B F R,k G G M,k B A E,k D R I,k I R A,k B B I,k D A O,k I K S,k D O S,k D Q B,k I K M,k D M L,k G B R,k E I D,k I B M,k F G D,k E I K,k B S S,k J O L,k F K I,k B S T,k F M Q,k F K Q,k B O A,k F G Q]), ([P D E Q,N B E Q],[k A A K,k A E L,k A E M]),
-  ([N K M O,N I L M,P R S T,N B D F,N B I Q,P E F G,P E J L],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J M K,k B I K,k D K M,k D R B,k E A L,k A T E,k B F M,k A O K,k J O K,k A T D,k E T T,k E B G,k A S G,k E B R,k B S K,k A G D,k F B L,k G D F,k J O I,k J O O,k I M T,k I O D,k I F A,k D T E,k B S L,k I F F,k B S I,k J O M,k I R I,k J I T,k J E B,k D M L]), ([N I L M,N F Q R,P R S T,N B I Q,N D E J,N D E F],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k J F A,k J M K,k J O J,k B F K,k B F Q,k D K M,k I K B,k F F I,k I R L,k A A S,k B G B,k B F T,k A O K,k D R I,k F F F,k D E J,k E T T,k A G R,k D E O,k E E G,k F R K,k A T D,k J O F,k G G A,k E B R,k B S K,k J O Q,k J O I,k I K E,k I M J,k I F J,k D A D,k D M G,k J O G,k B S M,k G O B,k B S I,k D A J,k A K B,k F M Q,k G B R,k E D O,k F B D,k G F J,k D Q K]),
-  ([P I Q R,P J L M,P E J L,P R S T],[k A A G,k A A I,k A A K,k A A Q,k J M K,k F B L,k A T E,k J E J,k A T D,k E B I,k A S G,k D E B]), ([N E I Q,P J L M,P E J L,P R S T],[k A A K,k J E J,k J M K,k J O S,k E B I,k D E E]),
-  ([N D E Q,N F I L,P R S T,P I L M,N B I Q,N B D F,P E J L],[k A A A,k A A B,k A A E,k A A I,k A A L,k A A M,k A A O,k A A Q,k J M K,k B F K,k B G O,k B F Q,k I F I,k D G S,k I K B,k B F T,k B S L,k G G S,k D O T,k J O S,k J O T,k I M T,k A K F,k D T E,k D E B,k I F F,k J O A,k B S I,k F G D,k B S O,k G G T,k D M J,k G B R,k J E R,k F B F,k E A D]), ([N E I Q,N L M O,P E J L,P R S T],[k A A Q,k J M K,k J O T,k D J I,k D S D,k G G G,k I T J]),
-  ([N F Q R,N D E J,N B I Q,P R S T,N D E F],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J E T,k J O R,k B F K,k B F Q,k F F I,k B L I,k B G O,k B G B,k B F T,k D R I,k F F F,k D E J,k A G R,k D E O,k J Q B,k F R Q,k J O F,k A G D,k F B L,k J O O,k I M T,k J Q A,k I R A,k G G R,k D B G,k B S K,k I I R]), ([N D E J,N D E F,P R S T,N B I Q],[k A A G,k A A I,k A A K,k J M K,k J Q D,k I J L,k J O D,k D E B,k A I E,k E B L,k G K M,k A Q A]),
-  ([N D E F,N B I Q,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J Q E,k B F K,k B L K,k B F Q,k B D E,k D K O,k B I G,k I R L,k A E I,k A I Q,k E B M,k E B O,k F I J,k B G B,k B L J,k D R Q,k E B F,k E D Q,k A R L,k G S D,k E J D,k E J G,k F L I,k F M B,k F M K,k A R R,k E J J,k B G G,k A J E,k A J I,k B A O,k D Q K,k D T B,k E J B,k E J M,k E J O,k E J K,k I D A,k G M Q,k I F F,k D D Q,k E A D,k B E J,k D B R,k D B J,k A Q O,k E J F,k D D R,k I F J,k D J J,k G L R,k G A R,k J B I,k I R I,k B T M,k D O J,k G T T]), ([N E I Q,N L Q T,P R S T,N G J L,N I Q R,N B F I,P G K R],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k J M K,k D E E,k D A L,k G T S,k B F Q,k D K O,k E B I,k F G F,k A O T,k B F T,k E B F,k A D M,k E I O,k D D G,k E I T,k F M T,k I K E,k D E J,k J D M,k J E J,k D E L,k B D O,k D S E,k G T A,k I R I,k D S J]),
-  ([N B I Q,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J Q F,k B F Q,k D K O,k I K B,k F F I,k B L I,k E A R,k E A S,k E A T,k E B B,k E B E,k F F L,k B F T,k E B F,k D R I,k D J Q,k D K E,k G K Q,k I D T,k D D E,k A G R,k J E B,k B B A,k E E L,k G Q M,k F D L,k D B A,k D I D,k I M T,k D T E,k I R A,k F R O,k D B B,k J Q G,k A G D,k A R Q,k E B J,k A G E,k J O O,k A G G,k D E B,k F M S,k G J I,k D A F,k B S Q,k J E R,k I K E,k E A D,k J D M,k B J A,k G Q R,k D A G,k F S I,k D B F,k I R I,k D S J,k G J L,k G T A,k B T E,k E I T,k F I D,k F L G]), ([P D E F,P J M R,N J M O,P E I L,P R S T,P E J M],[k A A A,k A A B,k A A G,k A A K,k A A M,k A A Q,k J M K,k F F I,k E A T,k E B B,k E B E,k D R I,k G K Q,k G T A,k I D T,k E I T,k F L A,k F L G,k G J L,k F I D,k B T E]),
-  ([N D E Q,P J M R,P R S T,N F Q R,N J M O,N A E F,N F I J,P F I L],[k A A G,k A A M,k A A Q,k J M K,k B A M,k F F I,k G G S,k D R I,k G G R,k B S K,k J M O,k F I A,k B T E,k G J L,k G J T,k E I K,k F K G]), ([N G J L,P F I L,N D E L,P R S T,N J M O,P E I L,P E J M,N J L M],[k A A A,k A A B,k A A G,k A A K,k A A L,k A A M,k A A O,k A A Q,k J M K,k B D O,k D M I,k D S E,k B F K,k F F I,k B E B,k J E B,k B A O,k D R I,k D S L,k I R I,k B I O,k D S J,k J Q J,k J O D,k I I R,k D B M,k E G T,k J Q K,k E D A,k E D D,k I B B,k D R L,k I E M,k G J F,k B T E,k E D Q,k F I A,k A L Q,k I B A,k A L R,k D G D])
-]
-private def rs15 : List (List Lit × List Cid) := [
-  ([P B D J,N E Q R,N J M O,P G J L,N M R S,P A B D,P J M Q],[k A A I,k A A L,k A A M,k A A Q,k I T J,k E D R,k D G S,k I K B,k E D Q,k D J K,k A J B,k A M F,k D D E,k A M G,k I B K,k D I F]), ([P D E Q,N M R S,N D E L,N J M O,P G J L,P J M Q,P R S T,P E J R,P F I L,P L M O,P M O R],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A Q,k J M K,k E S T,k B I I,k A T T,k D K O,k I K B,k B D S,k I K G,k E D D,k F L A,k I B S,k J Q M,k E B F,k B D R,k E I T,k B T E,k D D E,k I J B,k G Q M,k I F D,k E B B,k D B M,k E G T,k I B B,k D R L,k I E M,k G J F,k D S J,k G E A,k B S O,k E D M,k F F Q,k A L B,k E T O,k A L D,k D F B]),
-  ([P F I L,N J M O,N D E L,P R S T,P M O R,P E J M,N D E M,P E I L,N J L M],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J Q I,k J Q L,k A Q K,k A T T,k I K B,k B I T,k B J B,k B L I,k E S L,k B D S,k I K G,k I R O,k A J M,k I M T,k B D R,k D D E,k I R A,k G Q M,k D S A,k E B B,k F A R,k I I R,k D B M,k E G T,k F A B,k D Q T,k D R B,k I R I,k D E T,k A T J,k J Q O,k G G O,k G G T,k D F B,k B S O,k E T O,k F F Q]), ([P G J L,N D E Q,N D E I,N F G K,N J M O,N D I J,P R S T,P M O R,P L M Q,N F J K,P E F I],[k A A G,k A A I,k A A L,k A A M,k A A Q,k I R O,k J M K,k J Q I,k J A M,k D E B,k D A R,k D G S,k D M F,k I K B,k G G T,k I K G,k E S L,k D F B,k B S O,k E D F,k A F B,k F G D,k B S L,k E D O,k E I E,k D J F,k J O M,k I R I]),
-  ([P B D G,P D G J,N B E I,P A B D],[k A A A,k A A B,k A A D,k F M S,k A L S,k E I D,k F G D]), ([P A E I,P J M R,P E F J,N J M O,N F G K,P R S T,P F G J,P E I Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A M,k A A Q,k J M K,k A D K,k E I D,k F F I,k A A S,k E B J,k E I K,k D R I,k D E B,k G B R,k I B G,k E E E,k B S I,k D G D,k F M R]),
-  ([N D E Q,N J M O,P R S T,P M O R,P E I Q,N J L M],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k A A Q,k J M K,k A K F,k B F K,k F B L,k B I T,k B J B,k F F I,k D E B,k B G B,k G I A,k I M T,k D R I,k A R R,k A J T,k D T E,k A S I,k A T I,k D E L,k A K L,k A K M,k J Q Q,k A O R,k D F Q,k D K E,k I F F,k I F I,k A I S,k J Q R,k D B O,k B D O,k D M I,k D S D,k D S E,k J E B,k B G O,k I R I,k D S J,k J Q T,k F G B,k B S I,k B S L,k J O M]), ([P F G J,N J M O,P D F I,N E I J,N L Q T,P R S T,N F G K,N J L M,N D E I],[k A A I,k A A M,k A A Q,k J M K,k B A D,k A I D,k A I G,k G B R,k D E B,k D R K,k B I T,k D B J,k D B O,k J A M,k B S I,k A S J,k E T Q,k D S E,k F G B,k I R I,k J Q T,k D S J]),
-  ([N M R S,N E Q R,P M O R,N D E L,P D F J,P E I L,N J M R],[k A A E,k A A M,k D Q B,k E A F,k G D S,k I B O,k I B S,k D Q T]), ([N K M O,N J L M,P R S T,P E I Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J E F,k J M K,k B F K,k F B L,k D K O,k D M F,k I K B,k E A L,k B I T,k B J B,k F F I,k B L I,k E B J,k B G B,k I M T,k J D M,k E B F,k D R I,k D E B,k A R R,k D Q L,k D T E,k I R A,k J R A,k D D E,k A S I,k A T I,k E B O,k D S A,k E D A,k E D D,k E B R,k E B T,k D E L,k I B M,k I E J,k J Q Q,k D F Q,k I F F,k I F I,k J R B,k D F B,k D M L,k E D F,k I B K,k B S L,k J R D,k I E O,k I R I,k D O Q,k E I E,k I E I,k J A I,k I Q Q,k G J G,k D M R]),
-  ([N E Q R,P F I L,P E J K,P R S T,P E L R,P D J K],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k J F A,k J M K,k G O B,k I B R,k B D E,k I K B,k B L I,k E B G,k D R Q,k I R A,k G E R,k D S A,k G J K,k E D D,k F L A,k I E M,k E I T,k D R L,k G S S,k I I R,k I B B,k E B B,k D B M]), ([P K M O,P E I L,P R S T,N D E L,N D E J],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J Q I,k G D F,k I M J,k I K B,k I K E,k F F I,k B L I,k A A S,k E S L,k D E F,k D G T,k D M G,k D R I,k I M T,k E E E,k D T E,k I R A,k J Q S,k J B D,k D S A,k B S Q,k B T A,k G F L,k G J E,k E D O,k F M Q,k D A J,k I F F,k J R F,k E D A,k E I K,k I D T,k G G R,k E B E,k J O D,k G J S,k I I R,k F K G,k B S K]),
-  ([P E Q R,P E I Q,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k B F K,k E I K,k E S T,k F B L,k I D T,k I E D,k I E E,k B F Q,k D G S,k I K B,k B L I,k E B J,k A D K,k I M T,k E B E,k E B Q,k E B S,k B F O,k B F T,k D E B,k F G D,k D T E,k I R A,k D E J,k J O D,k J R G,k B S O,k D S A,k D D D,k B G I,k J R E,k G G T,k I I R,k B F L,k D M J,k B F R,k J E R,k E A D,k F B F,k J E S]), ([N D E Q,P E I Q,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k A K F,k J F A,k J M K,k J R I,k B F K,k F B L,k B F Q,k D G S,k I K B,k F F I,k D E B,k B L I,k A A S,k G I A,k I M T,k B F T,k D R I,k A R L,k A J T,k D T E,k I R A,k A S I,k E E E,k D S A,k A K L,k I B M,k J R G,k B T O,k J R E,k B F R,k J O A,k F G D,k F I D,k B S O,k B T D,k G G T,k G I E,k D M J,k E A D,k J E R]),
-  ([P E I Q,P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J F A,k J M K,k J R I,k J R J,k B F K,k F B L,k B F Q,k D K O,k I K B,k F F I,k B L I,k A A S,k E B J,k F L A,k F M G,k B G B,k I M T,k B F T,k E B F,k D R I,k D E B,k E I T,k E J O,k A R R,k D T E,k I R A,k D D E,k A S I,k A R L,k E E E,k E A D,k E B O,k D S A,k E B R,k I B M,k I I R,k J R G,k B T O,k J R E,k B F R,k F A S,k G Q T,k D M J,k J E S]), ([P J L M,P L M Q,P R S T],[k A A A,k A A B,k A A I,k A A K,k A A L,k J M K,k J R K,k B F K,k B F Q,k G S B,k E J F,k B F T,k F I J,k D E J])
-]
-private def rs16 : List (List Lit × List Cid) := [
-  ([N J L M,P R S T],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J M K,k J Q I,k J R K,k D A R,k D K O,k I K B,k B I T,k F F I,k E S L,k A G L,k E B F,k D R I,k D A B,k D E E,k I M T,k E S A,k D D E,k A S J,k A E D,k I T J,k D Q L,k D T E,k D D Q,k G R L,k E D O,k D M I,k D S D,k D S E,k G M T,k A Q O,k G F J,k J E B,k B G O,k D D G,k D D J,k I R I,k I K E,k J Q G,k D S J,k E A L,k J D M,k I A B,k I K S,k D E L,k D D M,k F I J,k G T T,k F I T,k D O J,k A A T,k G L I,k E E L,k D K D,k I E T,k E A S,k D B J]), ([P R S T],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A Q,k J M K,k J R K,k J R M,k B F Q,k B I G,k J O T,k J R L,k B F T,k E A D,k D E J,k E J O,k F I J,k F M K]),
-  ([N E I Q,P J L M,P A B D],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k B F K,k B F Q,k D K O,k I K B,k B L F,k B I G,k D T J,k E A O,k B G B,k I M K,k B F T,k E B F,k B L G,k F E J,k E J E,k I M T,k B G A,k D S M,k D D E,k B K M,k F I J,k A S J,k G R K,k I M L,k D E J,k D E B,k D I D,k A S K,k G S B,k E B K,k F G F,k F I L,k B K D,k E A D,k E I R,k B K F,k E J L,k I D L,k G O S,k I G F,k E A I,k F J K,k F J L,k E A S,k I D J,k D B O,k I K T,k A D F,k G M B,k B S R,k I I B,k G G J,k B R A,k D O B,k G K R]), ([P J L M,P A B D],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A O,k J R O,k J R Q,k B F K,k B F Q,k B L F,k E A O,k E B J,k B F S,k B F T,k B L G,k F B E,k I M T,k D E B,k B F R,k B K M,k E I G,k I D O,k A S B,k I M L,k F I D,k E D B,k F B K,k B T D,k E A D,k G I E]),
-  ([P E I Q,P A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J R R,k B F K,k E B J,k D G S,k I K B,k B L F,k D T J,k E A O,k E A Q,k B G B,k F E T,k B L G,k F B E,k F D E,k I M T,k B G A,k B K M,k B L B,k E I G,k I D D,k I D O,k F G D,k F I D,k E B D,k E D B,k B S O,k B T B,k D B M,k G I D,k G G T,k F A G,k B T A,k D M I,k D S D,k B B A,k G G L,k I G F,k F E E,k G B R,k B G O,k F G B,k B S I,k B S J,k B S L,k I E T,k G G S,k D S S,k I I B,k I R B,k I R E,k I E Q,k G K L,k E D E]), ([P F G K,N E I S,N F J L,P L M O,N B D F,N D E J,N E J K,N F I L],[k A A A,k A A B,k A A I,k A A O,k J R O,k D E F,k G B T,k B F K,k B G O,k D T J,k I M J,k B S J,k I M K,k I E T,k I I B,k D E I,k D S S,k I D J,k I R E]),
-  ([P A B D],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J R R,k J R S,k B F K,k A A S,k B D E,k D K O,k I K B,k B L F,k E A O,k E A Q,k B G B,k A A R,k E B F,k B L G,k D R O,k E J E,k I M T,k B G A,k D D E,k B K M,k B L B,k A S M,k F I J,k A S J,k G R K,k G S A,k A S E,k D E I,k B R I,k D E B,k D I B,k D M I,k D S D,k D E F,k A T E,k A B O,k E B K,k F G F,k F I L,k A T M,k F E E,k A T D,k E G R,k I D K,k E I R,k E B R,k B B A,k G O S,k I G F,k E A S,k D B O,k G R G,k D G A,k F I K,k J R T,k B S I,k D M T,k G I F,k G E B,k I L D,k B S R]), ([N G J L,P E F G,N E I Q,P L M O,P E J Q,N E G K,N D E J],[k A A A,k A A B,k A A G,k A A I,k A A M,k A A O,k A A Q,k J R O,k J S A,k A R S,k B D J,k B F K,k B G O,k I K F,k A T D,k E A O,k E A Q,k A Q R,k F E T,k I M K,k A S G,k A K I,k B Q A,k D E F,k D I B,k D M I,k D E A,k G O E,k A K G,k F E F,k A J D,k G R B,k B M E,k D D I,k I L D,k I L J,k E Q F,k E R D,k I D K,k G R D,k A K J,k E G F,k D F F,k A K L,k I Q F,k F O B,k I R B,k B L O,k D Q I,k G D T]),
-  ([N B D F,P G J L,P L M O,N G I S,N K M O,N D J L,N E I L],[k A A I,k A A M,k A A O,k J R O,k J S A,k A M F,k I K F,k D Q Q,k B L O,k B L R,k G E F,k G K D,k D Q I,k I L K,k I R E]), ([P D F J,P L M O,P E J L,N E I Q,N F G K],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k B F K,k B G O,k D K O,k I K B,k I K F,k B L F,k A T E,k E L S,k F B Q,k E A O,k E A Q,k I M K,k B L G,k A T D,k A I K,k A I O,k E T D,k I M T,k B K M,k B L B,k A S G,k D B J,k G R G,k B M B,k G S A,k D A O,k E O T,k B Q A,k D E F,k G I Q,k F E E,k B M E,k D M T,k G L M,k J S B,k B A G,k B D S,k G R K,k D O F,k D D E,k E F T,k E G B,k F G A,k I L L,k E F D,k F T J,k F T R,k J S D,k A F M,k F O K,k F T B,k D G G,k I I F,k G L G,k B T K]),
-  ([P L M O,N F G K,N E I Q,P E J L],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J S E,k B F K,k D M F,k I K B,k B L F,k E L S,k F B Q,k E A O,k I M K,k B A E,k B L G,k F D E,k I M T,k D G A,k A L M,k B K M,k B B M,k G R G,k A K S,k G S A,k D B O,k B L S,k B Q A,k E J Q,k D J Q,k D J T,k A K R,k I L J,k J F L,k A R A,k G R K,k D I B,k F O A,k E R O,k G O R,k E F L,k F F T,k I J F,k E F D,k I L D,k F T F]), ([N F G K,P E J L,N J L M,N E I Q],[k A A I,k A A K,k A A L,k A A M,k A A Q,k J S F,k D M F,k I K B,k B J B,k D O T,k D Q T,k D S D,k B A E,k G R G,k J L J,k D B O,k D J T,k E J Q]),
-  ([P F I L,P B F Q,P Q S T,P L R S,P L R T],[k A A A,k A A L,k A A O,k J R O,k E A O,k F D E,k I M Q,k E R M,k I J I,k B O B,k E E O]), ([P D J L,N E F J,P A D E,N G J L,P L M O,P M O T],[k A A A,k A A G,k A A I,k A A L,k A A O,k A A Q,k J R O,k J S A,k B G O,k E A O,k I R E,k E T D,k I M Q,k I M T,k B M B,k E O S,k G F O,k B M E,k E Q B,k E Q E,k F S M,k F T J,k I R D,k D S G,k E F D,k J S I,k D K D,k I F I,k F F T,k D B O]),
-  ([N F I L,N D J L,N E J K,P D G K,P E J L,P L R S,P F J L,N E F J],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k D K E,k I F I,k E L S,k D T J,k E A O,k D B O,k B Q A,k I M T,k E K A,k F F T,k I J E,k E F D,k G K E,k F T R,k B M A,k F O L]), ([P F J L,P D G K,P E J L,N G J L,P L M O,P M O T,N E I Q],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k F B O,k B G O,k B L F,k A T E,k B B M,k E L S,k F B Q,k G R G,k D T J,k E A O,k I R E,k D I B,k B L G,k A T D,k B B L,k I R B,k A I O,k F D E,k I M Q,k I M T,k B K M,k A S G,k G S A,k D E A,k B Q A,k J S J,k A L O,k J S K,k A L J,k B A S,k E R M,k A I E,k I K A,k F O A,k E F S,k B M A,k I D E,k G K E])
-]
-private def rs17 : List (List Lit × List Cid) := [
-  ([N G K O,P E J L,P L M O,N E I Q,N D F G],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k B F K,k B G O,k B L F,k D T E,k A T E,k E L S,k F B Q,k D T J,k E A Q,k B L L,k B G B,k I M K,k B L G,k D T D,k I M T,k A T D,k B L B,k G S A,k A S G,k B Q A,k D E F,k B R G,k D E A,k J F L,k F E E,k A J G,k G R K,k B E S,k D D I,k D F I,k G L M,k G L I,k D I K,k D S S,k I R B,k I R E,k J S L,k D G A,k A I K,k D B L,k I I B,k E R B,k I D J,k B M S,k E G F,k A B D,k I Q F,k E F D,k I I E,k F T B]), ([P E J L,N E I Q,N J L M],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J S G,k B L F,k E L S,k F B Q,k E A O,k B L G,k D R I,k E T D,k F D E,k I M T,k B K M,k B M B,k G S A,k E O T,k B Q A,k G B T,k A O B,k J F L,k G R K,k D I B,k D S D,k J S M,k G F L,k I G B,k B L S,k E R O,k F O A]),
-  ([P D E F,P L R S,N I L M,N D G K,N G J L,N F I L,N F J K],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k J R O,k B A R,k D F O,k D K D,k D O O,k B F K,k B L F,k E A O,k E A Q,k B A Q,k A I D,k E K A,k I M K,k B L G,k E S E,k I M T,k D K R,k B L B,k F O D,k E L L,k F O E,k D K G,k D K I,k J S O,k F E E,k I J E,k A Q D,k D I K,k I K T,k G L E,k D D I]), ([P E G K,N D G K,N E I Q,N I L M],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A L,k A A O,k A A Q,k J R O,k B F K,k D I J,k I M G,k E A Q,k F E T,k G R O,k I M K,k I Q R,k J S O,k D I K,k G L S]),
-  ([P L R S,P J Q R,P L M O,N D G L,N E I Q,N D G K,N G J L,N F I L,N F J K],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k B F K,k B G O,k B F Q,k I K F,k B J G,k D Q Q,k E A O,k B L S,k B G B,k F E T,k G R R,k I M K,k J S Q,k J S R,k B F T,k B Q M,k E S I,k I M T,k D I R,k D I B,k D K R,k D M I,k J S O,k F G M,k F M S,k F O E,k G O J,k E F D,k A J L,k D D G,k D D K,k I E T,k I K E,k F T O,k D B J,k B M M,k G R D,k D F F,k F O F,k B L O,k B L R,k G D T,k G K A,k D Q I,k I D I,k I R B,k E E F,k I Q F]), ([N D G K,N G J L,P L M O,N E I Q,P D E J],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k B F K,k B G O,k B F Q,k I K F,k B L F,k E L S,k E A O,k B L S,k B G B,k F E T,k I M K,k J S R,k B F T,k B L G,k E J E,k E S E,k F D E,k I M T,k B G A,k D I B,k D K R,k D M I,k G O J,k B K M,k F M T,k F O E,k E R O,k B O O,k D D G,k D D I,k D D K,k B B A,k I G F,k F G K,k I K E,k I G B,k I L J,k D K D,k E F D,k F T F,k F T G,k F T O,k I L D,k A J L,k B M M,k J S S,k I R E,k D Q I,k G D T,k B L O,k F O F,k D F F,k G R D,k B T G,k E D T,k F I M,k I J F,k G O T]),
-  ([P D E F,P L R S,N D E G,N E J L,P D G K],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k B F Q,k D T J,k E A O,k B F T,k E S E,k F D E,k I M Q,k I M T,k D E J,k F O D,k F M T,k D K J,k E R M,k D K E,k I F I,k E K A,k I J E,k I A F,k A J S,k B O R,k A J R,k F F T,k B M A,k E F D,k F O M,k F T T]), ([P B D F,P L R S,P E F L,P D G K,P Q R T,N E I L,N I L M,N K M O,P D E J,N D E F,P F G J],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k B T T,k A I L,k B F K,k F E D,k D T J,k E A O,k A E D,k B G B,k F E T,k E S E,k I M Q,k I M T,k F O F,k E O S,k G F L,k B E S,k D F I,k G L I,k B O J,k D B L,k F G K,k I I I,k I I K,k E F B,k E F D,k F Q G,k F T B,k F T E,k F T M,k D G G,k I I E,k B M L,k G L K,k I Q F,k F O I,k E E F,k B M A,k I D G,k G J Q]),
-  ([N K M O,P F G J,P D G K,N E I L,N D E G,N E J L,P L M O],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k B F K,k B G O,k D A A,k B L F,k D Q Q,k E A O,k B G B,k F E T,k I M K,k A E D,k B L G,k E A K,k E S E,k F D E,k I M T,k B G A,k D E I,k B K M,k E O T,k F M T,k A O B,k G I M,k E R O,k G E L,k B E S,k I G J,k D M T,k D S S,k I R B,k I R E,k F E D,k J T A,k D B T,k J T B,k B L L,k B L R,k G D G,k G E I,k G K F,k D S Q,k B R T,k F G O,k F I S,k E F D,k F T K]), ([N K L R,P B D K,P K L Q,P F G J,N J L M,N E J L,N D E F,N F K L,N G K L],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A O,k J R O,k J S A,k D L O,k B F K,k E S B,k D Q Q,k D T J,k E A O,k E A Q,k B G O,k A R L,k I I I,k I M T,k I L F,k D B L,k G L I,k B R T,k D F I,k F G O,k F O F,k E F D,k B L R,k F T K,k G K F]),
-  ([P D F G,N M O T,N J K M,P F G K],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k B F K,k E A B,k I K B,k B I G,k E A O,k E A Q,k B G B,k B G O,k B A F,k D K Q,k F E J,k E S E,k E T D,k F B E,k I M T,k B G A,k F O E,k B M B,k G B R,k A I A,k E O T,k E L E,k G I G,k G L I,k I L G,k D O I]), ([N G J L,N E I Q,N J L M],[k A A A,k A A B,k A A E,k A A G,k A A K,k A A L,k A A O,k A A Q,k J R O,k J S A,k B D O,k D K R,k D M I,k D S D,k J S O,k B F K,k B L F,k B I G,k E A O,k E A Q,k B D M,k D E I,k A R L,k F E T,k B L G,k F E J,k E S E,k E T D,k F D E,k I M T,k J S T,k B K M,k B L B,k F O E,k B M B,k F M T,k J T D,k E O T,k E R O,k F E E,k I Q R,k G I T,k I G F,k I G I,k G I L,k B M G,k D K G,k D M S,k F O D,k D B R,k G R I,k D G F,k J T E,k F E D,k D T F,k I R E,k B F I,k J T F,k B L L,k D F F,k G R D,k I I J,k B O J,k F T D,k F G K,k E F D]),
-  ([N A B I,P L M O,P G J L,N K M O,N E J L,N E I L],[k A A A,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k A R B,k B S A,k D K O,k D M F,k I K B,k I K F,k D Q Q,k E A O,k A B I,k D D K,k I M T,k B O E,k F G A,k F M M,k E R O,k I F T,k D J Q,k E J Q,k B O K,k B O M,k G L G,k I A E,k D Q I,k E R T,k I R E]), ([N E I Q,N J L M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S O,k J T G,k B F K,k D K O,k D M F,k I K B,k E A O,k E A Q,k D A E,k D E I,k D L O,k A R B,k B D S,k G R K,k A R L,k F D E,k I M T,k A E G,k I K F,k A J I,k D K Q,k F M T,k E K M,k F E F,k E R O,k I L L,k J T I,k I F T,k E F D,k D J Q,k F T J,k G A A,k E J Q,k J S D,k A I L,k F O Q,k F T B,k D G G,k I I F,k G L G,k D B S]),
-  ([N B D F,P L M O,N D E I,N D J L],[k A A A,k A A B,k A A G,k A A I,k A A L,k A A M,k A A O,k J R O,k J S A,k B F K,k B G O,k D G S,k I K B,k B L F,k D Q Q,k E A O,k E A Q,k B L L,k B L O,k B L R,k A M R,k I M K,k A J B,k B L G,k F B E,k G K D,k G E J,k D D E,k B L B,k G B R,k D M G,k D M I,k F E E,k F B A,k D Q I,k I R E]), ([P G J L,N B E Q,P E G J,P F G J],[k A A A,k A A G,k A A L,k A A O,k A A Q,k J R O,k G Q M,k I F T,k E A O,k A F R,k F D E,k I M T,k B T I,k F A G])
-]
-private def rs18 : List (List Lit × List Cid) := [
-  ([N D E F,P L R S,N E F J],[k A A A,k A A I,k A A L,k A A O,k J R O,k D B O,k E A O,k I F I,k F D E,k I M Q,k D B M,k F A E]), ([P M O T,P D G O,P E F S,N D E I,P F J L,P J L R,P L M O],[k A A A,k A A G,k A A L,k A A O,k A A Q,k J R O,k B L F,k F D M,k D T J,k E A O,k I R E,k B L G,k I R B,k F B E,k I M T,k F A L,k B F J,k B O S,k J T M,k A I D,k E F S,k G G K,k I K A]),
-  ([N J L M],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J T J,k B F K,k B S A,k D M F,k I K B,k B L F,k D T J,k E A O,k E A Q,k B G B,k F E T,k B L G,k E J E,k E T D,k F B E,k F D E,k I M T,k B G A,k B K M,k B L B,k B M B,k A S R,k E I G,k E L L,k E R A,k I D D,k E O T,k A S O,k A D I,k A D J,k B M Q,k A O B,k G I Q,k B R E,k E E J,k B M E,k F S D,k D J I,k B G O,k J T K,k F M L,k F M R,k D F B,k D G A,k J T L,k F S G,k D I B,k F M S,k B L S,k B M A,k G E L,k G K E,k J T O,k D S S,k F E E,k I Q R,k B R K,k D A M,k G Q S,k I G D,k A F R,k F A G,k B T I]), ([P E J L,P D E I,N E I Q,P L R S,P J L R],[k A A A,k A A B,k A A E,k A A G,k A A K,k A A Q,k J T Q,k I D J,k B F K,k F B Q,k G S B,k E L O,k I O G,k B K D,k E A D,k E L J,k E A G,k G Q J,k I Q G]),
-  ([P E F G,N D F G,N E J L,N E I Q],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A M,k A A O,k A A Q,k J R O,k J T Q,k B F K,k B D E,k E A O,k A R L,k F E T,k I M K,k B D D,k D S M,k D F G,k G K R,k G R D,k D F E,k I L J]), ([P B D F,P J L R,P L R S,N D E F,P F G J],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A O,k A A Q,k J R O,k J T Q,k J T M,k B F K,k B F Q,k B L F,k D T J,k E A O,k F A L,k B F S,k E S I,k F B I,k F E T,k I M K,k B F T,k B L G,k I M Q,k I M T,k F O F,k B B K,k D G B,k B K M,k B B J,k F M R,k I M L,k D D A,k E Q T,k E R A,k D E B,k J T R,k D E J,k J T S,k B O J,k D B L,k F G K,k I I K,k E F D,k A G S,k F T E,k F R D,k D G L,k G Q K,k G R J,k F F D,k E A D]),
-  ([P M Q R,P G K Q,N D E G,P D E J,N G J M],[k A A A,k A A B,k A A G,k A A K,k A A L,k A A O,k J R O,k J T Q,k B F K,k B L F,k E A O,k B F S,k B L G,k F F D,k B K M,k I K K,k I M L,k D D I,k E S K,k G Q L,k F R D]), ([P J L R,P L R S,N D E G,P F G J,N D E F],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J T Q,k J T T,k B F K,k B F Q,k B D E,k B I G,k D Q Q,k E A O,k E A Q,k B I F,k B L L,k B L R,k E S I,k E T G,k F B I,k F E T,k I M K,k B F T,k B D D,k F E J,k I M Q,k I M R,k I M T,k F E F,k A I A,k B M B,k G B R,k D S M,k D D L,k E O S,k E O T,k E L I,k E L L,k A M T,k G D G,k G L T,k J T R,k A M S,k D M T,k D O B,k D E J,k B M K,k K A A,k E A D,k G R Q,k D O E,k G I I,k I L I,k I L J,k E A M,k B R S,k F E Q,k F G O,k G K G,k E F D,k F T L]),
-  ([N E J L,N J L R,N D E F,P F G J],[k A A A,k A A B,k A A L,k A A O,k J R O,k J S A,k J T Q,k A T F,k D E K,k G K T,k D Q Q,k D T J,k E A O,k A I Q,k A R T,k I A E,k E S E,k I M R,k I M T,k A J A,k A S L,k A S R,k A I T,k G M B,k B L R,k I I B,k F O F,k D B L,k J T S]), ([P D F G,N J L R,P F G J,N G K O],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A O,k J R O,k J S A,k J T Q,k B L F,k D T E,k D Q Q,k D T Q,k D T D,k E S E,k E T D,k F B E,k I M Q,k I M T,k I M L,k F O F,k B M B,k G B R,k A D T,k B L R,k E O S,k E L L,k K A D,k G K D,k G F O,k G S B,k B M E,k E A D,k F R E,k E S K]),
-  ([N E I Q,N J L R,N D E F,P F G K],[k A A E,k A A M,k A A O,k A A Q,k J R O,k J T Q,k B J I,k D T J,k D T Q,k B J E,k D R I,k J T M,k D S O,k A S J,k G R G,k G K R,k I I B,k D B L]), ([N J L R,N G J L,N D E F],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A L,k A A O,k J R O,k J S A,k J T Q,k D M K,k D S F,k B F K,k B F Q,k B L F,k E A O,k J T M,k I M K,k B F T,k B L G,k F B E,k I K T,k I M T,k B G M,k B K M,k K A E,k I M L,k B L L,k D F E,k K A F,k E I G,k E R A,k B R J,k F M R,k F B K,k D G B,k E A D,k F A I]),
-  ([N G J L,N D E F],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J T Q,k K A G,k B F K,k B F Q,k B D E,k B L F,k B I G,k E A O,k F E T,k I M K,k B F T,k B D D,k B L G,k F E J,k E S E,k E T D,k F B E,k F D E,k I M T,k D Q E,k D S M,k D K S,k D M J,k B K M,k B M B,k D B M,k F O E,k E O T,k F A G,k K A B,k I G F,k D T F,k E A I,k D B O,k B F I,k B K E,k B K F,k F A J,k G I J,k I G A,k D G B,k B L O,k D B J,k F M R,k F O F,k E R A,k D F G,k G R D]), ([N D E F],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k J S A,k J T Q,k K A I,k B S A,k D G S,k I K B,k B L F,k B I G,k D Q Q,k E A O,k F D T,k B L G,k F E J,k E T D,k F D E,k I M T,k B K M,k B M B,k D B M,k E J A,k I M L,k E O T,k F A G,k I K L,k G I K,k G I Q,k I G F,k B K D,k E A D,k B Q K,k B M E,k D B O,k B K F,k E A G,k E S K,k F B K,k E A I,k I Q G,k F R E,k F R F,k G M B,k G M D,k E G M,k D D E,k I L K,k I L M,k F R B,k G K D,k I I D,k B L R,k D B S,k F O Q,k G Q E,k D G J]),
-  ([P G J L],[k A A A,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k J R O,k J T Q,k K A J,k D M F,k I K B,k B L F,k E A O,k E J Q,k B L G,k D J Q,k B K M,k F D B,k I F B,k I M L,k E A D,k F D J]), ([N L M Q,N J L R],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k K A J,k K A K,k B K D,k E A D,k D R A,k B L F,k B I G,k B J I,k D T Q,k E A O,k A D T,k D K T,k B G L,k B L G,k F E J,k E A G,k E S E,k I K T,k B K M,k F O E,k I M L,k D D I,k E S K,k F D J,k I Q G,k F R A,k D F R,k E O F,k I J G,k G Q A,k G Q D,k D I M,k J T A])
-]
-private def rs19 : List (List Lit × List Cid) := [
-  ([N J L R],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k J R O,k J S A,k J T Q,k K A J,k K A K,k K A L,k B F K,k B F Q,k D T J,k E A O,k D I E,k E S F,k E T E,k F D F,k B F T,k I M T,k F O D,k B M B,k D K J,k E O T,k I G G,k G I R,k E R O,k G K E,k F O A,k B M A]), ([P L M Q],[k A A A,k A A B,k A A G,k A A I,k A A K,k A A L,k A A O,k J R O,k J T Q,k K A J,k B F K,k B F Q,k E A O,k E S F,k F D F,k B F T,k I M T,k F O D,k D K J,k I G G,k E R O,k I J J,k F M T,k E K I,k D E J,k G Q T]),
-  ([],[k A A A,k A A B,k A A E,k A A G,k A A I,k A A K,k A A L,k A A M,k A A O,k A A Q,k J R O,k K A J,k K A M,k K A O,k B F K,k B F Q,k B L F,k E A O,k B K D,k D R A,k E A D,k F E T,k B F T,k B L G,k E S E,k B G L,k B K G,k B K M,k F O D,k E A I,k I M L,k D K J,k F D J,k I J E,k D K F,k E K A])
-]
-
-private def rupSteps : StepTree := .node (.node (.node (.node (.leaf rs0) (.leaf rs1)) (.node (.leaf rs2) (.node (.leaf rs3) (.leaf rs4)))) (.node (.node (.leaf rs5) (.leaf rs6)) (.node (.leaf rs7) (.node (.leaf rs8) (.leaf rs9))))) (.node (.node (.node (.leaf rs10) (.leaf rs11)) (.node (.leaf rs12) (.node (.leaf rs13) (.leaf rs14)))) (.node (.node (.leaf rs15) (.leaf rs16)) (.node (.leaf rs17) (.node (.leaf rs18) (.leaf rs19)))))
-
-set_option maxRecDepth 8192 in
-private lemma cert_ok : checkProof initClauses origSpecs rupSteps = true := rfl
-
-theorem main : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2 := by
-  intro fn hp p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11
-  by_contra hnc
-  have he0 : EvalCl fn [N I J K] := ⟨N I J K, List.Mem.head _, p0⟩
-  have he1 : EvalCl fn [N J K L] := ⟨N J K L, List.Mem.head _, p1⟩
-  have he2 : EvalCl fn [P G I J] := ⟨P G I J, List.Mem.head _, p2⟩
-  have he3 : EvalCl fn [P K L M] := ⟨P K L M, List.Mem.head _, p3⟩
-  have he4 : EvalCl fn [N Q R S,N M O Q] := by by_contra hne; exact p4 ⟨(by cases hv : fn 12 13 14 <;> first | rfl | exact absurd ⟨N Q R S, by simp, hv⟩ hne), (by cases hv : fn 10 11 12 <;> first | rfl | exact absurd ⟨N M O Q, by simp, hv⟩ hne)⟩
-  have he5 : EvalCl fn [N Q R S] := ⟨N Q R S, List.Mem.head _, by simp only [evalLit, H.toFin]; cases hv : fn 12 13 14 <;> first | rfl | exact absurd hv p5⟩
-  have he6 : EvalCl fn [P I L O] := ⟨P I L O, List.Mem.head _, p6⟩
-  have he7 : EvalCl fn [N B D E,N O R S] := by by_contra hne; exact p7 ⟨(by cases hv : fn 1 2 3 <;> first | rfl | exact absurd ⟨N B D E, by simp, hv⟩ hne), (by cases hv : fn 11 13 14 <;> first | rfl | exact absurd ⟨N O R S, by simp, hv⟩ hne)⟩
-  have he8 : EvalCl fn [N B D E] := ⟨N B D E, List.Mem.head _, by simp only [evalLit, H.toFin]; cases hv : fn 1 2 3 <;> first | rfl | exact absurd hv p8⟩
-  have he9 : EvalCl fn [N J K O] := ⟨N J K O, List.Mem.head _, by simp only [evalLit, H.toFin]; cases hv : fn 7 8 11 <;> first | rfl | exact absurd hv p9⟩
-  have he10 : EvalCl fn [P G I L] := ⟨P G I L, List.Mem.head _, p10.1⟩
-  have he11 : EvalCl fn [P O R S] := ⟨P O R S, List.Mem.head _, p10.2⟩
-  have he12 : EvalCl fn [N J L Q] := ⟨N J L Q, List.Mem.head _, by simp only [evalLit, H.toFin]; cases hv : fn 7 9 12 <;> first | rfl | exact absurd hv p11⟩
-  have hinit : ∀ cl ∈ initClauses, EvalCl fn cl := by
-    intro cl hcl; simp only [initClauses, List.mem_cons, List.not_mem_nil, or_false] at hcl
-    rcases hcl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact he0
-    · exact he1
-    · exact he2
-    · exact he3
-    · exact he4
-    · exact he5
-    · exact he6
-    · exact he7
-    · exact he8
-    · exact he9
-    · exact he10
-    · exact he11
-    · exact he12
-  exact checkProof_sound (mono_of_packet hp) hnc hinit cert_ok
-
-end Proof_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1_H2
-
-theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2 :=
-  Proof_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1_H2.main
+theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2 := by
+  dsimp only [OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2]
+  intro h packet assumption0 assumption1 assumption2 assumption3 assumption4 assumption5 assumption6 assumption7 assumption8 assumption9 assumption10 _
+  exact ancestor_solution h packet assumption0 assumption1 assumption2 assumption3 assumption4 assumption5 assumption6 assumption7 assumption8 assumption9 assumption10

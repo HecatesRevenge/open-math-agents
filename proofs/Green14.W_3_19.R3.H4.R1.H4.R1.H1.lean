@@ -1,4491 +1,742 @@
 import OMAReductions.R_Green14_W_3_19_R3_H4_R1_H4_R1
+
+-- Step `Green14.W_3_19.R3.H4.R1.H4.R1.H1`, first proved by @Ciphore. Its statement is the merged step
+-- `Green14.W_3_19.R3.H4.R1.H4` (proofs/Green14.W_3_19.R3.H4.R1.H4.lean, by @irreg)
+-- with 1 more hypothesis, so that proof is copied below unchanged (its final theorem renamed) and applied.
 import Mathlib
-abbrev Fs:=Finset
-abbrev Zm:=ZMod
-abbrev Ms:=Multiset
-namespace OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1
-def H1:Prop:=
-  ∀ w:ℕ->Bool,w 0=true->w 348=true->
-    (∀ x:ℕ,0 < x->x < 348->w x=true->(52286:ℕ).testBit (x%19)=true)->
-    w 154=false->w 194=false->w 134=false->w 214=false->
-    w 144=true->
-    w 182=true->
-    ∃ (b:Bool) (a d:ℕ),0 < d/\a+(if b then 2 else 18)*d < 349/\
-      ∀ t:Fin 19,t.val ≤ (if b then 2 else 18)->w (a+t.val*d)=b
-def H2:Prop:=
-  ∀ w:ℕ->Bool,w 0=true->w 348=true->
-    (∀ x:ℕ,0 < x->x < 348->w x=true->(52286:ℕ).testBit (x%19)=true)->
-    w 154=false->w 194=false->w 134=false->w 214=false->
-    w 144=true->
-    w 182=false->
-    w 166=true->
-    ∃ (b:Bool) (a d:ℕ),0 < d/\a+(if b then 2 else 18)*d < 349/\
-      ∀ t:Fin 19,t.val ≤ (if b then 2 else 18)->w (a+t.val*d)=b
-def H3:Prop:=
-  ∀ w:ℕ->Bool,w 0=true->w 348=true->
-    (∀ x:ℕ,0 < x->x < 348->w x=true->(52286:ℕ).testBit (x%19)=true)->
-    w 154=false->w 194=false->w 134=false->w 214=false->
-    w 144=true->
-    w 182=false->
-    w 166=false->
-    ∃ (b:Bool) (a d:ℕ),0 < d/\a+(if b then 2 else 18)*d < 349/\
-      ∀ t:Fin 19,t.val ≤ (if b then 2 else 18)->w (a+t.val*d)=b
-theorem main:H1->H2->H3->OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1.H1:=by
-  intro h1 h2 h3 w first last support blue154 blue194 blue134 blue214 red144
-  cases h182:w 182 with
-  | true=>exact h1 w first last support blue154 blue194 blue134 blue214 red144 h182
-  | false=>
-    cases h166:w 166 with
-    | true=>exact h2 w first last support blue154 blue194 blue134 blue214 red144 h182 h166
-    | false=>exact h3 w first last support blue154 blue194 blue134 blue214 red144 h182 h166
-end OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1
-namespace OMACombCase1
-namespace OMA.Green14Packed52286
-def pt (c:Nat->Bool):=
-  ∃ (b:Bool) (a d:Nat),0 < d/\a+(if b then 2 else 18)*d < 349/\
-    ∀ t:Fin 19,t.val ≤ (if b then 2 else 18)->c (a+t.val*d)=b
-def Bit (m i:Nat):=m.testBit i=true
-@[simp] private lemma bit_or {a b i}:Bit (a ||| b) i ↔ Bit a i\/Bit b i:=by
-  simp [Bit]
-@[simp] private lemma bit_and {a b i}:Bit (a &&& b) i ↔ Bit a i/\Bit b i:=by
-  simp [Bit]
-@[simp] private lemma bit_down {a k i}:Bit (a >>> k) i ↔ Bit a (i+k):=by
-  simp [Bit,Nat.add_comm]
-lemma pr {a k i}:Bit (a <<< k) i ↔ k ≤ i/\Bit a (i-k):=by
-  simp [Bit]
-def low (n:Nat):=(1 <<< n)-1
-@[simp] private lemma bit_low {n i}:Bit (low n) i ↔ i < n:=by
-  simp [Bit,low,Nat.shiftLeft_eq]
-def ap (k a b:Nat):=(a &&& low k) ||| (b <<< k)
-lemma tv {k a b i} (hi:i < k):Bit (ap k a b) i ↔ Bit a i:=by
-  simp [ap,pr,hi,Nat.not_le_of_gt hi]
-lemma tw {k a b i} (hi:k ≤ i):Bit (ap k a b) i ↔ Bit b (i-k):=by
-  simp [ap,pr,hi,Nat.not_lt_of_ge hi]
-def af:Nat->Nat->Nat
-  | 0,m=>m
-  | n+1,m=>
-    let v:=af n m
-    v ||| (v <<< (512*2^n))
-lemma pu (n:Nat) {m:Nat} (hm:m < 2^512):af n m < 2^(512*2^n):=by
-  induction n with
-  | zero=>simpa [af] using hm
-  | succ n ih=>
-    rw [af]
-    apply Nat.or_lt_two_pow
-    · exact lt_of_lt_of_le ih (Nat.pow_le_pow_right (by decide) (by simp [Nat.pow_succ]))
-    · rw [Nat.shiftLeft_eq,Nat.pow_succ,show 512*(2^n*2)=512*2^n+512*2^n by omega,Nat.pow_add]
-      exact Nat.mul_lt_mul_of_pos_right ih (Nat.two_pow_pos _)
-lemma bj (n:Nat) {m j x:Nat} (hm:m < 2^512) (hj:j < 2^n) (hx:x < 512) :
-    Bit (af n m) (512*j+x) ↔ Bit m x:=by
-  induction n generalizing j with
-  | zero=>
-    have:j=0:=by simpa using hj
-    simp [af,this]
-  | succ n ih=>
-    rw [af,bit_or,pr]
-    by_cases h:j < 2^n
-    · have hlt:512*j+x < 512*2^n:=by omega
-      simp [Nat.not_le_of_gt hlt,ih h]
-    · have hh:j-2^n < 2^n:=by rw [Nat.pow_succ] at hj; omega
-      have hle:512*2^n ≤ 512*j+x:=by omega
-      have uq:¬ Bit (af n m) (512*j+x):=by
-        have pc:=lt_of_lt_of_le (pu n hm) (Nat.pow_le_pow_right (by decide:0 < 2) hle)
-        simp [Bit,Nat.testBit_lt_two_pow pc]
-      simp only [uq,false_or,hle,true_and]
-      rw [show 512*j+x-512*2^n=512*(j-2^n)+x by omega]
-      exact ih hh
-def ai (j m x:Nat):=Bit m (512*j+x)
-def am (c:Nat->Bool) (b:Bool) (j m:Nat):=
-  ∀ x,x < 349->ai j m x->c x=b
-lemma bh {c b j a d} (fa:am c b j a) (fd:am c b j d) :
-    am c b j (a ||| d):=
-  fun x hx h=>(bit_or.mp h).elim (fa x hx) (fd x hx)
-lemma an {c b j a d} (fa:am c b j a):am c b j (a &&& d):=
-  fun x hx h=>fa x hx (bit_and.mp h).1
-def ae (g m:Nat):=∀ j x,j < 2^g->349 ≤ x->x < 512->¬ ai j m x
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pw (g:Nat):ae g (af g (low 349)):=by
-  intro j x hj hlo hhi h
-  have:=bit_low.mp ((bj g (by decide:low 349 < 2^512) hj hhi).mp h)
-  omega
-lemma ag {g m:Nat}:ae g (m &&& af g (low 349)):=
-  fun j x hj hlo hhi h=>pw g j x hj hlo hhi (bit_and.mp h).2
-lemma ad {g a b:Nat} (ha:ae g a):ae g (a &&& b):=
-  fun j x hj hlo hhi h=>ha j x hj hlo hhi (bit_and.mp h).1
-lemma bd {g a b:Nat} (ha:ae g a) (hb:ae g b):ae g (a ||| b):=
-  fun j x hj hlo hhi h=>(bit_or.mp h).elim (ha j x hj hlo hhi) (hb j x hj hlo hhi)
-def ah (M k m:Nat):Nat:=(m >>> k) &&& M
-def au (M k m:Nat):Nat:=(m <<< k) &&& M
-def shR (M k m:Nat):Nat:=
-  if k ≤ 163 then ah M k m else ah M (k-163) (ah M 163 m)
-def shL (M k m:Nat):Nat:=
-  if k ≤ 163 then au M k m else au M (k-163) (au M 163 m)
-lemma ar {g k m:Nat}:ae g (ah (af g (low 349)) k m):=ag
-lemma ao {g k m:Nat}:ae g (au (af g (low 349)) k m):=ag
-lemma bl {g k m:Nat}:ae g (shR (af g (low 349)) k m):=by
-  unfold shR; split_ifs <;> exact ag
-lemma bm {g k m:Nat}:ae g (shL (af g (low 349)) k m):=by
-  unfold shL; split_ifs <;> exact ag
-lemma aj {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 163)
-    (hm:ae g m) (h:ai j (ah (af g (low 349)) k m) x) :
-    x+k < 349/\ai j m (x+k):=by
-  have h1:Bit m (512*j+(x+k)):=by
-    simpa [Nat.add_assoc] using bit_down.mp (bit_and.mp h).1
-  by_cases hlt:x+k < 349
-  · exact ⟨hlt,h1⟩
-  · exact False.elim (hm j (x+k) hj (by omega) (by omega) h1)
-lemma bc {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 163)
-    (hm:ae g m) (h:ai j (au (af g (low 349)) k m) x) :
-    k ≤ x/\ai j m (x-k):=by
-  obtain ⟨hle,hb⟩:=pr.mp (bit_and.mp h).1
-  by_cases hkx:k ≤ x
-  · refine ⟨hkx,?_⟩
-    simpa [ai,show 512*j+x-k=512*j+(x-k) by omega] using hb
-  · cases j with
-    | zero=>omega
-    | succ j'=>
-      have us:512*(j'+1)+x-k=512*j'+(512+x-k):=by omega
-      rw [us] at hb
-      exact False.elim (hm j' (512+x-k) (by omega) (by omega) (by omega) hb)
-lemma be {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 326)
-    (hm:ae g m) (h:ai j (shR (af g (low 349)) k m) x) :
-    x+k < 349/\ai j m (x+k):=by
-  unfold shR at h
-  split_ifs at h with h74
-  · exact aj hj hx h74 hm h
-  · obtain ⟨h1,hb1⟩:=aj hj hx (by omega) ar h
-    obtain ⟨h2,hb2⟩:=aj hj h1 (by decide) hm hb1
-    exact ⟨by omega,by simpa [ai,show x+(k-163)+163=x+k by omega] using hb2⟩
-lemma pb {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 326)
-    (hm:ae g m) (h:ai j (shL (af g (low 349)) k m) x) :
-    k ≤ x/\ai j m (x-k):=by
-  unfold shL at h
-  split_ifs at h with h74
-  · exact bc hj hx h74 hm h
-  · obtain ⟨h1,hb1⟩:=bc hj hx (by omega) ao h
-    obtain ⟨h2,hb2⟩:=bc hj (by omega) (by decide) hm hb1
-    exact ⟨by omega,by simpa [ai,show x-(k-163)-163=x-k by omega] using hb2⟩
-def pe (M d r:Nat):Nat:=
-  let r1:=shR M d r
-  let r2:=shR M d r1
-  (r1 &&& r2) ||| shL M d (r &&& r2) ||| shL M d (shL M d (r &&& r1))
-lemma pd {c:Nat->Bool} {j g d r:Nat}
-    (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 174)
-    (hm:ae g r) (fr:am c true j r) :
-    am c false j (pe (af g (low 349)) d r):=by
-  intro x hx hh
-  unfold pe at hh
-  have no3 (a:Nat) (hb:a+2*d < 349) (h0:c a=true) (h1:c (a+d)=true) (h2:c (a+2*d)=true):False:=by
-    apply hn
-    refine ⟨true,a,d,hd,hb,?_⟩
-    intro t ht
-    change t.val ≤ 2 at ht
-    have hv:t.val=0\/t.val=1\/t.val=2:=by omega
-    rcases hv with h | h | h
-    · simpa [h] using h0
-    · simpa [h] using h1
-    · simpa [h] using h2
-  rcases bit_or.mp hh with h | h
-  · rcases bit_or.mp h with h | h
-    · obtain ⟨h1,h2⟩:=bit_and.mp h
-      obtain ⟨hx1,br1⟩:=be hj hx (by omega) hm h1
-      obtain ⟨hx1',br1'⟩:=be hj hx (by omega) bl h2
-      obtain ⟨hx2,br2⟩:=be hj hx1' (by omega) hm br1'
-      have c1:=fr _ hx1 br1
-      have c2:=fr _ hx2 br2
-      cases hc:c x with
-      | false=>rfl
-      | true=>exact False.elim (no3 x (by omega) hc c1 (by simpa [show x+d+d=x+2*d by omega] using c2))
-    · obtain ⟨hdx,h'⟩:=pb hj hx (by omega) (ad hm) h
-      obtain ⟨b0,b2⟩:=bit_and.mp h'
-      obtain ⟨hx1,br1⟩:=be hj (by omega) (by omega) bl b2
-      obtain ⟨hx2,br2⟩:=be hj hx1 (by omega) hm br1
-      have c0:=fr _ (by omega) b0
-      have c2:=fr _ hx2 br2
-      cases hc:c x with
-      | false=>rfl
-      | true=>
-        exact False.elim (no3 (x-d) (by omega) c0
-          (by simpa [show x-d+d=x by omega] using hc)
-          (by simpa [show x-d+2*d=x-d+d+d by omega] using c2))
-  · obtain ⟨hdx1,h1⟩:=pb hj hx (by omega) bm h
-    obtain ⟨hdx2,h2⟩:=pb hj (by omega) (by omega) (ad hm) h1
-    obtain ⟨b0,b1⟩:=bit_and.mp h2
-    obtain ⟨hx1,br1⟩:=be hj (by omega) (by omega) hm b1
-    have c0:=fr _ (by omega) b0
-    have c1:=fr _ hx1 br1
-    cases hc:c x with
-    | false=>rfl
-    | true=>
-      exact False.elim (no3 (x-d-d) (by omega) c0 c1
-        (by simpa [show x-d-d+2*d=x by omega] using hc))
-def ak (c:Nat->Bool) (j d n m:Nat):=
-  ∀ a,a < 349->ai j m a->a+(n-1)*d < 349/\∃ t < n,c (a+t*d)=true
-def Run (c:Nat->Bool) (j d n m:Nat):=
-  ∀ a,a < 349->ai j m a->a+(n-1)*d < 349/\∀ t < n,c (a+t*d)=false
-lemma tu {c j d b} (fb:am c false j b):Run c j d 1 b:=by
-  intro a ha h
-  refine ⟨by simp; omega,?_⟩
-  intro t ht
-  have ht0:t=0:=by omega
-  subst ht0
-  simpa using fb a ha h
-lemma av {c j g d p q m1 m2}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hm2:ae g m2)
-    (h1:Run c j d p m1) (h2:Run c j d q m2) :
-    Run c j d (p+q) (m1 &&& ah (af g (low 349)) (p*d) m2):=by
-  intro a ha h
-  obtain ⟨b1,b2⟩:=bit_and.mp h
-  obtain ⟨ha2,bm2⟩:=aj hj ha hpd hm2 b2
-  obtain ⟨hb1,hf1⟩:=h1 a ha b1
-  obtain ⟨hb2,hf2⟩:=h2 (a+p*d) ha2 bm2
-  have ud:(p+q-1)*d=p*d+(q-1)*d:=by
-    rw [← Nat.add_mul]; congr 1; omega
-  refine ⟨by rw [ud]; omega,?_⟩
-  intro t ht
-  by_cases htp:t < p
-  · exact hf1 t htp
-  · have hq':=hf2 (t-p) (by omega)
-    have heq:a+p*d+(t-p)*d=a+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rwa [heq] at hq'
-lemma qe {c j g d} (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 19) :
-    ak c j d 19
-      (ah (af g (low 349)) (6*d)
-        (ah (af g (low 349)) (6*d)
-          (ah (af g (low 349)) (6*d) (af g (low 349))))):=by
-  intro a ha h
-  obtain ⟨h1,b1⟩:=aj hj ha (by omega) ar h
-  obtain ⟨h2,b2⟩:=aj hj h1 (by omega) ar b1
-  obtain ⟨h3,_⟩:=aj hj h2 (by omega) (pw g) b2
-  have pc:a+18*d < 349:=by omega
-  refine ⟨pc,?_⟩
-  by_contra! hall
-  apply hn
-  refine ⟨false,a,d,hd,pc,?_⟩
-  intro t _
-  have hne:=hall t.val t.isLt
-  cases hc:c (a+t.val*d) with
-  | false=>rfl
-  | true=>exact False.elim (hne hc)
-lemma bg {c j d n m1 m2} (h1:ak c j d n m1) (h2:ak c j d n m2) :
-    ak c j d n (m1 ||| m2):=
-  fun a ha h=>(bit_or.mp h).elim (h1 a ha) (h2 a ha)
-lemma oy {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 326) (hmr:ae g r)
-    (hs:ak c j d (p+q) st) (hr:Run c j d q r) :
-    ak c j d p (st &&& shR (af g (low 349)) (p*d) r):=by
-  intro a ha h
-  obtain ⟨b1,b2⟩:=bit_and.mp h
-  obtain ⟨hb,t,ht,hct⟩:=hs a ha b1
-  obtain ⟨ha2,br⟩:=be hj ha hpd hmr b2
-  obtain ⟨_,hfr⟩:=hr (a+p*d) ha2 br
-  have hle:(p-1)*d ≤ (p+q-1)*d:=Nat.mul_le_mul_right d (by omega)
-  refine ⟨by omega,?_⟩
-  by_cases htp:t < p
-  · exact ⟨t,htp,hct⟩
-  · have hf:=hfr (t-p) (by omega)
-    have heq:a+p*d+(t-p)*d=a+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rw [heq,hct] at hf
-    exact Bool.noConfusion hf
-lemma bk {c j g d p q st r}
-    (hj:j < 2^g) (_hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 326) (hmst:ae g st)
-    (hs:ak c j d (p+q) st) (hr:Run c j d p r) :
-    ak c j d q (shL (af g (low 349)) (p*d) (st &&& r)):=by
-  intro a ha h
-  obtain ⟨hpa,hsr⟩:=pb hj ha hpd (ad hmst) h
-  obtain ⟨bst,br⟩:=bit_and.mp hsr
-  obtain ⟨hb,t,ht,hct⟩:=hs (a-p*d) (by omega) bst
-  obtain ⟨_,hfr⟩:=hr (a-p*d) (by omega) br
-  have ud:(p+q-1)*d=p*d+(q-1)*d:=by
-    rw [← Nat.add_mul]; congr 1; omega
-  refine ⟨by rw [ud] at hb; omega,?_⟩
-  by_cases htp:t < p
-  · have hf:=hfr t htp
-    rw [hct] at hf
-    exact Bool.noConfusion hf
-  · refine ⟨t-p,by omega,?_⟩
-    have heq:a+(t-p)*d=a-p*d+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rwa [heq]
-lemma ba {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hmr:ae g r)
-    (hs:ak c j d (p+q) st) (hr:Run c j d q r) :
-    ak c j d p (st &&& ah (af g (low 349)) (p*d) r):=by
-  have h:=oy hj hp hq (by omega) hmr hs hr
-  simpa [shR,hpd] using h
-lemma aq {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hmst:ae g st)
-    (hs:ak c j d (p+q) st) (hr:Run c j d p r) :
-    ak c j d q (au (af g (low 349)) (p*d) (st &&& r)):=by
-  have h:=bk hj hp hq (by omega) hmst hs hr
-  simpa [shL,hpd] using h
-lemma qf {c j g d st b}
-    (hj:j < 2^g) (hd:d ≤ 163) (hmst:ae g st) (hmb:ae g b)
-    (hs:ak c j d 2 st) (fb:am c false j b) :
-    am c true j
-      ((st &&& ah (af g (low 349)) d b) ||| au (af g (low 349)) d (st &&& b)):=by
-  intro x hx h
-  rcases bit_or.mp h with h1 | h2
-  · obtain ⟨bst,br⟩:=bit_and.mp h1
-    obtain ⟨_,t,ht,hct⟩:=hs x hx bst
-    obtain ⟨hx1,bb⟩:=aj hj hx hd hmb br
-    have hf1:=fb _ hx1 bb
-    have hv:t=0\/t=1:=by omega
-    rcases hv with rfl | rfl
-    · simpa using hct
-    · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-  · obtain ⟨hdx,hsb⟩:=bc hj hx hd (ad hmst) h2
-    obtain ⟨bst,bb⟩:=bit_and.mp hsb
-    obtain ⟨_,t,ht,hct⟩:=hs (x-d) (by omega) bst
-    have hf0:=fb _ (by omega) bb
-    have hv:t=0\/t=1:=by omega
-    rcases hv with rfl | rfl
-    · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-    · rw [Nat.one_mul,show x-d+d=x by omega] at hct; exact hct
-lemma bo {c j g d st b}
-    (hj:j < 2^g) (hd:2*d ≤ 163) (hmst:ae g st) (hmb:ae g b)
-    (hs:ak c j d 3 st) (fb:am c false j b) :
-    am c true j
-      (((st &&& ah (af g (low 349)) d b &&& ah (af g (low 349)) (2*d) b) |||
-        au (af g (low 349)) d (st &&& b &&& ah (af g (low 349)) (2*d) b)) |||
-       au (af g (low 349)) (2*d) (st &&& b &&& ah (af g (low 349)) d b)):=by
-  intro x hx h
-  rcases bit_or.mp h with h12 | h3
-  · rcases bit_or.mp h12 with h1 | h2
-    · obtain ⟨h1a,br2⟩:=bit_and.mp h1
-      obtain ⟨bst,br1⟩:=bit_and.mp h1a
-      obtain ⟨_,t,ht,hct⟩:=hs x hx bst
-      obtain ⟨hx1,bb1⟩:=aj hj hx (by omega) hmb br1
-      obtain ⟨hx2,bb2⟩:=aj hj hx hd hmb br2
-      have hf1:=fb _ hx1 bb1
-      have hf2:=fb _ hx2 bb2
-      have hv:t=0\/t=1\/t=2:=by omega
-      rcases hv with rfl | rfl | rfl
-      · simpa using hct
-      · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-      · rw [hf2] at hct; exact Bool.noConfusion hct
-    · obtain ⟨hdx,h'⟩:=bc hj hx (by omega) (ad (ad hmst)) h2
-      obtain ⟨h2a,br2⟩:=bit_and.mp h'
-      obtain ⟨bst,bb0⟩:=bit_and.mp h2a
-      obtain ⟨_,t,ht,hct⟩:=hs (x-d) (by omega) bst
-      obtain ⟨hx2,bb2⟩:=aj hj (by omega) hd hmb br2
-      have hf0:=fb _ (by omega) bb0
-      have hf2:=fb _ hx2 bb2
-      have hv:t=0\/t=1\/t=2:=by omega
-      rcases hv with rfl | rfl | rfl
-      · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-      · rw [Nat.one_mul,show x-d+d=x by omega] at hct; exact hct
-      · rw [hf2] at hct; exact Bool.noConfusion hct
-  · obtain ⟨hdx,h'⟩:=bc hj hx hd (ad (ad hmst)) h3
-    obtain ⟨h3a,br1⟩:=bit_and.mp h'
-    obtain ⟨bst,bb0⟩:=bit_and.mp h3a
-    obtain ⟨_,t,ht,hct⟩:=hs (x-2*d) (by omega) bst
-    obtain ⟨hx1,bb1⟩:=aj hj (by omega) (by omega) hmb br1
-    have hf0:=fb _ (by omega) bb0
-    have hf1:=fb _ hx1 bb1
-    have hv:t=0\/t=1\/t=2:=by omega
-    rcases hv with rfl | rfl | rfl
-    · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-    · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-    · simpa [show x-2*d+2*d=x by omega] using hct
-def pf (M d b:Nat):Nat:=
-  let b1:=b
-  let b2:=b1 &&& ah M (1*d) b1
-  let b3:=b2 &&& ah M (2*d) b1
-  let b4:=b2 &&& ah M (2*d) b2
-  let b5:=b3 &&& ah M (3*d) b2
-  let b9:=b5 &&& ah M (5*d) b4
-  let b10:=b5 &&& ah M (5*d) b5
-  let qa:=ah M (6*d) (ah M (6*d) (ah M (6*d) M))
-  let l19:=qa &&& shR M (10*d) b9
-  let r19:=shL M (10*d) (qa &&& b10)
-  let qb:=l19
-  let l10:=qb &&& ah M (5*d) b5
-  let r10:=au M (5*d) (qb &&& b5)
-  let st9:=r19
-  let l9:=st9 &&& ah M (5*d) b4
-  let r9:=au M (5*d) (st9 &&& b5)
-  let st5:=l10 ||| r10 ||| l9
-  let l5:=st5 &&& ah M (3*d) b2
-  let r5:=au M (3*d) (st5 &&& b3)
-  let st4:=r9
-  let l4:=st4 &&& ah M (2*d) b2
-  let r4:=au M (2*d) (st4 &&& b2)
-  let st2:=r5 ||| l4 ||| r4
-  let st3:=l5
-  let f2:=(st2 &&& ah M d b) ||| au M d (st2 &&& b)
-  let f3:=(st3 &&& ah M d b &&& ah M (2*d) b) |||
-            au M d (st3 &&& b &&& ah M (2*d) b) |||
-            au M (2*d) (st3 &&& b &&& ah M d b)
-  f2 ||| f3
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma lf {c:Nat->Bool} {j g d b:Nat}
-    (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 19)
-    (hmb:ae g b) (fb:am c false j b) :
-    am c true j (pf (af g (low 349)) d b):=by
-  let M:=af g (low 349)
-  let b1:=b
-  have hr1:Run c j d 1 b1:=tu fb
-  have hm1:ae g b1:=hmb
-  let b2:=b1 &&& ah M (1*d) b1
-  have hr2:Run c j d 2 b2:=av (p:=1) (q:=1) hj (by decide) (by decide) (by omega) hm1 hr1 hr1
-  have hm2:ae g b2:=ad hm1
-  let b3:=b2 &&& ah M (2*d) b1
-  have hr3:Run c j d 3 b3:=av (p:=2) (q:=1) hj (by decide) (by decide) (by omega) hm1 hr2 hr1
-  have hm3:ae g b3:=ad hm2
-  let b4:=b2 &&& ah M (2*d) b2
-  have hr4:Run c j d 4 b4:=av (p:=2) (q:=2) hj (by decide) (by decide) (by omega) hm2 hr2 hr2
-  have hm4:ae g b4:=ad hm2
-  let b5:=b3 &&& ah M (3*d) b2
-  have hr5:Run c j d 5 b5:=av (p:=3) (q:=2) hj (by decide) (by decide) (by omega) hm2 hr3 hr2
-  have hm5:ae g b5:=ad hm3
-  let b9:=b5 &&& ah M (5*d) b4
-  have hr9:Run c j d 9 b9:=av (p:=5) (q:=4) hj (by decide) (by decide) (by omega) hm4 hr5 hr4
-  have hm9:ae g b9:=ad hm5
-  let b10:=b5 &&& ah M (5*d) b5
-  have ue:Run c j d 10 b10:=av (p:=5) (q:=5) hj (by decide) (by decide) (by omega) hm5 hr5 hr5
-  have uw:ae g b10:=ad hm5
-  let qa:=ah M (6*d) (ah M (6*d) (ah M (6*d) M))
-  have h19:ak c j d 19 qa:=qe hj hn hd hd'
-  have un:ae g qa:=ar
-  let l19:=qa &&& shR M (10*d) b9
-  have ut:ak c j d 10 l19:=oy (p:=10) (q:=9) hj (by decide) (by decide) (by omega) hm9 h19 hr9
-  let r19:=shL M (10*d) (qa &&& b10)
-  have ur:ak c j d 9 r19:=bk (p:=10) (q:=9) hj (by decide) (by decide) (by omega) un h19 ue
-  let qb:=l19
-  have h10:ak c j d 10 qb:=ut
-  have uo:ae g qb:=(ad un)
-  let l10:=qb &&& ah M (5*d) b5
-  have uu:ak c j d 5 l10:=ba (p:=5) (q:=5) hj (by decide) (by decide) (by omega) hm5 h10 hr5
-  let r10:=au M (5*d) (qb &&& b5)
-  have ue:ak c j d 5 r10:=aq (p:=5) (q:=5) hj (by decide) (by decide) (by omega) uo h10 hr5
-  let st9:=r19
-  have h9:ak c j d 9 st9:=ur
-  have ms9:ae g st9:=bm
-  let l9:=st9 &&& ah M (5*d) b4
-  have hl9:ak c j d 5 l9:=ba (p:=5) (q:=4) hj (by decide) (by decide) (by omega) hm4 h9 hr4
-  let r9:=au M (5*d) (st9 &&& b5)
-  have hr9:ak c j d 4 r9:=aq (p:=5) (q:=4) hj (by decide) (by decide) (by omega) ms9 h9 hr5
-  let st5:=l10 ||| r10 ||| l9
-  have h5:ak c j d 5 st5:=bg (bg uu ue) hl9
-  have ms5:ae g st5:=bd (bd (ad uo) ao) (ad ms9)
-  let l5:=st5 &&& ah M (3*d) b2
-  have hl5:ak c j d 3 l5:=ba (p:=3) (q:=2) hj (by decide) (by decide) (by omega) hm2 h5 hr2
-  let r5:=au M (3*d) (st5 &&& b3)
-  have hr5:ak c j d 2 r5:=aq (p:=3) (q:=2) hj (by decide) (by decide) (by omega) ms5 h5 hr3
-  let st4:=r9
-  have h4:ak c j d 4 st4:=hr9
-  have ms4:ae g st4:=ao
-  let l4:=st4 &&& ah M (2*d) b2
-  have hl4:ak c j d 2 l4:=ba (p:=2) (q:=2) hj (by decide) (by decide) (by omega) hm2 h4 hr2
-  let r4:=au M (2*d) (st4 &&& b2)
-  have hr4:ak c j d 2 r4:=aq (p:=2) (q:=2) hj (by decide) (by decide) (by omega) ms4 h4 hr2
-  let st2:=r5 ||| l4 ||| r4
-  have h2:ak c j d 2 st2:=(bg (bg hr5 hl4) hr4)
-  have ms2:ae g st2:=(bd (bd ao (ad ms4)) ao)
-  let st3:=l5
-  have h3:ak c j d 3 st3:=hl5
-  have ms3:ae g st3:=(ad ms5)
-  exact bh (qf hj (by omega) ms2 hmb h2 fb) (bo hj (by omega) ms3 hmb h3 fb)
-def bf (f:Nat->Nat):Nat->Nat
-  | 0=>0
-  | n+1=>bf f n ||| f (n+1)
-lemma pa {c b j n f} (h:∀ d,0 < d->d ≤ n->am c b j (f d)) :
-    am c b j (bf f n):=by
-  induction n with
-  | zero=>intro x _ hh; simp [bf,ai,Bit] at hh
-  | succ n ih=>
-    exact bh (ih (fun d hd hb=>h d hd (by omega))) (h (n+1) (by omega) (by omega))
-def aw:=Nat × Nat
-def le (c:Nat->Bool) (j:Nat) (s:aw):=
-  am c true j s.1/\am c false j s.2
-def ld (c:Nat->Bool) (g j:Nat) (s:aw):=
-  le c j s/\ae g s.1/\ae g s.2
-def uc (M:Nat) (s:aw):aw:=
-  let b:=(s.2 ||| bf (fun d=>pe M d s.1) 174) &&& M
-  ((s.1 ||| bf (fun d=>pf M d b) 19) &&& M,b)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pz {c j g s} (hj:j < 2^g) (hn:¬ pt c) (hs:ld c g j s) :
-    ld c g j (uc (af g (low 349)) s):=by
-  unfold uc
-  let b:=(s.2 ||| bf (fun d=>pe (af g (low 349)) d s.1) 174) &&& af g (low 349)
-  have fb:am c false j b:=
-    an (bh hs.1.2 (pa (n:=174) fun d hd hb=>pd hj hn hd hb hs.2.1 hs.1.1))
-  have fr:am c true j ((s.1 ||| bf (fun d=>pf (af g (low 349)) d b) 19) &&& af g (low 349)):=
-    an (bh hs.1.1 (pa (n:=19) fun d hd hb=>lf hj hn hd hb ag fb))
-  exact ⟨⟨fr,fb⟩,ag,ag⟩
-def ps (M:Nat):Nat->aw->aw
-  | 0,s=>s
-  | n+1,s=>ps M n (uc M s)
-lemma ox {c j g} (hj:j < 2^g) (hn:¬ pt c) (n:Nat) (s:aw)
-    (hs:ld c g j s):ld c g j (ps (af g (low 349)) n s):=by
-  induction n generalizing s with
-  | zero=>exact hs
-  | succ n ih=>exact ih _ (pz hj hn hs)
-def bi:Nat->Nat->Nat
-  | 0,m=>m
-  | n+1,m=>
-    let v:=bi n m
-    v ||| (v >>> (2^n))
-lemma px (n m i) (h:Bit (bi n m) i):∃ x < 2^n,Bit m (i+x):=by
-  induction n generalizing i with
-  | zero=>exact ⟨0,by decide,by simpa [bi] using h⟩
-  | succ n ih=>
-    rcases bit_or.mp h with h | h
-    · obtain ⟨x,hx,hb⟩:=ih _ h
-      exact ⟨x,by rw [Nat.pow_succ]; omega,hb⟩
-    · obtain ⟨x,hx,hb⟩:=ih _ (bit_down.mp h)
-      exact ⟨2^n+x,by rw [Nat.pow_succ]; omega,by simpa [Nat.add_assoc] using hb⟩
-def qh (g size M:Nat) (s:aw):Bool:=
-  let ty:=s.1 &&& s.2 &&& M
-  let ua:=af g 1 &&& low (512*size)
-  (bi 9 ty &&& ua) == ua
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pg {c j g n s} (hj:j < 2^g) (hj':j < n) (hs:le c j s) :
-    qh g n (af g (low 349)) s ≠ true:=by
-  intro h
-  have hh:=beq_iff_eq.mp h
-  have ub:Bit (af g 1 &&& low (512*n)) (512*j):=by
-    apply bit_and.mpr
-    refine ⟨?_,bit_low.mpr (by omega)⟩
-    exact (bj g (m:=1) (x:=0) (by decide) hj (by decide)).mpr (by rfl)
-  rw [← hh] at ub
-  obtain ⟨x,hx,hc⟩:=px 9 _ _ (bit_and.mp ub).1
-  obtain ⟨colors,mask⟩:=bit_and.mp hc
-  have hx':=bit_low.mp ((bj g (by decide:low 349 < 2^512) hj hx).mp mask)
-  obtain ⟨hr,hb⟩:=bit_and.mp colors
-  exact Bool.noConfusion ((hs.1 x hx' hr).symm.trans (hs.2 x hx' hb))
-structure Block where
-  size:Nat
-  red:Nat
-  blue:Nat
-  tailCode:Nat
-def up (s:aw) (next:Nat):Block:=⟨1,s.1,s.2,next⟩
-def as:Nat->Nat->aw->Block
-  | 0,code,s=>up s code
-  | h+1,code,s=>
-    if code%2=0 then up s (code >>> 1) else
-    let p:=(code >>> 1)%512
-    let bit:=1 <<< p
-    let l:=as h (code >>> 10) (s.1 ||| bit,s.2)
-    let r:=as h l.tailCode (s.1,s.2 ||| bit)
-    ⟨l.size+r.size,ap (512*l.size) l.red r.red,
-      ap (512*l.size) l.blue r.blue,r.tailCode⟩
-lemma al {c b p m} (h:am c b 0 m) (hp:c p=b) :
-    am c b 0 (m ||| (1 <<< p)):=by
-  intro x hx he
-  rcases bit_or.mp he with h1 | h2
-  · exact h x hx h1
-  · have e:p=x:=by simpa [ai,Bit,Nat.shiftLeft_eq,Nat.testBit_two_pow] using h2
-    exact e ▸ hp
-lemma oz {c b j n a d} (hj:j < n) (h:am c b j a) :
-    am c b j (ap (512*n) a d):=
-  fun x hx hb=>h x hx ((tv (by omega:512*j+x < 512*n)).mp hb)
-lemma bn {c b j n a d} (h:am c b j d) :
-    am c b (n+j) (ap (512*n) a d):=by
-  intro x hx hb
-  have he:=(tw (by omega:512*n ≤ 512*(n+j)+x)).mp hb
-  exact h x hx (by simpa [ai,show 512*(n+j)+x-512*n=512*j+x by omega] using he)
-lemma lg {c} (h code s) (hs:le c 0 s) :
-    let z:=as h code s
-    ∃ j < z.size,le c j (z.red,z.blue):=by
-  induction h generalizing code s with
-  | zero=>exact ⟨0,Nat.zero_lt_succ _,hs⟩
-  | succ h ih=>
-    simp only [as]
-    split
-    · exact ⟨0,Nat.zero_lt_succ _,hs⟩
-    · let p:=(code >>> 1)%512
-      let l:=as h (code >>> 10) (s.1 ||| (1 <<< p),s.2)
-      cases hp:c p with
-      | true=>
-        obtain ⟨j,hj,hv⟩:=ih (code >>> 10) (s.1 ||| (1 <<< p),s.2) ⟨al hs.1 hp,hs.2⟩
-        exact ⟨j,lt_of_lt_of_le hj (Nat.le_add_right ..),oz hj hv.1,oz hj hv.2⟩
-      | false=>
-        obtain ⟨j,hj,hv⟩:=ih l.tailCode (s.1,s.2 ||| (1 <<< p)) ⟨hs.1,al hs.2 hp⟩
-        exact ⟨l.size+j,Nat.add_lt_add_left hj l.size,bn hv.1,bn hv.2⟩
-def qc (g rounds height code:Nat) (s:aw):Bool:=
-  let z:=as (height+1) code s
-  let M:=af g (low 349)
-  decide (z.size ≤ 2^g) && qh g z.size M (ps M rounds (z.red &&& M,z.blue &&& M))
-def aa (s:aw):=∀ c,¬ pt c->le c 0 s->False
-lemma qg {g rounds height code:Nat} {s} (h:qc g rounds height code s=true) :
-    aa s:=by
-  intro c hn hs
-  obtain ⟨j,hj,hv⟩:=lg (height+1) code s hs
-  simp only [qc,Bool.and_eq_true,decide_eq_true_eq] at h
-  have hj':=lt_of_lt_of_le hj h.1
-  have hvm:ld c g j ( (as (height+1) code s).red &&& af g (low 349),
-                            (as (height+1) code s).blue &&& af g (low 349) ):=
-    ⟨⟨an hv.1,an hv.2⟩,ag,ag⟩
-  exact pg hj' hj (ox hj' hn rounds _ hvm).1 h.2
-lemma ac (p:Nat) {r b:Nat}
-    (hl:aa (r ||| (1 <<< p),b)) (hr:aa (r,b ||| (1 <<< p))) :
-    aa (r,b):=by
-  intro c hn hs
-  cases hp:c p with
-  | true=>exact hl c hn ⟨al hs.1 hp,hs.2⟩
-  | false=>exact hr c hn ⟨hs.1,al hs.2 hp⟩
-def tz (m:Nat):=∀ x,x < 349->Bit m x->Bit m (348-x)
-lemma tx {c:Nat->Bool} (h:pt (fun x=>c (348-x))):pt c:=by
-  obtain ⟨b,a,d,hd,hb,hm⟩:=h
-  let L:Nat:=if b then 2 else 18
-  change a+L*d < 349 at hb
-  refine ⟨b,348-(a+L*d),d,hd,by change 348-(a+L*d)+L*d < 349; omega,?_⟩
-  intro t ht
-  change t.val ≤ L at ht
-  have hL:L ≤ 18:=by cases b <;> decide
-  have ht':L-t.val < 19:=by omega
-  have hmul:=Nat.mul_le_mul_right d ht
-  have uv:=hm ⟨L-t.val,ht'⟩ (by change L-t.val ≤ L; omega)
-  have heq:348-(a+(L-t.val)*d)=348-(a+L*d)+t.val*d:=by
-    rw [Nat.sub_mul]; omega
-  simpa only [heq] using uv
-lemma sym_branch (u:Nat) {r b:Nat}
-    (hr:tz r) (hb:tz b)
-    (h1:aa (r ||| (1 <<< u),b))
-    (h2:aa (r,b ||| (1 <<< u) ||| (1 <<< (348-u)))) :
-    aa (r,b):=by
-  intro c hn hs
-  cases hu1:c u with
-  | true=>exact h1 c hn ⟨al hs.1 hu1,hs.2⟩
-  | false=>
-    cases hu2:c (348-u) with
-    | false=>exact h2 c hn ⟨hs.1,al (al hs.2 hu1) hu2⟩
-    | true=>
-      let c':=fun x=>c (348-x)
-      have hn':¬ pt c':=fun hg=>hn (tx hg)
-      have hr':am c' true 0 r:=fun x hx hbit=>by
-        simpa [c'] using hs.1 (348-x) (by omega) (by simpa [ai] using hr x hx (by simpa [ai] using hbit))
-      have hb':am c' false 0 b:=fun x hx hbit=>by
-        simpa [c'] using hs.2 (348-x) (by omega) (by simpa [ai] using hb x hx (by simpa [ai] using hbit))
-      exact h1 c' hn' ⟨al hr' (by simpa [c'] using hu2),hb'⟩
-lemma sym_of_decide {m:Nat}
-    (h:∀ x:Fin 349,m.testBit x.val=true->m.testBit (348-x.val)=true) :
-    tz m:=fun x hx hb=>h ⟨x,hx⟩ hb
-theorem ab (g rounds height code:ℕ) {s:aw}
-    (ok:qc g rounds height code s=true):aa s:=qg ok
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem ul:aa (0x1000000000000000000000000000000000000000004010000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=
-  ac 210
-    (ac 98
-    (ac 136
-    (ab 6 7 10 0x15e7d42bc9f0c715e30827c27d4d16b13660cf931c19b53c9b89db0e2764cc53c99936af98efa8e88ed0ed266fa95e3821d366cc19032bc744744e5c0a0dd53c396b5a3e39629ecd8e9ad657bead48fb30475 (by decide +kernel))
-    (ac 115
-    (ab 9 7 15 0xa117329e23e44c6ad731e71ab77d836a43a29c84e5d113b0c32be998d593b64c4e58377da901e98630e60c768f635664c66d033064db825a9122721da3ce73df515f39e6a43ac638fab9ea7a9a949611a92c23b5b71ab0c71033a6a685093715f6a5752c2cd844c7e503276c383d98e3ada70744a696174d4f1c113327644c50ba2af8835c13f2d393764c53ce98c91d11c118efaa72c1bbe30e14f60de716126e3369489c89c94f4a58373c3b5b71d311313947c9b8e9a9ecd8e98f39068ed6ad5f26ec9831c4e4e7b82a7875a3e4dd8377c9b1e429e12915f7d453d4d795736ac53c5358714f2d6356af8a79734edf574c6ac61c4e59b79c66c57dab7d5a91d335635674c6ad7326e2e61d6e9a9e1134e4a793718774c61cb09a979c7966c3ac9d89dbce2e627640d4f13b44c9bb56d3bbe29e30e79dc11ab19b79da91d13ea12929b06b823a2336f3b52e782024e4b08a6b824785cd4d3825847966c41acd9f56a5df4cc3ea272a7b8214f705cf1ab42e252f389cb6ed48e08d48a78fba666a53926efabbec195e3821da27666d4f2d63ac2a942224202d5844dab3a69d8e9ad610377ce9876880bce74d731133a6a7b363ecaf08927c44c8196b20d15f8143a681bbe1da3ede766c5ccd58afa511d353d9b2d6fab5214222412983461df574c7d5e77041d3835c173c6ace983b5ab1011d37060d1d37e5a70d59da4dc7d4915d353d9b77c74c74c74ddf12979e0d0e99e753c53c89abe945f56a43564493ec983b45acc394f7d461c74d4f13929ee78e99cf64e0d704326fa89d8af18729e8184e54f3ac44c53d031d64dd93835df1d11ab25185e0d0898eb4a2fac0a40a7d5e711323edb88988994f40c29e9d95e0af53ceb77da960cc1 (by decide +kernel))
-    (ab 9 9 18 0x1290ed6ac3e5c10f906acf9704ed815998c41da1da94b821f24ec112252e09dad38768f972dcd8644b21e4751922e64ec73d6b0ef61c2d461c7d98eaf87d863abe0c73756b1a961d1f26e7c81e4c198e1467786398327c2d4648fb1030c727c4db3611e31c186ad9ab2762e680cd4ad65189b61cc1a3e0c31363ca6e768648c38c3b567c8c39a90e0ae62064cd8726eef84a40ea818eb69d731f6352c387ca6ed58ef928b52c19da57ba21271274ec1da9d98331c2d66e91f0d49c179cdb9cf53d295cc3061c13753b31c3b4778dd4a58707695e2d45cc3c83b4b50f2ef98e1ba1da3ca52102b8294942af84a4c19429bbea30e10177c79c8fb52af8af9a90a330e80ae641a7dc69ce79872beb98af9873eed49f61f63065ccd48b99a93ed5f0d4a76c39f21ab61c53cef8b5356b981e5a93eced0778649df3a643274da947d870ef064b9a35672c64bbe3ead4a3e432814faa26af8508a795f6a4fb66444c3a20a127c80b826a55f40c40450880abe1920c71d42a942352c39deb987343a250a9ee5831d730af0ed2854f70457da93ec0c3a02e89422be1cf3ee63ae60aa1e4fb70430e3ecafc1a3ce61cfbc322e67ddf56a51f4a54d0818ef08f8aa64a9a23e53c9b8e5b0e25213740dd357df50a30a347c9b89d89dae6276d593326e579dab0813653d017442be5cda98343ce36e79dc11b76a55f0ef23e4ec4ed7361c9b8142af9870450fab9a02a7bea0b98d5b0f0e880c0ae8881844d5f6a4cd8a799b09f18eafa030685acc193b61c29e8193b12744d5f11f060ce998e8090353c60c9db0eb98cd8e0b069bbea14266c4f866c4fc1ad49f63a85089c95e142439a90891421de4385ccc1b8218353c66528ae6fa961352578ea30e23ecd89b1731731d466cc19876a4af14f1de5093709b3527dba23521a949c3ec3ec899376ac3ed832bca127ced07dba22be3eda93e4c1 (by decide +kernel))))
-    (ac 96
-    (ac 58
-    (ab 9 7 16 0x444768202e09ba05abced49f6794226584a78ef61c44493ae624e53cb084fb527d8f2a6e768808d4864cfb30eb084ecef1a947cf29275cc9b9db28c3a0b53a62c218779d1f17353c9b9df3b5d10b984dd733b437eb98c19d32e6a6a3e0fb14276ac21d353466d61375c10b51830ef24ecd9ba9149bbbf029229f918709b9da37573815e58c40cd86e96b29a49cfbabe80cb28c5d13f22026665108f9270ed66c2d6fb9d361c2266eabe22222676a6e3a615f49e1b0a6a4e61c9b95f7dcfb9642766e8c389da4e7d8899373b6516a416a3a67d9370ed0a11122d4b58fba9a8fcfa1371f676911173536058c47e6450cc8a126e76ca23521db34857dbf29acc8c9a6e37e57c9b8dfb331892281d69b9736fe314a42263ec9db0e3a6cd875934a313ed83173534888c18fb1869bc0a1998c4945a90ccc626a6055acdd7060d073cfb8eb29ab983bc75ba69d87051f1c13756b8143b4a794d0dd5ae69053c53c8fad6d49ba888a79730b9a9a16aba8fb9d30ed79d6b47c2bec1874d5f64c64d9b0e9b7eb98e98ccb6e79d6b3746fcd59871ab18779d4f0af94f3eed585d5296fd733a6f2c6223e45476ac213b454888a787593b5cced0ed586510eb0619d70283a66fd733acd5c62444226d49611d1307348584b9b7e60cd58898c4ed161161286514ddf5 (by decide +kernel))
-    (ac 68
-    (ab 9 7 17 0x2313ea1ba325151d11297048148ab521de6496a1735ac5ac535d3306a791f11f2025a918830e89b562d653cc3ba637e74d937444ecb598321d64da93828a9ce047cc392726edfb3279430640cb529a3cec981cec98cdae66e8b56643ea6e88f96ab0b83188206a79131e7127226d59dec3844c9d9de16a93ae627218644dab3065ac44d3b13b2d6d489d8dd66c1b631c9396ab9a3e14f2e620644cb9a9acd830eb9b7e39e29edb9876ac834c3a3e2e63828fbce38279c61c705e747c53c619136acb9a9ab588999b23118e6fd731731731bf44c6361c30e47cc316b3bc61d136ad3b16b1c11c15cdbf20d1e58c5ab20d106c16df9069e56ad3b3f2c98a7844e0d47c1c14ed1311379c3823cf01c1a8fad60f2c626191f16b2767784f85a8c689b5641a24e3cb2c89d89398636e052d5731c1089c1a7e53b2e63ca835e7118bcad5b26d38e0b06878a791f0cd8c3a766a5136ac44c44da95ac2063adbf118a72535ab5cc70583077a316acd48584ef7046ac3bdbf5cc1c14ec93b7e60c21b18c9389f462f2b566a51364ce70af20541a2765acc998313f349136a537744ed (by decide +kernel))
-    (ab 9 8 16 0x6a43ce43d371f513b24e0af3ec8f93b39c27c79ce598335657a6ee8b5276831c509da0ed284e7404b510113920211f29e808c92847056109d9de47c9bb522c25ce053b4404202f29df352769151111a75ce051d114d4043b4949df3a6b0bf31e8fc9e509b9da26e585bf66423e6fced12979460cb9880a9b02b831889484e5994546650109da2ad483064da7229ad490109b09b2bc6a54d4a41e494a2ae0c1a30657c4ed151a92e660c53cb9a767683b5ab19b462352b5a3e1a95acd5a9acc8508e09ab6a5370df90164c6dd6b1156a416b1896b705291151dab0bea6e8e0857ba24045ace99933561e53a67e5938c4b0918b82879a91a97d447a9488aa026d86e99216a1873745347d9c160c404202e8880beaef96114f6a4405c11d338243ad49f6c9a521f574c2e65ac8fac2db8e896177ce0829e47c7db065ac8759374453c9d96b7d5a9454e71189421396fd0689b96b7d5c11372022766484dc9b08c4b9ad660d0f19213b5cce726e19239cc19f657a72e88fc9f52023243ed395847d43bc1878156b30687861d6b47c7d860d4f2d673937745a93b47d (by decide +kernel))))
-    (ac 90
-    (ab 9 9 18 0x36c74cf28fab821f5704e8bbe7384627cc1a41a32640ac1c62ef8639870ef97331d0110139c0c756dc10879df835011ced3b3221e462462e09f63ca6a48c5df05cd337d5c139d293748350c95f3066a411f19957cc71a92bc77ce73064786fc66464ddf57cc198e35673c3566fd93306ef9ce4da0208786ace7986af93729e46277a0646218640d293068f841a1b70cb4e1b6e58e79e75accda0630e252f3918b560ef61cf38938ef6ace7ab6618c3a661bac195e3564a42e6f38b9918986d583be73dab8349bb26d398339dc1047a4e34e60c4ec6acf398660c8f43c21e5ccc391e4ecef26e33661c18636d8772c36c8c461d2723124e61dab0f29cd8643ceb5a1b1e53bed5c6287986d393b3068f84ec53da743c1bad582b66191e77b0e0479dee5823cef69c9d8779b61de4ec3bdcb1b70cae610356c6a5ab4dcc195e08f5cc5cc9d9de1b660c99a3e4dce7744893b413b3741de8181b641674436e1972d8728d1f11e1031e743dc1077b0edf83bd8774411319b40d8726e30e4dd338c41de36c99ae613926722b0e4de1972caf0745737944e5c139c891871ce1df39d3b284ed12915f3968a89d9dafaac21da1832e62c26491e778734d49da1f4fb1f73ea1f63bdd3094961352252b99da1f460cc9973225c106aced6a4226c1844e0d64c745730a14cdc177ce70c19a947c43c76ae65846ac61c74c6ada939d330c38f9a1e0f9a1e44b36e69d31332266ada947d990d49da1dab08fa934c1ae08878e71da5842b6d398320566dc18c5df01738650f704d48d49ce8985cdc11136a51f1cd35243248b06843df78c5c13ed293754d (by decide +kernel))
-    (ab 9 10 16 0xe68d59831ceef8758e715ee09a908f1ce734d4873a3177d9922213b1d430e7d49b8ea57ac2050ca26a4e89da13b1ce284a303bd1fb9634e0fa61ca7b96e6c321871d5d13ea57ac2648b09371371d4139115150aa1e53820d5c6287bbe6a4333189f54e5291291297d53709da1e276e89f91bf276faac23a94629a4040aa88a2a382664665f50999189f54a5c112ca1d744fab5221d40ae88745ab40b18bbe6654d0efc0a7d56120d0d4b065cccc8e0b0e09f4cddf8146a42c26a414c57ccd936ef93e99bea888ea6385094d1995d46646654d0555d4a30154a3744faac2648508d3c626a44548c529704e88e8894b82462705df352fa8e99990fba52e083b460ccda66e08745830e0b0699c62ef89650eba225943ae8c324b2945f56a54d0a68808ed744551d126efa874c9b94f2e630e5ccc193777e1d1df3cb1885ccccbca0aae09a9864fc8cc9377d4755d48c43b4a6861d5b1c179c61dd318777e1d7443eee988a9d333279dcd0ed706193f23363cedf89491574df558422a2a8b09a904fa66ef89d96b33635230e66ddf4cdf51d5112bcdd (by decide +kernel)))))
-    (ac 98
-    (ac 212
-    (ab 9 8 15 0x2191b71a753c4e42d68fa2258587774f884a5e7060d033564f8c92523565845fcc39b73ce949da0c22751186474c9399b0c961c192c3bbe79c35660ced2be43239624e4328fb36f3b3211f60c47ddf39e0c744c758fb0ed1b73be61a3ef3b4e0c77444ea220ef61c3ed7f2be3be7cc3b4618eb6dd1f3ce94b9a0c91daaf89996b66c325871cf3ce2d661c8fb6e739df7c60d5d43b48a83a8f91cb0dd744ed4e427c3a88a8c22751115f30e66c66c3749f07d13627cfb4447c866dd13b4ee82844f9da4463d30407961ddd0e88f2769110af8f3b4e66c79c44c5784f8af4cc75bbec1c1a36f1e827c57b0eee98273c0a0b0b068f8d593b306276cc88899316b22218e4463d6dd2953c2520ed4e5b760c864445f13ce22302b96bf89d96b099b3247a4a5ab0c725277c889cb85d4f66c7c43bdd30a6861a724451f77456ca7887ddf47c49c77ba60c34452966c4a447c77ac223e26677bbec189c911040d117052914f23ecc8639149f747ddf4ed870939b64a447c3e5ab047c7793e768396db9da89be2cc8baa050793a677e2958440c29e3ce8a53331c6ace9b0e808f91da60826cc718707914263a02252618ee828d1f3066ae053e418ef89da9c86089d11f34c47caf1872c2778818f39b747c6ace99de63834d1f1de36e1ab21cef31dcb4455f15f2fe3563a6c3a170bfb5664c2c2a7894afec1bcee08cd8d589ca7635674c3049c84ea22585335ad871751ab4e5830c3a26336f3841a9cbcec1afe2fe44c6091106096127233688cb2a25e74521ab57cb598315f16b2be7788993e99c2ec9bbe35674c61c276c39820f230d3960c0f213e6089d222afa6611377c3bcafba62be5fc9c877ac2c186089d3a60f22264f89d77d335adb739df5 (by decide +kernel))
-    (ac 204
-    (ac 115
-    (ab 6 7 12 0x3ba29ea69112843b4819871923ba74466dd33ca3a60ef26e3db56fa93316a11f2661dd5cc9d95f6adf53b422a4a4998768cd97f26e4ec26c3dabefab565a87a9c9120faa024e87d1ab224c1 (by decide +kernel))
-    (ac 211
-    (ab 8 8 18 0x3241d410e2bcb53e40f63250310327c5a80dd1ed1f33681866d1f26e7585aa7607b40c4dceb276d595b2bced224794e6815e3da9eee84ddab0ab02929129454a1075192137224509dab0827c7c93b22436c57c948af8aa4f8ed2847c43b59b1d4734b089d9037c4c95344047c8448a13b44a25d60d0a1774404b982d57319b2e6509da1422bc4f9f63e6051d4c103087d07754f1f6814552849f0579da093ae70299b3747544445440c40cef0c910357c9b98747c34c3750326e4f906a052d427656c7c43763116ad59da41a3e2f28ea579120f947c9b86ea5241a8c42b6ee9298743acc395b814752843e43a84dc8914276ac235674c73cefab6089734f8a3e53c43a22702bbe3cee687d9137c55f0c961d4d0774e6a054e4a1444c3 (by decide +kernel))
-    (ab 9 8 16 0x9f64d370e793e1f6bfa4e206142ba9116dd7330e5343b4888769114dc3b4445371111115cc81a9edbbba0ea4e40ef705f50ea888f898707db56bf8c386e8c96dd1f0f919235630e3bdd30d59da23e3a8c97c5f553d4d66c4a464815e7796132464cb514f2c2509da3267d423e3bcc91429c88fa9ac38cd89496161c0a131c94a9ec981f54f06398727c753042d6305028ea0c140a3aa52bf9f61f12242242fe3a94260a6e0551393ea439423364dc47cbf857a6efa8cd97330e5fe051d51172c10e127814755fc29e47c29e509da23e3bcb0992dbae61829b87d90108aa2253436d3928447ca69922d5874ec3241da40a7c8818db40a5a912e08f29cd40a3ce815f51291f2ee94213b23eee8ee8751dafaac21924a428464a3e36e3ba79d031034a5c11e71dd7047051f77d4d0b9a023e4224509da1e583483522bea142ee81f23b4a16dcbfc0a3a982219734e89dd3ea4e43a81848348a860bea3ba23e4cdf531c3d10cbea8145527c704e6a7250a220b514276901081a9a648750a6831c9b912284ed22299bbef880f979d750f3aea2ea53488b970cb9a0f99e77360d0751924061d7442847360d26e26e2ea8fb6eee823d4d07544428c28c3a86393727c893b5f10a116a13b1429c87c982534404184a13b428511734f88938648a13ac778c70a14dc22a7796aef81d4c11dabfc0a0ea22a648939373e4112f89da0ed1f2eeac202256b9643e60543a2023e63d744c179414f5fd4d1270f91da9b85fcdba3e3bc9b9429c84dc38281a9e39e769420c753cef4440638ef5ac750c726e4f9da1de88be21420ea284c1405f56ad5f (by decide +kernel))))
-    (ab 7 9 11 0x768f90ed2729d822276a9e4ec3b4888769114ed87099ae63e43ec77a764455f0a79f230e18eaf9dab085086093e03049f3b461bea88a6ec98ee9f527614d6ac3e25842853760df5060a6e53c5849bbbeeeb267390e8c3c0a5845cc47ddd3e453c9d85086093e9b89d86189f4dd613b44e43a3028ea8886aced0ed86461cf3bba0f3c3aee876c327e59339da7 (by decide +kernel))))
-    (ac 90
-    (ab 9 9 17 0x9c86eac226e6acb98808e5afe818225870579bab0a72d38d58875ab3ea9b9730bf8eea1e448a13eab0b267685ccfa88fbba6e8b99ab534f90ed3ea1834e447c87bba535a70d59de44c39e44dab4dc43ae89f13f27d876a663ea80b26738744f8b0e3ea2517442e66ac7c8b99b648a73bba7d56161e0509c88f9ab27693937137875d13e2704835cb1cd1da4a54d0ed0ed8f528820664d613b453460c77d33202c99cee0bea47a43a29b0cb8218760c4cd5f0ed4dc6fd6122927626ed59f177df5375756a415f1128f83baa78eea0557c23ce79a91ab794734b9ba69d9428a9f211509d9bf4543ca9db26878f29a92fe2fe6a5934dca13b447c70451899993139266b99031a735618734e21ed5a72f29861d16ad3b23c1331376ade564ca13b45cc6aca1064df137e6ad5f06191ec38608d391eb98a13b461cdb454ef03b5ab57cd397f2d61ab3b43ca6a4ed4cd9319b1a72e615ecd85ccc757cc3821e36c23dab39eafae661ddd3e423e4dc77869cc39ab5cc99c0a26e61c998fb0af6ac9b1a48143364cdf11f16ade5224ed4e435223e448c3861cad9732bda708957c8f4e51514d057c1a284f285cc5ccfb2bc8f9da9ca526e815b057b56a7b366ec1a72c1870c9bf173814734865e540ad5abe30e326af8b998720516b1cd6ac5ccd5ab657b4e0f2a0639ad58e098e186f891eafa7276829e356afbcac9876a72948f28ed1bf1dac3a7680899877c3edf166d4d031cdb1466e933252099899b56afbea808d589b099866cbf93b2befab56f291276a7216b61c3367d5bf356af8fa8fab9e16b775d35cc73cdf9d34ec7d47d5cf19b0ef6fd874cd1509b1372841de15f3bd39794891e5139374382f29f6948af87d9d34ec5343ed3b7e515085df537eaf86ad5f2ea948f2a7680857c57c9f0f2abe30c7954f66cdd0d5bca5349d9de089bea356f2abe3ca9da0220d5d40c18359b794fb4cd9339d99 (by decide +kernel))
-    (ac 138
-    (ab 9 10 19 0x1611ab336585990d398343c7389f09f1ce7d5616a469cc1844c3eae791f3be9db7e1cd3bea69616ac23c9f66447cfab52618445871bf3ba7d44cce75840ed7353b69c774fa81864ea22073ae6ee9f5586051d119b30e60cb0beabab522220c33a60e9beacd863abe99a2218631c73826666caf1b73a63a6cd9bf31c74ce78c5294e4a1664dd0c3b4e3564cd5f08fb6e57cc392928405573411e768e71f6f8942a687d5f16a4c918708c5d35cc91561774585f50dd0af9a7444774f90dd324774585ab1a72ff029da508768c92243ea9da02e691e835614328c1a8f5cd74453cbf95f7d5e507d0f94043e41994edbf35660ccd9a70755fc4f840cb9b7e34ec18949616ac1d59b3bc1d44fa3e769421bf3265fc745069dd61c49c879cf0ed28436caf69c7d3ec3a2af8fab0637e6dc4458711164cc1a662452fedfa5230e9d81f63b506ab657906a1d15f814c30fb1da9db4e1da40a998faa52cd9ba37e83453df515f13961c7dbba41a30e47c7dbba3561bacd8cca76faba673b8221f61c8752287d9f73a72cc1a0738666513759b0778e72843e839c9dca2964dd61c18760c9d8a194466cc3cb276ba3028c99a730e21e39c69cfb1131f22d6738738af057ac224e2bc7527c7dce79367db0f02bba3a274c5cc745878742eacd89db0e14f66cc3a2233623e3bd875acb085ad83396bfc0a33633627644d7f814142898c19ab3bd870e99cb81561945f56a4c1 (by decide +kernel))
-    (ab 9 9 16 0x1613523e84a4791a91cd664b08fa6086a4e098244860ca68eb1830d5a9a1936fcd5beacc8faac2a7a1e27c4a43e26ad0f664b08ea4dc7ccc19f520227c10da3e3edd13ead485ad18b6e6accd973664352c399b1b77d56126e3a95e3321ab30639d03584c90d5bca11e53cb09924043f2d389bbea33280b821d181453c9b9617d5a9069e59173945e517f0d5a055cdf570440a2068fba27d5a90fab826a447cf288fca20c65789f0d598353c7949f7d45fcef9e58c5d14dc36eee8ee9f54dd611d4c12843527c93314d40477c4edb72053266a5733363269b9da20238276ac20c31465acf914d4cc2243a2d3b52324ed050bea80b321271271831275cced7445cc60d0f77424e1037350f60e1969c8742e660dcd86460df56a414d8c42e664bba7d55b0faa6eb589d90283b53b7350f21922b7d5a960db7049ced266e88f2933382ee81a930d5f56cc18f899935277d6b29e352998e09833529bbeac98e68815bf7c4d493b0c1bea9b8a68816193ead4a663ca29a8fb6ecd93a1613befa849caf93730f0e8c39371872be4dcb08b09371832e64eb4f0c89b9278c60521d11f26e21e938b0b0f02bba37e4cc4e4bfc0a40aaf88153b272c38608769118153704ed8327276888a66b0beae080f9774e8abe3a2cd82d72cabefabca0bfa4edf8b5b6e6ac26e0c918293ad61f21377050f3a6d388895f11153c4446d8f947c28488ad6dbbbab982b6db87c5376ad5f1ab36eb5bea118be2a69f51e56dd9b815991d4dd (by decide +kernel)))))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem uk:aa (0x1000000000000000000000000000000000000000004000000001010000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e5f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=
-  ac 78
-    (ac 250
-    (ac 116
-    (ab 9 7 15 0xa291574c0c966487ac2192ef8325613be9bab613756d4f0514ad192c087594d2b618e26e514ad0d327d3b64429e29e75abe0eb53c1dea6ba639a64ad63223255b15b16b39e18ec9a1e53c4f85ac31e1b43c34d3774c1154ddd33253b665bf1873be22adb8af8afab61f33a630261ddd4545cc699dd5156b17f21f5cc31d874edbf6a422628a69a3e4ec4ecf38dfa6e15e4ec79d6b47d91199352e98648c89c113730ed495e24e4ec704ef9a92bc9b93ead8348c89372bc648e74cc3a69d933199352648898c395f74c37e4a5cd1271ce61c94b5264a8aa7b363220d2142af98e21c37e21d910d3326d4a6e1a63529b8875142e666d4f14f73426e66d4f6a4c90b0a4e5143bd3b1b7352ad89d94547c22a36e8f94f73453da93244545ada916b34c34d934dc9f0454c0a9ecd8e09373be09b66d4f64cc8840d4f2d629e5ad936a4999cee58b08b994f034b7e9d98e3746485ac9d9a610f336e68eeb5274cdb1923e54506db7e29a332644b09a913734d6b29ee981925186489f34dbf19339e34ca7ba69da2a1cd08fad6d488799b0aea79920c088a3c86444eda947c3254f17308fb5287a8a3093e758515a90a295a1156dc454185df396322dbc0ad493e11514f5d46dcef91561c5d4e58c3b6e456056a4c956da7 (by decide +kernel))
-    (ab 9 8 14 0xf91ba26e3759b07794f66cc90dd0dd66dc16042b464829ae994f5ac56c9994f57c4dc704f8a6629ae994f66cdd0618eb1de3ba9b8e99dd2e63ba9bb6eb58b998726e3bd3b11f10f1de3adbf0f91b73acc757c0c9454eb1373b430cdd0c33bc45474d9326673b3650b3219b07793766c8a48a55b26edb95a14f66cdb9ba9488a8dd15a7cb2217330e9d861dd30b98e726ec08455df11586c39c3acef74d876fc4ccad8778569f2375d36dc3be6fd370c9915a1743adb9baa78c9877cc961d1f7756b09f16b47c284e993b3bcbf8778534fba3e3bdd361c514508585d32ea6ea6e1e730e5151f26e1873ce77d1f4cce70ef19330e8f8779271d361c74c4cce764ca11d327647cdd53d9b0ad0ed3266dc7c8cc9b71031034ed87094a9ec985ccc9a9e7593331ca10dd19b514c157c37eb98a7afe2fe53d9b0ed26647c14542edba053b463942af8508c919b5d46dd6b11f5fc3bc8f93364d370819332ea6dc3ce47d0ba9e5ac99b26509cee5b5213b6fc22adf8ba8c999b664dd53c284648e09a93046ea261ba1d60dd3acef455d317329e17303b95a3759b53ceb17533215a324e7b024543744550f1d6a7a7615a15a74c5093b6643a6c38ef9cb64c375f36a421764cc3861cb99d6f9b52648322704f919314f7cda9375755ad1f0325150c911f30cf92b4129056a3e7c5991456a4c13b439c5acc32768a942276192ba9ba9b8d4866d4526e27cad0cc9a92b40f2ba9ba15a2296a47c9429b9861de58423e53c5d4ef5cc36e8f845515a3eef8db9dec38779cb1f177d376a4c956da7 (by decide +kernel)))
-    (ac 162
-    (ab 8 7 17 0x74ce93e23a670605030cd3ae6c88898939a630c18693ba6cd8df827d931cf5ccad11513b47c455f111521d4528fb5264822a9d86389f09f3259304f98e325736fc79c39e8aba630e09f64ddf19304fb26898d3ae6e78c997379c39e325736dd1f66c74c6dcfca0547dcb19119177ce5b0674b9b0c81911e4ad0f88f8b4e878ccc0a509dae886499b19b0e791f43da773422a56d9b704c887359b12911f66dc13225683ada711539660c60ca784fa3ecdb02644734c889f39613ed38e986d89f1ce8f95b66dc13a60d01cf18c60b4e30e3a6e688fae664b3229e43ac38ed08150f454f910f305a928432443c4f88ab4ee6887b8205cd1f73502a1d325a93a5dd (by decide +kernel))
-    (ac 138
-    (ab 9 8 16 0x1f10c943ae88704cc8e79991751d3664e79d20dfb3274992fcc8a192f8c320324d38e96fdcd064864b4ee6be2cc8744cd9421735346fc9bb9660ccd9a70c9745cd6a41d2cc9297060d0dd1b73366a447c9b8db9cf0c1a1ed3986768e728418627cdd1ce3527052930429ed48c09834dcc888f8c0a6e3c8d38af98e47ca78cc9a94dc739427c853e4511f0eb53dcd01f6d3b9e9b89b8c1b6e69d1f19b2d623ed3869d9b2846e8e753da93241a913b6653736c2b64dcaf1a747ca7b361427c874da739e3363a6d389db7e6d9750a7b36031d93915bf64453c1b6cc9cf69dcd7e50f1ce23e19b1a54f1b734e66c4dda956c18474cdbb9a14f73da94ec9f09154f1731b739ea78e7b4ee6b3215b2e6e788f9732b6d3833634eb9b9efca9ed499274bba0c30a21863a4dd7042b474874a6e2523ba74b9e1830eb5cc9d9d2252e8b6ec88e08748dd1420dd1d2ad91f0c326647cb5a9e1cee9b6eee81ba29e39ca166d330b58c96dcc3ab617f66c66d3b74dd109b9f239a648648e7285cb15b0e94dc999d30649d211f4cc9d88fa4e2661d5372b41ce638ef28434c2849bab64ec1d65687394214f324e94cc7766c7341b61f63749f66d335fc4ed876fd991d139630e30ee8b0618739e9db3613b0a119237473a9ecd8a78efa6ec089b94f306db9cf16b39ec3bbad488f8324eb0a1192a6ba60fb1d63a677cc32843be86d0f73464830c649d6a7b0639e3526e81dd324a166443da947c21e7c8eb0eb03254d664e7986508c09bae9a7638273c28464860cfb0c18a21e4c31427cbba9b82b479049d4d1994edd309dba675866db739e3ad8373436c36d3b1f2137306438c19730d48d29d98e39d0f0610cc9a91a53b27ddd13b39a1873ada9324e904f95a12736c6984ecd49ba4f98211f2764dd990ad6a4c30d312730e61847c6306330ceb0fb30e3ba1df61ce7ba275b52648191775a927c6a4c93a55b69e05 (by decide +kernel))
-    (ab 7 7 12 0x21ecc9a90e6b326a4352cda0519b4ecc1ba2774f91a93a2205664949a91d4c12847742764dd9b306e68d493e74873619064466cadb32a6866d9935299c0ae8819313b3e51f43da701868f9f2c882b6938adb4f02b32cd866cccab60e69f166d9947c6646191f53db7774dd (by decide +kernel)))))
-    (ac 86
-    (ac 162
-    (ab 8 8 16 0x14d0e99bf82c61c34dab874e79831a9324664e0c1a19186472cd39cf706050dbb9a69c27d9b0d3986df8d48d4b4e2e613e75b7e64bf237ef88f89a9745151f90e986439b0c843c698c76ac34c77c9d97331dbf834226af9731cf64447c23e73cd349d9b815c11cd6a418edf8797c434c69c34d9b27240ad49821de4dc8f8f2e89da0e97340c90ed23e69c3ae8b5221e31c8c4e898234c1b73ec73c61d1f34e0566dc118321e050a2b0298e1cd1cf40acd8f21d4d3645291a926e356064a9ee99d28a834c3c9da0cd9da69857c61c9bad657869b4ed49d2ad83a66a4d361c1d26a4db5cc5cc43c7cd373b434e74b0e9d86983ac9f3b55f0e90609421e469c3c9a676b368f86ac8991f31c3a4e888f94f30e11361caf6a4c90e99de22647da9304704c89a934e1c173c644e79d2cd83b59b47cd34a5f5 (by decide +kernel))
-    (ac 210
-    (ab 8 8 13 0x3364328f8fb1c1432df8df98774cf8869ccd93b53caf93737e74cf8bea1d337469ce995f0df9833b46489d9cb306d4a9e2fe7dd333ec1f260c769360c91843c9d633629a7d4e5ad633661d836a51f0a10ed6a53774486449df93e234ee987c4c76fc6a5d109bb7e0a157c4ddcb4cdf55844e44f8758f233660c9b9da11f2764dc7d8791a960ced3e43a2d4874cdfa9a7d4b0be264823c898d4913744ed1d1076ba2d484edbf3a61dae8be27d829efaad60db3b5d109dba201a54d6650eba27d56b7c42d68143e274cafad70e8eb7442be74ce5ad6fab528f83b5f11151da1da47df56a53730475 (by decide +kernel))
-    (ac 258
-    (ab 9 7 16 0x26e7d5613a21d218613e1d59b4a429e618619d2d3b820e9856db71d361cfb26e7cba23a218e1f624e7794f66c53cadb4e1863bd87132c32e7b823a626656c4dce9a7666df50ed745b74a5911cd1c161c73c39e69b4e32218e69ce7b3661d4f77434ead8ad9defa866cc1a6e13b30630677a9e3ac09f69c61ab6186c193b1d630b0ee889b853c6161ce88cd9a70db1d634c99b0efaac2d4828c30b9a4dcb98fa9cb5fcc38e68e6ba217374c4dcadb9a07493e9bbbe2b6a7bba2661df7cd5b0a79d629e4dd611f23963e4ef74cf8beadb84cc8fa9a1d230e7d8ef4a45fd3b66c7d4e089b9c10e68c109393e4ec9b9a6ad8154a12769991f6dddd0bf9d23e426e4f83adab31ca10db98747cf899219213e0aa6394299b9615b5ac9d8bfa6e6445fcfb9cb0c93ad337455f1d30e993353c9d84f87723e93b3624e31d5f05189f1f54ec56cc31853707d93e36c57c9393712726e9d9a6bf830475061a6e0e90e927c61ab674d270c74ec6164413734c75074ab64dc0a2ad9dec886d8ef74c6443bc75ba630b0edf84ed3713b0c753c5853723eb99f111f0c31d6a787c8ef10f10e75bea1b63ac47cd31dea68638d34edd303ac61beab986089b8e934d5b1272764dc534ef74d91077cf8a9a8f8648e99f632223eb9986a78518d31869b874cfb17330e7d51f4edf369d99 (by decide +kernel))
-    (ab 9 8 16 0x39ac88fcb5270436e69cdfbf20a7b4e6ddf9775610f8819274dbf073dd33a5a7185f986415e4ed5b1b737e31d5f04789f7ccfca4e36e276cd873d5b69c1f2dbabe1863e67c4e9a76dfa6e36e8f8308949373e6618f91f33247ccdd061093b7e69ccd9863e40c2e78eb23e6481d59b375f953ddd02d6db9a756c69caf99b4dc3a43acc90fcb366ea9e15f0c94ed4f2d666d1f77443c9b91f29e1f353dcd0d3b9a3e60eacda9efc9c16fc69cb5be306b3215e34e698c39a716b0b5bba7c4e9b0e8fa9a30e69c73469cb999b30edba3e16b6dcef9cd3a63a6df9a70dfba6e7a6e9d84ec9bab63221d2e09f14cc26ec8b7eaf86fc5ac1853b1d65098e3042b66fc8f9d30eb206eead66e88641d4eb6a4c953c56ca786e866d1f3b53b1f14ddd10e88db9a76a4c8a6e2b6778d58c31dea7a5235214f26ee78d49377ce1911f2664dcc88b5899b36a78adb4e1b75ac4dc73d9b53dd31913a6186a79376fdf915b1913f2df834d6b30ee99371914cc6fce989b9862d674cdd53d99585f5 (by decide +kernel)))))
-    (ab 9 9 18 0xcc81d6b5b32fa8ccbba382665331d45ac4ec3256b74429accb362760b995f31d995ac3326a54f66df50553827d4864e09f526c3bc1f553c9b39ca321938235628df52bc07389f2be638a79332bdd16a4e09d694b4a13e30c1d61f13ba5cce9b36cc8ea4e41542762a98e4f81f56dccdba6949832763326a49d922a524f874cc89a938294a72619ba35214f0aaee830d5b4a409bb3706ba20aaeeabecc9928a84ecc1937454a284ecc1a2a5149bb4e15b26efa89496128a4dd911d45fc2c23a94566c5d43a27d5a74dda927c584d488abbe5cc5853b28a14534af39b71293526dca2bba28a129644d4a2a6944a43cb262526a5736fc4a59b53c3ba66caf0f29b89d86a54512908fad6b0a2a3e819b814fab5257a6e1e5a70a788a94540ad388abbed48d48af4dd831371a92bc3c93e619da5081291291e5d11293321333a647d9b53df51993226a5dd454dd13925251437e37e74da773469ddd106b827c47043759914533273bba15f276e0991745390949ce43ae883ec5151f39ddd13b11f5adf56a5151f44a41133eae78ef66c0d387502ba2336fa8a2bba47a09dbe2e8c3a7d4eeb9eb9b321136948f8ef1133baa28815d13ea9484f8e795e9bb520519f553d990cd98334e578e89f553da909c9a915f17313756da71d1089b7e69df53ba2e6774455f56dd6b11322a56c6a51f3a62269b8d4a66cdb3302aea2721d626ed58e9a9a0ed3a6a7b3632211f5341cf53d9b83487475beaf8ad6cc8cd96b09d9373ec3ad6b22a22653ced7444ecaf89b8e9a9ecd88a91f5adf56a414f3a675b5220d4627d96b70529694dd0e89dd3749482e673bba1defa83bdf50a34e5d10fab5248a8c4375f5705294547446a46a51f774455f55147d1d4c1 (by decide +kernel)))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem uj:aa (0x1000000000000000000000000000010000000000004000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e5f33dde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=
-  ac 166
-    (ac 212
-    (ab 9 8 17 0x6acf3c1a4b21e75d6190c51733366acf9a8b14b9a09393b10db368f8cd98339c94bce6285fc40d1f66cc397311f22637e27ca797f3ecc3877ae686c69cc39278a460c36ea797f6ad0dca2f9a8a0db90db4e509f61f63bd87454f8c3a1ab834516290f888fbce29e47dab66c79c79c4cddf64cdb83154f114c365ad1f6ac79d7f39c3ce3cebfb262fe7c5b712cbce42ebf83154f133c368fb6ed5ae63bec3c3afa866cc19131e7306bf8fb0df98385e5119b2e660c5cc878b990f4a4c510f19b49d131f72cc1a0a791f37e63ae62d6c3861de73ed28c3a23e53cb9a1b0cdc370685ad7f25186df313b2e63361f35ad0f19b0f9a1e63a760f996a3e68798eb9b7efbc3224e3ea33661c7dc3a5783ed6b31df12171831df79c66c60db712772c3265ccc1bcf0d85fd1377e5983486c17f8ad13965f50f3afe0c1a9e41abfbcf0d8cd9871c160c6fc315835fddf8742d460a170b51b711f944c117f30664ddf875f139da5 (by decide +kernel))
-    (ac 204
-    (ac 191
-    (ab 7 7 12 0xfb7cc4ce0543a1ce3564cd9b7d42264edbf06d96b0b58af36c4fa4e16b73ce744dab266ef824e8183752744dbf1f53ce22b6fdf347c23eb5a6611f10f1f62d4c76fd3b11f0ad04f9822d46903152727c06118a4fa4ef99427d8fa9df0b5c62945f343dab7347d49d86eb360dd40acd9f61753ea3759b44c11e608dd39df1 (by decide +kernel))
-    (ac 195
-    (ab 6 6 13 0x7d8eb2b60d31f743edb919c328f820b47d9369cfb10c9e766cef11f6fc66c79d029158b5865f70dfc6705a1e23e41623ef98c543d3b7344562b66e82064f8b593b43d5b315270f9a1956cdf9deef9f1 (by decide +kernel))
-    (ab 9 9 15 0x40a834d593b64429ed396b27647dcd3e27d873df70df9ba2b66ac8f77c2052846290356c3153b09d9f12b434a47a4dbbe454a16fcef0d31ce31444811263a336fc327198c9c36d3857bbe10e27cd388f7c445449cd59e769cf89df5acad47c39e3bca10f9374182184fb2666286987c88739e7d81ba93a260f995e938c73edbf2661f63e61bf834ee90dc3ac99b739ee0a3e0dd0dd304374e79a69381a4fb31dab07d98e9d95aa7b3637e79ce79069a520d0ad18a20b2bc891822d60539ecdbee20d25986dc17d439c31c608b566cfabe23ba6947599b0faa0547d6b276102b2223efaad619b86c79e2b41623e3ce82ca119120b28593073b265ac32898b58ef21944d3b6fc20b8c49d99b106c62814faad68f84788fad62d69d98a3363e23f221d913eab582b466c39e0b47a4db263368f43370da3d69d1591e6d88ccb5a3d22b73c8f4ed136ac30410e8f95a1824788198a1362bc21d03224964f88a28b5864fa85ac0a50821d029ba2056ad911b77d56b06d94212723c6398a33677a760fca0549d910ef0ef31d3b34a23d4ec4ecc77d5bf56ddf02b4629e78ac7c61b6dc2bc629030ad0d220687c8947c82d0da0520b40a8f86dd1f865df21b23ef3b3611f6dc66c86d9323e3270cbbe9d88f90da3353c49c1b72b462a9e63be629e22647d6b11f4ec47c47c5d4a116a315930c524e89c32efb562d615a11f5ac8931c1471586116b1ab814a10cda2b4368991293847c77a4e0693e42d48f464e193bc8931d3b6fc82cf38eea332331d71599b08a8b58ac82e335ad1f19b47a32715be2093b7e3363f2b5a3e3ad9386c47b0d90dbce2591df0d91377d3b07d15a0dbbce8f9423ce448c51e7056a3182d931e71b6898c586c13b8c43ad6b47c864c50568b595e21b5ac79e2b23c2b4579b6938eb44ddf6ada77350f (by decide +kernel))))
-    (ac 148
-    (ab 9 9 16 0x1736dc8349395a2d63acdb82d48354586416abac5223e0f28087d6291a72d70ca1e62b5622964cd5914b365ac6fcad9ab1ab5ac47d9b28428447cd58ea1a76ac7d56b43cc515a93bbe11f6ac3bc6acdf98343c43c698fb53c6fd9109f47db707db7e37e6ac40cc89f687914a9e40a5d41e4c53bc03c93edbc528fb3634a17547da70396d3c1a7e57534adf86dc6dd7547c2b460877cdfab66388f84dbbebaa1e10e27c10e3c8a153c1e50f315ab40466c19b79cdba3eba821e93b566de0514f0ef5cc8f8c5396d2c32e68f39bf0e710cad6878e79bf6dd9114f19343c73b4a114a061dedf830c4f90c9bf3bca1081ab6628ad77d270628ad8646fc18ac8b6f148dfad68f86952cc321bf266c09b78a54f66c73472c56b3649c878568df89b15a5ad1f1ce08a8ad18ac8ad687bbe1cb34a8088a8ad1a73146fcd3b9a432d2a1e0ad82cf99cb66c73a9ed582b487b4e1912b5bf0879b75d453c40c40d811e739e604baa1ed398a0ba94687840d0f315a5864304628ad11f1a777d0f0698e71d428c4f98a2b54f6ad7379453c7ccfb8d29cb15b3565cc87b4f028a796b33629ed28d2ae732c3221e39a56c40d731a72e63227354f6acb586ace68df9cf0dfb9a8195a938f98e6b2673cb98df90d9f3734b98e695a81a3e20211f64cd59cf2846048f880b5673cc52052b54f66d458a5c10b58bab5660dcd1bf1156ac4f9753ec694dd0a7b4a60810eb598343c24ed598353c6ac15ed598349c49d0369c30440ca127cc51130fb23ee581ab26702b36e69f5029ef9c32879029f6d2834aa793331d73704b517307d4b518a0fb0c144c62b5673da553dc139d7f (by decide +kernel))
-    (ab 9 8 16 0x3be27647df35fc47c77b0e15a9388f849c8fb3660c9f14210f23ecd98322a5685690f05527c8f983315b70a104498e568a28c518e80b5618e452452df9ab432b59a70dbc52815830f2a053eac08628eb17539ca2b6e0b518aa7b56b987392739e3e66ace79a61ce356939ba14247d150a79cf0938e713e73d132fe5cca7b56a298a3e67e443c738ef9cd49e053ea5ab36e0823eef8c1be6d3828456a2a3be432f988f8ef66d756fc26566c7050f865cf064c79d029cf77d5b10ca0547ce7a9ecd98301decdbbe4483e69d9de2061f6cda9e0af27640d9b77cad6fd270fb062a3e56e1961c86447c8797310115aa7b8223e43c1cf66cc510f2b54f2265cde5026d1f31cc3840c8798a2b52777dab0f291f14f23e62c320a10c729e56a2a2b65cc6fc698dd53c628cda3ebaa06dbb221f661c2b418aad9128786de3147c37ef9afe1bf23d60d0f09b39c47d872feef8314569b747c16a8fb56356bf98758415e15a638b547cc387953b5fc10f47c276df9f75fdc1057a1e08f532a1edf98e5688f8e71873568798af2ae633636eb9872d1f1de1deb9b0e33661c6ad9305791231c628b55cd0f22b5fdcd865a5 (by decide +kernel)))))
-    (ac 157
-    (ac 176
-    (ab 9 8 16 0x1830d4bea15e3ac60b4ab586945cc794fa9a63ad811a5101794e085ac3216a7db26df839aba8c0c0a7db063825fc79416af2a26efb5617f1f6c18a797f6acc569c05a8c136d9343c75a3e0c13022ea305ab0c11f52759343c698322735ab306878fab528186acc18c19335ccc115e0d29f664a0634db70c9864b565a8d3206cd9de32223ecd8644d29f629ecd9f234e1e71f56fcd59f240d9b1730ad1827db4abf9029f50569f6d2b5240a66c3cac99ab21f37e815b7644306db82d5810b564dbf05d4f92b46287d11f18a3bc896ac3ceba877877bbed584a57535615a3142d4779130c877d757e59369dcd0a79916dc0bab82c19ded388a4fcb2616ac0b7efa8206cd8f8b263823145691e912d5bf215a0a35ccc991ebe644c32d290282d619694fab528785a88fb6e23e3be878a36ac7d5a90c98a31a9432b9a3e16a15a1f5a73eda5324c70fa97f64ccd88161d3ead4873dcb1936a472dab11f6dd9108096a0fb1baba8e59df6acc919b2d611ebf2dfb2637e8157f0b597f7e4815a96acc1694e7 (by decide +kernel))
-    (ab 9 9 17 0xe08226efb5617331d1f0eb044a3e63bcecc8e6823eefb0e38279c1de47cc710eefb9ad58f39cf6943743adcd0734ef9c131dab1cd79d4f1c147da786460c9383bd2720543c7cc43ceb47ce7b4e3ea77c3ea638638eb77d1f61da90dd1f221ee69a923f4367dcd4a2677c2b615e31cc19bf5cc891ba3e4ef0fb07cb826a5bf07cb826a5ab06a5153ec6a5731ba43a9edb85d5910d399b08f8e0b7e7d8e711309b3ec8fb0e6dd6b7e5a5043a3e43e6fcef11f081b3677b4e41a0fb1de3163d6ac3bc698fb192dba9e062b4a18e73c6291f1e540a735df0c9b5677b4e8783bc63b4eb984043bda553c4cd7339c77d8710f3e2192814f89335cc39e89880ae6ef8f99f13be3e24cd733bc3247591510dbe67c4f3b4a356fa8325a53ecb9a9edbad6cc869ca78a7cb30e840ad3ca234e53c89cb30687c4efa1e53e3d07794f23f0e873d0f2261ce7d87d8ef9a739e878e747e0d0d5bea3eed28628c89de3227d9a58163d0faa8b14ad6d4818740c758dd69d750b98fb69c3ace76947d5455fcc1 (by decide +kernel)))
-    (ab 9 10 20 0x2190af1d63e673c2851534dbf1130ad45462bba1c139657a6639e4cce70c10c128469cad219352d28608c915a22a3bca10a11de62901899b96314e7795ab19303a9a626cc534a8fac2a78865b71f33ca454698e0beadf864bba3221f6d2bce19331472c86de7406d2850a2ad58fa8fab266951f10f1a615e31c698638d3455ab1811ab39e1f531d9366d1f2b4284d48d59f564c6a515083518bca878c99f67047d5a91ab10179c7dda95cc8fb4a608875cf0fb6fc22669dcd43c15e39a81b6e34e61cb9b7e34e5ccc3b56779a90db29e3bc3bca79f65fc0fb1d6db9cb0eb69cee9f111321d21d1d4fb1d60d3a02ef81f63a942f2b365fde76647c4eeb529383ac699871cd3ec27c0eaccbbe34ae7a261df39eccae693822ad3b3269434e405995cc41a7e475b26694fa8c99f61014a27c4e7b32b9b6e1277059b53c2ea2eacca1e49c36c27d136dc69cdb893a02c39de24ebf91e9cb3ba7c514b52d582c2d5942314d48b99a536e5fcd4b9673982a2ad61a91a96ac382b0b020fb66cd59c13528a9a54a434ab587c5028775733e30ead68a5a951583 (by decide +kernel)))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem ui:aa (0x1000000000000000000000000000400000000000004000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33d1e67d3ccf4799e5f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=
-  ac 204
-    (ac 157
-    (ac 223
-    (ab 8 8 13 0xb590f31c66d370c719b2514624a30cc366dd1f0ba95a18e2053ea5690f86ce94ddcd0fb2053ea879370879122ea454a10a11b75d4ad47dc10dba3e43df112708650599331d9143c64d372261933a40b561d3982c30c6988cce726c50b3622b28464b6e1f38147c66515f30e4de0b031da78c59b047a2b99431c9baeadb95a8fbbe021b73cdb93a7caea509288e907388799b31c894e4b50639371cf286513e264818ebac620db43c3e4c726f28873d371151153ec3ecf931d9110f069cdb84db267d9f2454c7704ad53c4dc816190879f647d9103ecc71ce1ce13663a3f0583ecc70c747c73b36436336efb6e18e43c43c63a6ea2c6210f0e718ecd9b726f18a3d7d561 (by decide +kernel))
-    (ab 9 8 17 0x53ce7ab608a95a11e5a89498a39a314f8b9ea79f61cd3ea4a2734c93a41925198a2ea39b028c39cf454fa95a08f2e6c385688f3ecb547c43610dca306b9a8fa1e1ce1cd226efa1e034ca118a73c4c647c62bbee6b4e3e631ce7bea87818a9c912284e79cea78878fb1913821823147351896a7d53915a39a0c77350ec1673cf947c4e4794e78ad454087b9a73c890e69d234eef9cf23cb50e791e628a10e7a1e40c734e08e69c140cc72b4f90e9272faa9eaf9376ac61c56c44ddf0b9942585370fb0ad3ac69834c479d20f6628705f32b4c747da71ab13377c69cc3a3e34e61dc1099bbe5cdcf39c1d6ef91f0a108fb4e568d383da3e4ccc570443c628d30e59d231418ae5c2e7393708a826cb564c25923cb569ce918a08711f1f65a81f6439d23e68fa2ad395a63b560e9964fa8b08ad18b32906b56e7a9ecd83ec23156c8a9f6af845456cd59f27da9e25156c8fd28b569b81d2d3a6e8f95a09b88f03eb4e8fb9b2891e89b91f8c453c8f9e5945611df0c553c8fbe2648e78e6a1e21e73c99ae61a735635673a26ef8e09df3e258477dab4dc39d0f83eae0ae67c4455df17322ae6b4e8f8ef9cf3ca47c3e44dc4ddab325751753154f285b7 (by decide +kernel)))
-    (ac 181
-    (ac 115
-    (ab 6 7 8 0x1df1617048748ad1fbea3564ccc97c4324fb191044b220c5325f16ac875c153c77c47efabe213343af8b9e72c64c508890f8b264d8c57051f (by decide +kernel))
-    (ab 9 8 16 0x1ba284f88508dd1033e277c7c5cf23d9b04cdb737e6e93e39e77cdf9ab3e264a260bab6e81821b735e766ca11156ac432e69ab73c455bf0c937ef89f61f608f0c721cfb2b43ec9f192192304a139eb9a4e1069f11df8144330d9f17d42d4865df1c140cf8a8adf81b657bbe73c2bcfa8ef9f5305456ad131611c10ba8cd889b5702b8318bbe36e705f11453e222b86d0b9bf8c42eb18c1a46686c38318bbe25738318b7e4a237e58463c62d5c0a11228a508ba88983444e05865cd231432814f8beaad873d911df12bc0ad38f395b6de310fa98a2658644e5f5515c15cd0f10f1d621e31450c620a1645ab062a72e0a6e22a324fa822a508c96fcfb015b188c9735bf132a3d6dc2319961b6fdf543c7cc5143ac618949a68a8f8bea509058314a16dc3edf370428c698879d218e3ac284d3704284142e0a8a7d830c7d4d3192748944e92654a256a2a93b7ecd8734cd84559b186448b09f13241126198a1d218662bea87839a22adfc62878448c504dc9f10e8a95acd8f8a337d40e95148a9276fc79501b363e2fa9928982eadb8578a31b734d1586431466d459643e6cd8e92ea16134c28c69b6e8ac6223d86c86df71f18cdf50cd91e2ea2b48a8c911566caf49c2d469a6e50b561cf0e59cf454a16443240c32bc698c76acdb95a1ab36e8a94214262c6243221f47e879397d5c15cc314734e90dd644508e6a1e3827c4704f88f8a1743dcd322df90c8c8b562c2e086ebe2fa8284dfb9a2c2fa87d8c57c4c940d4f08ac0a37e2ea29a456057361904cb0cc36df8c8a316ac4dc9952ca3f865c13e2fa83ed7522a18e5a818a2eaf3a05225cd39e87858499c0adf8b086498a8c4f8bea9c918828506c6643715b4e1f369cc389389c94d1d687bbee08224c326631c31c2746395a938648c7455bf0578c73148a8578a10ad14213e64a2a9387d47d64318e6291573d4f66d1f (by decide +kernel)))
-    (ac 166
-    (ac 167
-    (ab 9 8 16 0x436e0a3e142758436e690db828f8e73ec251734c89c18342063ecc97c55b015a938e08e0c3682cc30ef8fac367c4e0a0663abe20d704f88e69f131d0f0f8992284eb10eb823f2835910c97c4fb1059423227c4fb39d936fc3828183ad1f0c540cc90db28440cc99f61f643681b0e1f64cce772c2d46284f9bf34c73c05a9b689a1b8adcd2333e286df508914222686dcd3eadfa1e11216a509ce11218e7c87d91f4544a2585cd3e264830d150f9a8a26702ca242ef8902882d152ea57c623e2fa86dd151ce5194208ad0dc1a7e5933e6e69f121b3827c5f5047a0639a7c4fb1c13e2224e74e4b50e710f1ce3ac6d84f8e740c8f3e27d4c557dab0e918a1b782d0b8638eb1453ea698568a118a7dbe6e087e48660b39e898eb1f3142382a29f611e9cf7e4e949dbf0a118a998644ad021c4d88f7dce79f13ec8996a26611223ce7a26628456310f98db2d4995289f334cfa9cf51441a579cf49ca16ac1427dce7b2216a7d40ea15e34d156dc2d5ab286312510c5645f90ad18a23f7d44ce0507cc0a69df32d47cc0b536c758d38650eb2618b05942e0862be21cd382568898d322418c4394213a224944a10c98892d462869942e0a8b06a3e08907528506b2218af88c989d11226620d82d0bb2650889933315c139d9b (by decide +kernel))
-    (ab 9 9 17 0x186ef87d4c898714566d0349c12715e3ea81b8232240dbf77d0f1c104fc62f9a0520d40a87887ac224e33687be27d815acdb4e73c815bf21e1c183466c64915a1efb8db9a739f0d96107050356c86481b7e1b61f71a78163166c436ad847bee6fc99a0673d2777c142ad8c97c4105b8241a86d936fc99bbe1924cdf139d5f44c69c1f17d41f6df9ce43206d91226ce0c1a3f29961b8ac8ac4666d912382ef8705bf1370d8648df912f8c3a4867c5f56dd931f540a20543715a193eadbb9620521e2eadb82242245091edb9189f527c30cb586dcd0e6902b22836590ad0eb0e882c8adb721e618db89f21e3247d1b728499c62ef8995bf3eaf8b56af84570d9bf2052191336de1b72dcd105ab643e82dbf13372ddf0adbeaf8b0e10291213650918918c368fc6fcdbc6706b9a0ea7e42847e5278140c349c43cd309b39d918348146460d1150ea508af8a16ae3177c3be26e0b07cd0ec7efab6e0d316af986acf9b4e6fc275b78ac6fcdb9df4ce0515f1bf7cc4a315a3f466db848682c36e48693ab6f9c624ce0577e0d70439c5a91fa1d7d5f166d1f (by decide +kernel)))
-    (ab 9 9 15 0x206c88f28965e540ce939f06874881a6e50840a2844fa4e4dc8350369dc10794e98343a58107d95a3be748ba9ba0a32242eb0691e62a062063045ccfaa6e5083760d1372843367d4a126543b06a06e0b6e20640a7d856ce90e93be705035142b464ccd9d24a208908923cb54e4569c140d4f26edf8112619610af27db70e6840d9b49c23d150fa99b40dc10efb6e454648db28c1467051531cad12722a1d4c108f0a626c5198a2052b44789b034889136c98578224c331d730890d281b822e639ca32d53947c49c3045a840a56a4e9c9f643e39c30d0f8c117328e0518a1ce5aa3e0e73a41c13ca9c93620634e36d0f1ce448618fb039c894e50323cb50af13e19b1865786196a0ea8191e6284b2cd96a5087946ddf540c374e7a4e3141128196a56a9e08f2d416a7491220662864993231584a10c99f636c0c6578a13acad0478a1835cf4ddab0d5b360cda2ac887954f605a701d2cda4e1d269d0f26e056a4ecd89bb6e8fc62645750c999b07dabeb9c620fa061c939f6dfc0aad869cfb19b3563ec7396a3154f2050df9cb864b547c1b640c40d5b11f1ce4dc81b566284f8ad861a3e39c818819371ced59125ac1ac883e84cc81abe0873367da9e56827d0f07b39c8187d3144cc9b8449ce18639c2b66acc3136318226311a446302b368f8cd93311246219315a7c9f6348e70891f21f38c59b47d4f2d5c14e529 (by decide +kernel)))))
-    (ac 200
-    (ab 9 8 16 0x5841ce21e60460456e1973c19b7e593073b36bab7e0c726e5683ca8991f604756ad3b039ce5a3e30239c3151f26ed591237e40a39dab4ed39584f908a85a90bac273c62885d4f04544fad6898c51e518a79ce78b5c0ad3bbe56b021cebac320f639c4f89b0a7b56382738c99f339e6ad1f3740db5cc6ac6ad6b7050f20626e4ecd59ce2ea8143026d93b7cc28c5cc7b1a621e618e76ace78b59930e76adc10e772d1f22453c79cad87db560f96ac1f6d3a2aa7b825685cd1f10356c0f68f93720623e4dc8193e13e72ce76ac1b61ed1f2b610e4ddab1e4c54e460430244a591152c250b56302e78448a10fb79c7dcefa1b73ce7057c72cf9a9f0cb02302e798a142087ab642e1bad39f64cc73b823ce8f8ad91f39e34e79ce78f262a73028509370a147c0a147c9bbce0fb9f6e79370fb26ef3b9673aea06d90e6fd2711369c44c5ad5f15b2264eda76ac8649990db4e64c1a68990ea7d69d32b5635664e1753cad66d29 (by decide +kernel))
-    (ab 9 9 18 0x949611d22528f9df1292d61f2b08c39271df42ee59d2a78a28748a791f584f903251357c44c9f1613ec13e4667dad6a78a299b47d296dc5d43a5450a793b584584a7ad69487484edbf585df43c9c82b62e632644a3e1ce2e61ba20636c8957c5cce747dab2d46287394f23e3159b4e43a457c9dac21cd4ec2e63a5450e92c29d83ecb518a2b474a9ec0b4e2c2c18568e7081a3ec0847cfb2b61129db0e60c39c39d5f08918a1129db0e1811738a5031f63154f20505795a3140d2224b518a8fb0e1ba224629ce05795a3154f0f98b9c0a15f0f96a3151f1cf1493b5849bb569c8b98b99874ec0d3aea81a8a20634e9dac20c540c3be9dac2d5abe4dc0a157c3153b5851f0a118113e284c5018ec9863b56af987584ad53c27687423e9dc52b093760db71029f30d3ae639c62a7237e40a206efab6748a6818669df318a578d59f330e85c225a718a698e73a54f5144ec8f87dd5b27615a7cd4f2053e68fc32b082d5610dfa4e61c5cda71ce1ab0fb7cd4d03c889142d58578c70af56df33a42843c8f9ab662a9ea2c52cd9f236e66cc3847cdfae627616adf8e5a660f92d51f66e0516115a05aac2df9871bf30e6dd1f0b553e170a696166c356b0b4e1f661c8f831573062ae647e3305a8c569e0343d6b81619057d3951418a9c91f08996a3154f36eb580c54e57351461cb5a3e272a7b4e07dcf99f2a796a08914211f3a45082849f315f353d450a797323e1397dc44ddf11f0a127df356cb51732260f28f9331f330ead98b02829a939a78143e6939a736e8f869cb553cad66e294a5c1 (by decide +kernel)))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem uh:aa (0x1000000000000000000000000000000000000000004000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37d1e67c3ccf4799e5f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=
-  ac 268
-    (ac 229
-    (ab 9 9 15 0x34a734d4839e4dda51e539c6966b914462bf90ea454e457cdf8f9a174e5a5995c10b528a1ab57c739f36940578d29363a87b1e4c51bf0ef97331c4fabe1ab3ed4f26e1369151f2d41e415f795ab3ce5a9ce9c80c757da55ac27c739e70795ab3e6101225e757c4f86acf39127396a9c86fcf389381f6a7a4e4fb56af9b726e56cca3be47edf9870df9e71e705093ed3893bbed58b99130c74ec23c4f8ad98e3bd036dde557c315371e71ab77ce75d5910db847d732bed58a2b0e36e15f515ab30efc8d48ccbce7c4314a7bf2bab9a028462a3e39e1423154f40c11f142efa02d5abe14553c29e47da73157364469c29e63b564d634f32a5973d0b828a6aca153d2766c24edf91f36e0a145457ca78c50d33a450a8ad598706fce95142b65cdb74a4416af86286ad5f405a72fee0aeae6bca1f683444c284fb0e9142a7886d4f6a461c3ecc3a9eb085a87c86a6631d6c99f6103514758c75ccc389da570fb1d65ce3f66d1f734964325290c9abe61c26c6483adab284326afc2e94b9a18a3363aca1192136325295cc07cabe638d215e50851992b0bcad285cc24e39e9996acd89496105aa52b9b4ae08bf96106aca13ac30e9d8db9429988f97f94599736050814e790eb56b9816ad59cf05abbe73d338159b10bb7e6acb58514a11ab3154f050b561397ddcf42eb990ec1ac8b826a42c25ce052590d5b264cd290c5192b0864863844dab1614ccaf31573795a539d4d (by decide +kernel))
-    (ac 211
-    (ac 173
-    (ab 9 8 20 0x4a461c75ac23e2584b986dd73814644cd9f10d31d645281457b36b99617944162725866569469605080c9f3a457c8a532a9e56885d734069c914856a2940c9bb6e2728150bb4a579991a90eb0c736e3ae055cde74a5c102848f85093e62831d5f106abe45466caf13e6991e9de56a5225234c454a118a325613520578db18a818eb0af34cd495a3525087c9a927c24e4528fa06cd8b51a9584454b088a95a0f3c6680caf0af30e0a34e4568f28f91498719b1ec4fa066288096a94b821152b440c6498a020647986af98e27cb50c515a8c5750568c540c758a116a0eb28633066d1f5d45d4c913b31440c5188f8ef66c759422d61b11347a23e15e4f94218e5a853c77aea2d4c97c54d6642d42bc4f98a2b537734644cc919905ae62454a60d704664834cdb82161122c3eb9bca48afcb2248a83502b530d8b09a938223d8fd9923d064b3332c36f8b9e1911ab3145099b145132a06ba866cef284206a297514262ae63330686ad5f14518e0c54e48a8b56641f2d58b5265665275ccc385688f89f37421c11e5cd2727ca13ac27656844c4e51f2766291537434c8998714d49cb506654d49c7582524f9d225277a2a50b361d69bc0ae084f8758d391440c8a85189f3145a87784f9a611349caf2763368195a12940c9d81a6c9a3e4ecb509d9031e4c54e473c2d473c2bd1f1d650aea13e2725a88a8b528416a454a12b6053e591115103192628206af98e27cb505aa02ba8818cd8d347c9d8c911f17540c9d8c931444c9d96a21b11f27719b3608f27ceb28447c648c516a4ec66c27ceb2862b5359911518a2d49d86288a942f285cd4516a1872d4664a14562b5842b44fa6ee68704b089dc6680c30e8a8cda0615a2844f9d715839ec8961914406bac7b0d937734f8a056a5df (by decide +kernel))
-    (ac 230
-    (ac 213
-    (ab 9 7 17 0x2e643cc313e5a87598a9cb8208914216a694628f953c3be5aa768083e93e20627c1e43e89f31539018c40c8713e5aabe3ce4ed4515f5d49b95ac886993b2061034a462a3e0a31a694a263ca5144547594528410fc363ac8f39e8791f3157314527647c1a68a94232447c648a1315611270c52c28f8758a28ba9f6638a297511f27cd30ba9a63aca10c710e28c4f8a13145aa9e02d4db43d135fc795158d30d35d45a8f296114f73cc50a316a28a16acda0615e43c43c790af2845a9b63151f1293ac2b51594f14f31423ea28c54047598eb9b8211f6444ed611911b73363f2b5a3e1c15d45d462bf2878698508b523c47c6488f8c891e3150f31c40c34d1f27c47c18a2d51f27c2d4a136d272763ad9302ea3d98a34d1f1e518a3ca315c143c18a2851f1c143cb09b620227ce08db1a623e638c89610d317546261c1687c563ad730454a28b51453159143c3360d31d6cd91e15a2d6579069f940a3ac8f43c3365688f1d64fb2293a26ef866c053cc7224b564c206cd9426d8cd9a68f8818cd9a632413e32503314336818579b650a4e2055ac1ac42e508dd1928183e83e9426da9e5fd0f2761921926290d942758648a127619231432462942758a78a30610a313b31c691922d48f0648fa29e1f4938d24f8cd82d50f7dc28c6d8b523c34c9393e3aca164cfb102a1e34c5786988f834a9e568326569a64493e2fe77c629462760d364ce7a9e15e9391e10e08f2849f3ad136654d (by decide +kernel))
-    (ab 9 11 17 0x30e73c645e714d14d34c77c779019a69d9033cecd866440db7514534b0b4a0db1995acf95d46a59b1913820d30f391f8ad036dc3e30db9ea685341a65ac9bb22f3aea46213b13b34d916de0530eefb7eb984067d91320347d6b26e14d514534b0b4a142ba814247d291c123ef3aea192d29872031297045347053986dcf26edfae6758cc9450eb33686ce0b4a1376dd7507d8cc9453a40c75cd015d45d4a295ac88f29a548ae08454c322b5cc66d031d64ec1a6cd96b07c4fcaea73d6b3368190b831d7542f15ae624e2ea878ba9a631d3b1d6e088ad1f0878c91d68f875a26f88f3a76cc813a31d7516b149cf1c182c2eae09d627682c32423c4f94275b3210353c47d270ba8c89619154f0e095a939f606995acd8878d34046492296a8983c8c93ac2c322a76fcc362d623e0b5a3f22bf30d8c89615cc10e27d0349c51447ce0aea0ba9e54367e50f6441a68f9149f986c9f49c47d0db328985d5c11017e4cc8f2ac29d847cad14223eb083259944ceb77d4d6fd93 (by decide +kernel)))
-    (ac 231
-    (ab 7 7 13 0x11310db22436cda9e1d22d45aca798a43abaae635647ca797305ce33874ad2c233661c3145691357c9b9610c0be6436c9a9e22a3acf98dfbca79d7391529704815a90c89995cc5cd610b0ae629a31416aa685a9d23154f2c22e6586654a5c11731738fc9961b7c5a5 (by decide +kernel))
-    (ab 9 8 17 0x644644f88d59f3322322948eb5cd4d0e918e146648518b998e9d8648a13ad611012455cc914c523148a74840ab59ab57c6ad18a455cc4365cc8c50f2d443ad5821d57dab2d5933e44ed1553cad0cd93b7cd0d9f12c21a664c284eb094a063ac694baa1e25228a5d50f34c63be6b9864432266cd32654a4a10f91424ca9498aa78628698c52be50ac229e8fd736ad4d0585e50b539cfb16118a758274818eb57d0d83aca10e92750d9ce436d2a9e10e8eb2842847398a1290a118a739f6d2836c2d50d9ced2a26a7b5618e21e0a164ce753d3b0508c521e57df343634a645e53e20a79f613b31c6291995e3ad0f23e18a64ce7695615ac050a523a51f11f0e953c3aca16ac31c4a453dab2bc75b4a23e1427387ca9e21d48ab5a526288991f21d0c59144e9d2babca04789d43ca79f234a21e62a522ea25262a3e0d307b1b634d0f514d284eaea748638d2a1e5ac0ab9bcee0816a3a57326e1396ad9130e1456ad0e84e5ab6443153730eb590ea4564c26e9ca2a23e1bf10147d6b1ce3ad9316b6ac15a314eb106a9e3ca89b561a613a73a761e710f6ade50b51421d66285a8ba8f2b264e8c543c13ac99ce8fad6c8844c75889a0634c285157cc47c29e69915284874c511515a06993e2bcad11e9390e98a89b5623e24e3bd3b1b73022d46052744c47c9d88a8ad0879ba39cc516a0db0dd1d64395a15a3142b4dd27c27c8f16a93a26d5c0acd8f38f3a3e0818d351434e456fc9149651f22ac0be623e44c39ca122a87447ca784f9ce2850e98ad589d887862a3e44dab0a13ad750df91f16ac0922aea1a61b63150f11f3ac514ba8878e731436cb544dab81573535c12056a5df (by decide +kernel)))))
-    (ac 223
-    (ab 9 9 17 0x1cd35228a45485da516b2b445443a4cad28695274056b2d5397045d442e86d9379413e31c31d5f40479418f32a023829cb4a40a3bef39e55d56b6442e622643e79d0bae63368f903735913521cd13298eb98e70c3285e516a2e635235253c85d7331c7396ad2b823220c739ec8ae63561d273c63ae6e69f11cd6a464cb58f99cf66c64cef29e39a15f7cc53d936943ac9db2235673cd494f10335242ea79a6cda4e39e3ca734f8b2639a6956b1cf35247c6a50366c6946a59b3229d8a78cd8eb11f20266c75b2673e170d2be66453b5ccc7074b221a5336a786dc40de739eb9b22508b539dc15142fe7c5a5191115915ae6d28d2b266398773464439c43eb9b0e2e63e43e53b31da50f8b4a64bcab082c25fda581418e34ccd8e76ac835a98741f32845a91998e4ca64832513875a57c42d719857a4e4565d4c723f4a306a1b21b0c921b49d137c5cd6643365cc10fa4e28a3565a9ce8993366c3e53b02d5ab39c3ac9993b31d731135ad9181466c43c6993b1291a6818cd96b06ac9643ac4eccb0d986c996b57d270f931c6ac4b2994fcc36c99cec8bca0dbaea2060ad34c7590f2261a63ac8993e93834cad1031d6af881881abe8090f31dab6443acaf92712744d02a0d13b8f5990eb202c381d6404c3119a3e86c8098eaf8b509d88f91528a11f27c9d49c1d68fb0e3327e44ed0d93a35647ca29993f289a1e618749011de33621eb5a3e1f243d3b31c40c9d82849f44c778915f947cb56443f28f93b3cab0b260baa1e2ea584d30babce3270b88f8eb1e742e878a2a02d598e61c43edb86987588aa1e63b5621e3ad87815915cdcd77d4d (by decide +kernel))
-    (ab 7 10 12 0x15e2be8184ea3edbb221ce53c5fdcd39e17312734c758508c539d4f0c71ce4ec15a26c5089f6dd0347c15a0ad87caf11e1f24fa4e18a2d4e744ddf063862a3edb94f15f73409f374c716b1f72d68188196b7ccaf0b5b0239ac988f8c50e92854f34c40c89887be664cb577c81532b9eadb820c54cad286e88a9422264ccb514f73dc114f1cf44c7055b0f3a268f919913456d288985084498aad919a3ebaa0573599 (by decide +kernel)))))
-    (ab 9 11 17 0x5d4c39de49c9d91f66c5d57f04cda539cbf885da57e42bebf8af97f23ecd8b997f29e73b56f28336748a12fe2be45650b56cc85cc4055f6ac66460c266b99838ada539c49c2e6d5b4e089b5660c2853385ddf66cbfb83028ccbe2023d5f21e5fcef928a3e3066dd4f66c3a43364ea02df9f13221df0dd6dce78e6873d9b8a5ab02d6517e429e1d293b3714b7e7cb82a28db99b093b2223e37456ca2df856b56128a3ecd887987128a3ecda770292886ac99ca24a29dc0a648d388fb3646647c7dcbfb9669e0508fabe11f119a1b20595d1f31c8966c24e43e0569dab8c437e352314c3b9634a142ba8c566cc97c40e769437450ca2df843c22b28a4edf89d96b6dcefc0a1f7049d5f7dd5b1271d623e4edf315b12744dab77e058c5c166449c8798722b5fc3a48ab6e1ab57c29f1eb6e3565d46fd875fdcb0db9870b51f661d4f2fee5847db7115a3f79d7f34e0a2b6eb5847db75d415461c9b96a9c815e6e88198e47d6b5fc75b7f18b326a41756dde740a1752b5bf1b78a5910e5afe40a6ac2d47db4a26660ce753405a90f1cedfa9ad2c8a0569377ccc184e4eb56c61c56c9b8c098747da72fee5c0a2d632649c8193b29ebf8808fb1ba3265ac3a8c98b59a640c8157330e56a8a4542038144dad626649cc19f611f61c2bc4da1e49d5b0d321e24e69cfb53c26d372051a50d32b702abe8096a9cb7f1885fdab0c99cf5acb995b3565fdbf073a9e5cc9d85cca7be6b595b1811cd29adf8c395a37e734c8847cb50752bc56b0e9c8f98eb2337357f6ad458a5c14a60d (by decide +kernel))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem ug:aa (0x1000000000000000000000000000000000000000004000000001000010000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479be5f33c5e6797ccf4799f0f33c1e6783ccf0799e0f33c0):=
-  ac 166
-    (ac 90
-    (ac 195
-    (ab 7 7 12 0x26cc560ce98568e956c062b56c8a9e4ed73106c323065844e4b98ad745ab1d169460ceeb5210e27c3b8e69d122943245215b0eba2d4a4e2c2744d4936cda3e34e66cc19de1f626cee8d49dd66c3be86cf9c3223ed3ab674c56d3b66453cbf8e699b3a639abf9f63bc112c88e68f9bba1dee98e9c0acc8745068b0bf2cd849dcd865a547dcb (by decide +kernel))
-    (ab 9 9 17 0x3be3a664ce79a947c73cd482845695e3bddf040de71f941ae78d595e3ea3f2d597520d3f2d2a4ee6815a74dcd49e0547d9b56c85c5d5e709f18ed5906866e334370c9f573d0293b1ab2bc87ae639e302695d3043da71f373dc11c16957304a44e8ad912c98d29a939eb9a3e0d2bf221f0285d5d304a5ab5d4d2ae657a3e326326cc840d1f27c79c5cc86d14b26ef8c9ba687a26d387d50db2673c66df31132c234e3f213ae7b368fba639ec18c9827dab34a815a772c09f15a4559374c73c0ee26e1f6ac79c8a5d320d43a139706293f26a5dd21d2eb0cb268f8d499b0d4a3e694d5ba60eea728f914a3d86c47cfa9f987c3a27e4d4a3f0cb26adbbe93b9a16143c738735a71cd40c27c7350f1cec9864ce7b4ab0a3e3967cc2bc2ea7d51f43c64ce77043a6815d10af3a6fc8f39cf3e70cb4ab9983073dd31cf47d9b11f72c34a452c99cb47da70f9a2939ee0b0618174c604d28ee9d31a73a64e8e7c32c9a3e302adbbe1f334ac9ac2938e7849ce7c327751f306d4beeaf835306b4a12708774cf3b3612774cf3b4e1276ac6adf3049caf13694bcee586acf3b967cd837357f08f9123ea5fcc517f72c3eae08fab52c18d48e98e0b5660c705737d460c704c0ae702b4e18e60ce58c99cf21e2c24a5ab396c89a90fb15b34c3148fa061f639e7351f43c1a956c31c879a947d930f99cf4a44e481a3ed5abecc86650315f6ac57c356d3863c2e79cfb1ab34e878638d496169d031ab1f67383e6d3887921921c363ef05abeef843da733234e0c757ddf8a5e75d51f64cb98f98b0b56c1b82ee830634e87bba7d4382ef9d35cc74ce764c352432e0ae660c60441ae09cee9b9e18a35230260cb982b4870750c24fa266298e3521f543a50b823ea60477473df54e4c539dab10f0fbb82e787dcc76ad1f0e78f99cf56d8111335221d644d4922b8294b56015e74bbaf99ab39ee09a95152766d4f (by decide +kernel)))
-    (ac 167
-    (ab 8 10 16 0x10c9ab644cd9a936e35269ce99ab0d59b77751f04eab613ae9b36cc8c19b71ab36ec89a90d59b7775992b40e69c13bad5a061d16acd49c160ca10a10cd8ee83a9a96ad5f30e5cca10e09a9285830d39ab57cb998733619b30efb96160cd323c61060c3db566dd9119136ecd9a91e43ec604d48af973306ba8cdb3250826c3d8af99b1c160c8731c792b4206e09a93321e4664d49031d4c10819a956c64cd4ae623e43a61da974c04f90f40ddd47c2068fae61d6081c3a7d5a9302af8569011d6c38879031d6b9ba6081b226a60d0afb6e6a5f507d95aee8fa9dd20d3ba7d5a95cc3ead487e4fab523ad73332332c3ba6adb4e10e17331c27d033ec5fce99a939dcb0770775cc382c0843c4fa4e1dddd47c6046058709f0ad13e1dd1f49dd366c2ea1a766d8170430261df56a583274c5 (by decide +kernel))
-    (ac 195
-    (ab 8 9 15 0x745a91a97743ba62b9639622a14662bbed58b08e5ba26a486ddf60c4546284e9cb09d0c572d1f49c19149c9d77c2b4205604d28d29e56ad273156109498ad4ba61a7396f281f643cc5694ccba621e1f574cef1150e7c364361f969e2b74cc31368f8f988a88ac330d9d366405198662a3ee5b9a13a18a6e90d8e898182c664c0b3633609f28cc517522a568604cc814c794165795a4eba693bbe09b47c695f93e61d166c3ada722b0690dbead4ab621e3a28f97f09b09d56ddf15b66439ead8fb9df60da94ec744fa9a90645b7352454af1d6d3862b9634a644e884544551f775a94ed73 (by decide +kernel))
-    (ac 125
-    (ab 9 11 16 0x6445155f0adb22322d5bca39e34e578315cb6ac43a57ba6d283ba60d5f87443a864c1abed2b5219335673c7057515f352a2bba22970447cafc1a3366a54574464462810e629cf56cf3b36040cc547de70af8af6dd5b69c56c8fb9634ed5bca33674473c4d98a11f744ad2313f218ae889b30466ce88e895a57b4ab98c886adf71a774d990e5ab6336e9b4a0d339ea2857dab39e74c6ace9a1ed38d586388a95ed39cf1150c713b28cc51d1274744c16dd910d39cf31c744e58b09d173cd395e15a1d4c16957381408756c8fb2628a18e62ae615e2b45149d22a31415a454206568772750db2693ba60bf98e80849d152b449c5ccc70c710ebf98ad581dd374454ad18aad85089d15e0aa4f89b47db7013e4e9828f84e8ad09f3155b1cf74d270f9a4e3f2e99e75fd9b08a502b6e6adf7094863abe629452fef39cf145020534a56a4eafbee5fdd17cd8307483c95a0f262a3e24e36e6a4cc89391f64c9d05511f21c6398aaf849dd30c71d349cad07b1ab30679c9b1ab3064398abfb960d4ae660d29043cbfb826a54540415e43c93906b9e8a95a15b1a960c86506a2974c3a660d2779d75106ab641a28b0cae660dcf02b64fa4eaf874c8a4eea1941adbaea8f90684d722ba64530dc32e784edd304f88747e0b1f91458a4e7c36878e991f72d9313b32674c22a462e9a052b55b6649d028c5528430c2e647d5b21c3b93a07730c356af91f2fe43c871e4c569dcd (by decide +kernel))
-    (ab 8 10 11 0x6286289f3759b56c64c5d5cf0c56ac74ccdb4a18e275b75cc18e8f863a0219b35260cc722a5688f8c71d330627c69c1e5d313e8fa4e4e83ad1f09d0ad94623e4e93e9398aaf83baf9862862bbac9a3e0ad18ac08ef17513a04e8f23059b49d1f74c7748a8c56ac18ad5879ce798ecd8315e70865cf47dd308ac56315ab69d730d2c328143f28a5b720b2457e502b4e2eb0c914b524e8639270fcaea814d2b4e56828a478c21b739e93914b522ea24f029cf69c9d09d98121c5cc73d1f3be13b23efca0586da71e4c560d0f (by decide +kernel))))))
-    (ac 238
-    (ac 167
-    (ab 7 9 14 0x6a46a4356664a10f9b366ac894e5290cdb221a72d42b64e84a48fb265ab36cc9a9064ce7a5234e1edab0e79ab47d9b64447c4ddab336cc86dd9b515392c230664c2e68fb326dd7537410e4e4d4abe382c18c191f04e86127da71830c747c34e664c382847b6acb50f294a722b660c13e39d390ead591f5859b31466cc888f84dd396ac47d9b6642e6cc9b75d4ad (by decide +kernel))
-    (ab 9 9 16 0x16a1ba9b86660536e8f81b72b42b45ab328a8cc98ab08b98e798722417339e2e673dab47d91173326432814736292e6d5b82948ad9733563e63cecd83a88964ce79ab102ae63ce73d9b10db9a73dab2bcc3a3ecc83e674c606032e6e096a40a6dc518c70f3c065ccb56657520533231c73d3711f18e4dc1d49b8db98726e3c95e7d873d3709b95a7d8c0902b8238230e44ba28f8ad81d4ad3ec3ed7305ce052b473c9b8af2251f664b54541420ee5a87947c1840f2dbb029b84dc610f22c26a4753ec1e41843c9f616a1e43aa3ec398a9cabe102b4ec89a90e7851b56af9870d49914a464451a3e5aa723320892d5a70e798769da90628892d53907db6e73c23e73cfb26ed383edb703edbf604e787d9376ad910605ab0db8f2c99f6e0abe0df9cd10db9ae7abe36e69cdfb265ccfb1730fb23e39a77dab57c4dc4dcef91f57dbf2d59902d43c8754e59103c8753ec8fb8220569da91a70e69f6e7873cfb6fc326d3a3e1e569c73c77d936fc4a2df9a947cb5665872b5150ef9d357cdb856ddf0c50fb30e56a5216a43e7ddab47d910c50d39f656857c5cd87314dd0e6a1d1a78a5d347dc11a70ad8fb23eaf98a3a66dd730e69b73ecad665751a739e6dc2b62b657dab314315b75d5614ec3a427294889066cd588a89d64c56d8757dc1087a761132b65cd0f1154e55f664d49d25a85cd993522e66a40dbb266a4fb57cb998715b15b3eed58adb6e40a6643ee57b6eb9b369ca526e8b999b13b61c6a58309b8ee13a1371dcb56644dc1ec9b9429c89b8309f6b087d8ea6a55f31545 (by decide +kernel)))
-    (ab 9 9 17 0x16a051b561469d983584c518213b6941f6af83edab3069b87da768a95a1014546a428cb996a0c72b5010610f213616a31c51b0209b31c4f83754f30e47a061123026ace78f29bab618e28d1f3141f65684496a8aa721ba272628ad060a8a8082fe809a93046a4b51a53524dc704d4b0e56a2a9d832663abe3a2704d498a10ea455ccdd3525a8f29a5229704d49821a9454ad05697316acc9a95d434a6dcd5abe61c1f62e628d1f57cb56452983406ae057451f22a0771e41e5733066288089cb06274604d589c9a960cc55155f08f873d9340447d156fc1de47dcd0ef0c095a2c24ea3ed38c086089d64c604c9b525850174c17537469c3c98a8fb56063b2673dd30808c522ae9b4e202202b0880a8a455bf5cc4546acc50879a96fd1361c5145cc39ed3a1e62b069d8c18ba8c757c0cca7293a8acd82528f91557c4543ad7311561d3b2b461c11f87d8760c2c29385189c94511f5847961d5f13b13b10327d270eb47da73141d340ad3a764eab60eb0ad13a879cf18a9d8a2856a2a1611734e514b6e73c66d813155f1cf1872becd8c388a95a15a276c398a275a756c302f390fa3f6dcc38c38a28c569df360d3711f26e06e86acdd77ce7a7230e878d39cf30e8fab630e3ce6acc3b4e23f48ab9b9e9bb363826a460873d612fe9b88a8c511547c22947c8a4c57455b047d2979ce78c726e1374a48ab7eb98c39f743a914d49d160d3957c6fc3bead91f2fec398304e51f3a6c88e911f585a73529d96a13913966d9109cb56356cdb3227660d75101199352199284b50df9ab23166c2e6462d5b365ab321812e6cdb826a4e918294a8a0e09a974c6a431c818eb69d5b2050b53521e42d53915a3052926ed5abe0772053e661d5f2e6ad89398739e39e9c9b747c0ad2d43c85aa72305296ad9b0c09d16acd49c160cc553df5 (by decide +kernel)))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem uf:aa (0x1000000000000000000000000000000000000000004000000011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e5f33c5e6797cdf4799f0f33c1e6783ccf0799e0f33c0):=
-  ac 181
-    (ac 110
-    (ac 219
-    (ab 8 8 16 0x1830d5a1e6193910f3ea568a7939316591152028648f50e8e6c322658659b7945cc226d58afafe5cc304304c553d01432fa828456c1a2722722b54f0e90c315ac0a1e5344e44554f0e943e0d814436d59bf17374c6ac5cce943df58c59910f41a10f5361906093974453445687bcf0c8f381d4a13ac4e4af0e928c744c1219535e5199432faae63ca0eb068f283ac1af3934a31181865f553cb0b4a40a39a6961904b2608fb8c3ba6a6ba2d2c1a2190fb9654577487418ad5c7a865f56a48647d4994fa99909983aab6c0b370289d80c18150f534faae63eab0b4a2195343ca57a72327068ccbea29a0c343c7d8eb4e4fa829a61a1e3ac7d5995cc49c6ac628c343c3ea878fab7eb9b37028fa93b1938347d502ae6608d58e9c1a0af44c8150f7d421f029995cc35620543d737d59b2b5458c5c107539a1271de43ceeb9a202a787566c10f1e5017d629 (by decide +kernel))
-    (ac 224
-    (ab 9 8 20 0x8650e90e818aaf932a1f0c99b77599231302272272604c58645349cc3afa8cc89150f24547c915ab0d3b3306849c87c1b188d39f51f579c10f7d4f38ea8f922a3110f03ac519b68fabe5fc9b89f087b4e77bead59cf10161cc54e410f352584586657d61909959b56c3ea879011ab66c21ed5973272bf89d8fa8c313e87b4e62c62c0c0a1f734e584b9c0a87479cfb847d2739e2e657b4f0c90e8f390f534d490ea05432b0bea3ea34e1d6e79873145a8e91188ea608d58fb9733eae7864c4cb0cb9e43d7369d4d835a50af8c09a543c8152715f2e640a8799b3ba9c8d48f2a1d34ab986a464d735349ca4f7d66514d1a92e62be61cbf9731defacca56c3217315a1015cc5ccad1f529a3a45ccad43e0569c41a7d42b4d3c0a878778fa8fab4e878ad5cd991d33ce6fc31c7585a9f70c906a1943c3eed5887ba66fc7d5e75cda50c0be617349dd31f32e6df8fb9a71f582c3be6fd27875ab1271d30faa722b5bf21ec087d5bf10115a5cd5f1f70b9bee3caefa0369d0f6ae0566c49cdf9731f52e6d58d2875b323ead597379d7f8c54510f027cc0a1ed385342d5396ae0d6441cd2e643e1969c39ad38b583439a87bbac997f19339e69c43c77cfb89f49dab0f9b7e69c16a5cc61c0aefbbacd8e6849c87b9b068df83ac865e75cc618df875986e6a1eee830d0f0dfa4e3ee3a661a1ee6849dbf30e40a1d17ddcd0c377d0f7759b51629 (by decide +kernel))
-    (ab 9 9 16 0x58475902a0d1872fefaa020d5862a1e47cfaa0314b360202e8b56a6bca093bce43d9314d272d5c1a1010b54e62943243218724e8650f5345688c6054528f43ae4311516a4fa72d5bea43218a454568c320d3020c58651f69e057741e51d649c77c0ad580ad79ce7ccb0cb02030d276ad4d10288fe6579d8112715b43c8989c83c9393154f1393bdab7d6290638eb6ac8746ae05102a1d4e514bcefa816b0c8c3815dd47d9b644d483bc6a5376ac61c9ba1710179d730e69916acbf8305a540ad490101a780d5f486f28ad6447746948a9d6d489c821e9c9276ac272d5abef283ca3a982d2877dab2fea2a032cc1a1d323f14580ce9a1b3eda90315732be49c2d462a3f06a030e8814fa9de16a8f820539eb9abe47ca7bba7d4a1039eafbcb068e6bea8088a9f529e0579bf53c8f9a50b527dcd834e91a70d3b22604336a7885ce7b56afb267d88f90f302808775913a24caa7a2a3eaa295a35674c322fabbe302694fab520c549cbf8d2a053ea878d2a3ee6a9b0c8695028d2a0543d06b4e2fe53c9b8eb1de3a6142d588ade743687b4efa8fa877dab3a64e456b22e884e4608ad26ed583eb0db9a77c4364ddcd074e056ac9bbbed3a1e074a1e1b631418a7d9429c8ad6ace9a9e47ddd13913729e326605cd3a420d4e474b9a7d8734e9bea7783ed5f24e3bc21eeea0d0e91defaa9ec887d54f47dbf8c599 (by decide +kernel))))
-    (ac 98
-    (ab 8 9 16 0x8191f21e1de47ca784dc87dcf1376acf3ae647d0f7d443c81887a9e29e5cc56a3eee853c8191f7d453c8fbbad481b717315b2e681b82878fa0fa23f06b522893e09d14447c1140a3604d597534a61dd147c871e46ac3ac6954f744a105cd1f11f53cfb21e2be47cd2b530684e86054f34c3aca110321e1ab15f21e47dc121c451e5f5404322704d48a353431c7906a57330ee88e086ad02abe61da97d440a6a5d13ea40a6a60d694c11d415afa84cce9b6e73c1dc0ee759428f84e8fc9f52ea39a7d5ab1f5604356fab6e3ca1e2e66a4e990f0d5bea146e59a947d875341f6d38fab0e17564db70e095a448a69f51912b4791a730e34c27cb51dd1a536e61df52bc83443322a3d775cf18747c48afa8eea0d73c2b4ef1dd1a736e61df52bc61d1f1e5a93a4c3 (by decide +kernel))
-    (ab 9 10 16 0x8c4f2a0d15f26eee8c89069dd10f7d5a927422ac88694c893ee5873ce589cbba6fd5f17f2e618756cb99cd43d4510f23e21e21966d1f7354d069df5044b025cddd43c1cf69d0f1dd0fab9a87b26a6a9ecc843c8197330e0d5a29432c9a9ecdbba0c097353c6acef97356d0f7d41f76ace79a743c21e73da517377464cd59cf087b4e43e90dcf5cdf566d4d70483474c5147cd0bb26ef8a2b8272df5145775a920d3ea29e40ad3bba60453c53c53c8f93773631664206ee8835cf23ea69f570426e2317351f0c70df918b4eeeb2673d4f6647d41f964ce7a9e39e8f8d29f540a7e49ad329f573d27535c166c22a4fb52618352ad8cc981352a7bea8096a1f911f8c5cd352077866cd349c9bb5674c734f29bf2d59932219b77464cc39b77d5a90a78cd9b73a6e69e5664c88a789b98736efa8965dd73da930d150e920d1b729efa9e5202cc9a90638b50d596a0b9b3673ce956d0f15b0b9ab6cd843da714f79ce7987404d31f32be73cd59731271ab43c865cf36ead8749130f9b9a39aada1e5fcb9bce81bea10121efa90ca1d1e58c420287bead590c9d30f2c627d5ab66c21ec9841a8c4fabee63b5641a7d5cf20d0e7b56fab6e4327d5e75cc73c864796313ea24f0eb5639a22643cbfbea3ea8657379d03535c1514ad0e6b323ea79dc13520834faa1e4ecb995a2e62765ce0d405990f2c625cc9a522bea1931736dd0116b069dd452e08fab52a282d43e843c9bb9a5cddd3a6cc9a9454c1 (by decide +kernel))))
-    (ac 166
-    (ac 90
-    (ab 9 10 14 0x3360a7c2ecd9dd644e8829eeea0d43c1d287b9ad38fcb4a29e43228c66cad47c774fa9d11dd3ea7455f1ce898738878e8a1947d8715b69c744eeabf06b5223e39a41ad4b4e5fc0fb64c64d132b610f47c7ccfb2fed5b9a34e39b0c87d906a3eee9d11dd266fb9136a55f027dab1f31cd34ae98749a539ac99f6d38998748e774c39f0c873e1f74ceea3e1cd3ec7cd1342e074a1f18beed5b36a7b322fe39e5fd7334a6a43e63eed28bf94f3eed5beac182fee68ad983814fb10f53c91514ae61738146a4c99f553df369c64c27c73913043c4fb9a7d59347c40c3ecd4a3ead88790e90cbce7cd148c0c0a8fae635264c452c9914ae687a9ed3bba43a21e1ce49ca310f23e49cad81434a34b0bb9a21e15a93c0b228f9a1718121942ed28bf873abe3e68751f6645fdab7dc43ad58604d3be6ee9f51f504db56d2c2ea7877d270fb69c53cef843d4f7ddab1f71df3a6a79ce3e621e1f6568adbeed5a3e1f76ac99aff02c623a614f6ae191f335634ead9738141f757c206fb9a747df31f353ddd8a59b70453c6647d4fca057051f09b1429c8e0a192bc2be93885c5cda7734644e697361d1f0a10faa793e2c25cc8f94f1611335cc8f86959353dc139c41a4f8e75fc53cbf90babe2bc47c9f03e93e5fce76a5cb (by decide +kernel))
-    (ac 98
-    (ab 9 8 17 0x890ef0ad47c79008a3cb220c710e3cb8280a9e03c89d0fa9d16ac745a521966c57ccdb6ea798747d013740ee1f4c10519862be34aa791f13a23e5690e30623ecd9cb26c793ec1f44d870501274e71ab3a669c735832e60ad1e42e62893e0f25cc9b3ec08a3c8cc93a05513a2893e0c1694305990d2ba60c127dab0c113a69573306e09cea7853c23c518f3b82146d5abe2062b440ca369c73429efab82c18f261a1e3ea15b2be5cc7cd87774734c3beb228ad87d8999ce34a87b061f53025d5a75cc1837dd751d33563a61751e50eb5734beaaf8b988a90356c774d59d357c40c7d8faba67458361e0d6a443c5cc1d68f87730c694d59a930e4d8274871a526d4f40421c1dc9f1030871de27cd49f6d3849c818c7734d48304d49f6d5abe1de3ac878438a33ec99ae63564624cafab026a41d628e19694cca9e2a9420a798774461da93ac5687e5a50a7b36cc906b52608998cc91f15f60473d1ea453026a57353c6a42b8eb61c3ec3ed832be352c399b49ca30744e59c12854f2e61f6d48af8cda1e3ec6a5870a798766c7058339c7926c2c2d29a903c9a938273a661f56a58740c75 (by decide +kernel))
-    (ab 9 9 17 0x3ba61da927434cad834e699d26a51f21e24e31c19974c3a5ab69c6ace69d366cc1a1e1cd1cd6ac6a55b0c0a02e9b4e60c1f56ac49dd37059b34d4f0e6a026a5870d39b73528f90f0c703a5a71f53a6cdb826a50f021f0c9a93a6d387d5ab3a6cdb8269a9e3226a5875cc39641a43da764441ac9b321933a60a16ac47d9373474d7369c39ad597321964dcb21919321e2197352774d9b704865a93ec6a40fb31db70db9e73a66a431cd4ae661b4e35234ed59d31730665e78c50ca3edbb363226a583735031993528a95a0c3a02d58dbb0636ecd81ab2b621ec1c327d4cdb9a23e3bc878638e995e7d9875cca78d59732b5b7644087b56c9b9a30e0a13ec87b9a2b5d308906ae19734356e690cba6a794214f6ac8f8c38d3a9ee995acdb321f63ba3ecad849c8a50f0d31827d8e764dd31148568c164cfb6ad5f0c0ba656c21e43e326568c149dd32fe7db36034dab1d70c97f21e3022bc7590f74da711f1de43c432638c1056da7864af3ba7db6e39e43c21e7dcbfb5673c74ceeb267d8ee8ad8618af47e196dd9b5cdc110ca694b2915f56a453c3270c9ab57c29f0cb365ccfa8794efb566a428cc3ba62b621eb98809463ada71d3099ae6e092c9873ead4b0643a7941ab24f02bbe79c3830299974e3166c750fab321f666c834fa99b5cdc13521c1834382584fb0fb666311d4c1694dd (by decide +kernel))))
-    (ac 238
-    (ab 8 9 14 0x39e69c66cd3b02039cfb64c43d73073b2648ab9b569c839d9366dc119b0e78d39cf2451d1964e7b563a239d933ed5f4e59906046a54f43da71a7028d733ed5f29e29e0fb21d5f1e53914f2e6336adac2628e09a90eb18e1f6d387d94f66ccc8cc9a919b2e644832621e7ddab53c6a46a4fb1d15cd5f6641a91a9136c99f6af832687d14a3eafae6e09ba5a8c54e404db267dabe5cc915a9305451a73226a4645750cdb5221e1c13327489b912af96a2be62a723263523524f8c89a94dda702b6d3899b6e6fe31664c8848a30e5ce0518e7da72e0abe56856c815c102b50cab66e8c5102b82b99336dc30f029376ad5f0c080d256c0ab9c623026a6451737e5bf58515 (by decide +kernel))
-    (ac 262
-    (ab 8 9 15 0x69c0fb29ed3a72c886ad7f0d595b43d39664322a795b3522596a58307514f6a4c110135232270461da916ad38e09a960d3931429f188c8b7e6a40eb1f6adc62915c10e99331f661ca30eb18728c1f6af8e726c793145a8e91990b5704d484059917f17f3267db522b660c7d8b570475305a50c516a0b513961c3154f70416ae58644628b557cc390f69c64583734e90808756644ec3ab8260861c87b6e10c93b734b994f10cb9adfa02cc81cb6fd990d3bea5fdab0c71f97347d8875f553c40c7d96a8a59357c87514ae62b63743a5a761dc10a7ab60fb0af6dc63abe15f6dd8337e53d011ab3064ec6ad4f375912b5451cd056c9b96a2b656861d331f63ac754e5c11f537e0e977d87074b0e4dda76a515 (by decide +kernel))
-    (ab 9 9 20 0xefb4ab09ba2c26286e9152b4584cc9733526089d9bf1d33569144ee1977cb983ac63861c49dab3331895aa28cc89db56628b57345162913318a332226e096abf8c89811458a5a70d598318344d876a434e5fc80b3235674da93042d42d5a91bf35260856a2a18740461da931575060a3e3bc604c89a90fba4535280ba660c2bc63ae64dc999ba1bf35656a2a322462cc8b9a45704d48b99ba4dcb5051ae61e40750f2619cb47c77b0e1422e680a6662a721ab19b79ce7914b6e8f92730e4dc4046959b4cc5a8998b51b70ef26e99987396352c185ab4e508c1849ce79860c7404778f6af880b0e1011dec3b4e3c98a36e72cdf8cd97316a21977cb9b0e30e26622ac395a3145aa72e09229bf6a4704d4b4e74ab61821bf23166d9918321969c432e6b36c89b70bfb36d48cc8b9834dab66cc1b226a53918206ad9b17369d0f3a431c608c99ab19366cd3a1e3266ac32669ce966cd3704ad5145fce787e4f9a2939ecd98364c5cc8a4734e0c62c9b4e5a873ce589d90f69cdbb22694e09811832fed48bf9c13041913a26a4dd16a304750dd08a3ca7262a9e0c1b0ee084dc9994f4ec404d3ab626e4ed8313726653d9b6dc74c4ecb995b69c4ec2d5736fc8c50c89bae639e2bd3366da509159b396336e790cb6e61c61da756c86469cd4cb2e98778d49f93a47e5736fd15585f5 (by decide +kernel)))))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 500000000 in
-theorem um:aa (0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 ||| (1 <<< 144) ||| (1 <<< 182),0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=
-  (ac 172
-    (ul)
-    (ac 136
-    (ac 98
-    (ac 58
-    (ab 9 8 15 0x1a62bc2bcdd27c0ed26c579ba1ba2bc40c9b7d52909b0d29a93eca30ef1033063e27db4a0d2ba230efa9ded495e6481dae88e88a2c32c1b4a33273cc38cda6e26ed38d4b5628a4dc63844d1f0d399158461cd39b76a55b2bc72caf87055b4dc3249ba3e4dad61c119b6a5ab19b2bd4f7d404fa261914dcfb2bc28c2268f98e4db360af136e8b063227044e5a92c2514d381428a6a55f30647c284c8a6e23e4dcfb028ad5936cd8d49c160c28a28ae7b363527058320657a9eee9f226653c5accd866cfaafee58cd87b15f2fe3825fcefa6e53c9b10197f6dce79f669419b53c9cb52644d2b96c1873cef9cb3eaaf99b1cb39e77d834ccaf39c744ee8e8b524a4644d49dd5143229d93719b53ca28a7a7206e9cb1cb39d6b47c374738af9d366d4f11f515a9066d730fa53dc111f2fe11f5ac9db0e53caf8e71e71d353d9b6a529057c9b94f7052911f19b5fca783750357da9139089abed494f19b15f29ed495e73a66fa87d86e8a794511314f60caf39c7db522053eae081f5374af66c81840caf39c39cfb6a529694c1 (by decide +kernel))
-    (ab 9 8 18 0x5cc87856dcf4dc7d84f8e74cca7860c192a689cb066189f1dc1874ec7d55f2c2698af9831f54e44f95e3d843c4553769caf857a9e1a73eca7b5226e31ca2a7221e18ea788797326e61ca7a7626e44d5f19b13b61c43d8311357c31d4f6a4f97740d349c638ee8ef4ec15e34c778c75345844dc578c7665dd3eaaf8f634e027dab6655f34e39615b27d5f15b69da97d429ecc9a915b1924dc8798627ddd144ad184774fa8ee9f56a42e6d382e68ac0a29e4cdf56a4c91423e205732469cc313f0c8454c1c32746051910c915c64456c99b524f856c9f186d3864a8b0682b8c316b30e21e61d4f6a46a55b266fa84cd4f08713e43da714f09f3eda90d48f613729e69cd4ab64f9d213e0438c32bc4fab6d39831832be43c27d4f6a4f9774610c91c1814192e6c3221925269da907cc0ae0c1a23e73453c29e57c47d6b61c9f206d48c195f21e47c64537035b4e60c31c87b3664431cc390f11530681b527054f3e429e4cda939ddd08f95b3e4738e095b43c1335ac3bd3b15b69d9932447c2e661cef1a730e30eb5a3e11f5ad0f30c1873bc819923a666d0f53c1de8a46dd6b0cd97336e61c0ad395f11f2063bd870649de19281a9e1b75ad0f56c99832640dcb53c999ced4bea2893a26e23e23ec3b5260c22a4cda9306738d49451b730e13ec9b9a4dc73b9621e83411f1ced493e43ddd1150454fb2bc60c30e9d98347cd36a5cd69c1b7382288e743c27c6dd0f04ea1ea791f1ced48c897f17f2bed48e772c4dc6188f96111527d3b1995fc53c3bd3b027d3b34d1f1ce0af1a64fab6d48b9832270447da91449f5ac40ae099935239e30a7687b4efa83bd390af39cc109b90f30e39c73473b962b610f7354d69d9910f7442b706873b96774e8b52081ac27c5990f8b32d585cd4f040d5b43c77b6e39673877857a3ec3b5208f90361c6a57353466440d871996ad3b1610a7a060ef40d876a55b69df53247d (by decide +kernel)))
-    (uk))
-    (ac 118
-    (ac 232
-    (ac 155
-    (ac 157
-    (ab 8 8 15 0x5d59b2293f2c99a51bf32673cef8db9df5adab0694f93f25091495ed383a8629121f55ac3cb1e879502b565ce5169ca166422a1ab79575284c91a5332bf836e40ae78b5be6ad869df360c53d14889b9ed58899125790e83c87d9451e8c9c524d88351eb4a17f466f391e8a7ca2d5a297d421e0ea75b4a45605285a900a12bc69b6e36e66dbf19b6ad7522a30e694db8b09cf6acf964436eb597f101869c3666c3ee0b0d323c3edcf1e740a66cef56c49c734d31d68fb4e06986d86344caf1131a63e6778db39e47b4ed581a63265aa3e11536c47cbf9a689aeadfb321f31a631c7592722b028b08c19ab8f5a56a4ad (by decide +kernel))
-    (ab 9 10 17 0x1e73ca2e63531e8bfc0a161285e53040a1665e52b43525683be8197335236e79cc32bc759421d630cc55d42b4285758a423c23cd4a3e13627dab0d595e1b6266578c31d68f9121f413e4486187b1e40af30c758e59368f875b567c98a34a3e4224628948c91d65093349c738cc873d9912918ac9975704e5827d931d6d383ce73d9330c69ceb6951f0f2a520870873aca10ef45218caf69c2245cc7794264836c8f9361123ac9995e9c8998d31c10d32843a9f61122663a98a11e2243c8318ea8993ed58d581e786cef8c544dab1270db0c657be618a21c15e278ea18ceb1a6d3862b96bf90ea291cf26641a44c7db56578e70af1d68a51f14520d1ab3e30ea2a22a4cc8f88f5cb6adf51ab396d2942d49823321b7284c50c539e6a57506d850b6e695e737e3acf91611a61a6898c88629a52267c9a92bc6447c8f887cbca7d43bcfaa2a69477ce79a5644af1a60ea759a9285ab1bf1bf1b6608d395e326618eb0af13630c75b4a15e3ada947cad5ac8a4694baa523e28349446963d8147cc8fa513e30ea296a46a426c1a68f90327c7d518a0d2bdc1114b52568618fa452452835c120d452d49f13ec7041a64387048f10327cc310f2063827c4fb2bc21c40c304fb27c206479860f930c304fb2bdf369c5d43e6051c17d5ab1f1694c54e583 (by decide +kernel)))
-    (ac 156
-    (ac 98
-    (ac 193
-    (ab 8 7 13 0x14f1035cc47da930c53cb9881ab62247cda905ad7347ca797f080d1f7cda91f63d95e0af73c3ed7f17f16b77c815068fb73d0f0b52fe77c1e45ab9e0c2c39cb47c87030a021ba3244a4d347c2bc225028610fa8fa1e192304fb27c13b43c7d84d83e4fb3be3c86120573ce5a3e43840d4f09393b5cd7f0d31a736e41a28b14b9eb9919a0361d1f14f20d114b83029f173c814f8afe7d8f606129e818e78b51a61851f07d14f1b739ead95e878309f64f98e1821823e872ce0a9e3826a51f2fe3c872c4fa3e44818e3ad1f2243967054f23e5fc7926ce7 (by decide +kernel))
-    (ac 157
-    (ab 8 7 15 0xef1ec30e30dab0699a53325cc40d8720b6ac2e677c0a30e5cdcf30d5b23c05ab4e0f27d83adcf5ccc3a3e6d830cd59332bc6dc998c89f56acd3069b365a9de4381848711f0c109b1e4fb1030f2778f66383be146a78cd9ded3ab621e66c69dcf0a311ec389b09390f69cbf887928ae6e786d89b1f335251b0eb5a3e2d653c26ca78cdafe7d82d4698a31368f94f61c66cef6ac571330bf9ded581f6bf877a9ed58c3a665780f2d4a3e11f22447cbf94f1e5ab26ce7 (by decide +kernel))
-    (ab 9 8 17 0x39e27d4f14f19173c336818eb77caf08f29e19b19b32269a9e2e615cef1f6578eb6ac3ec324452e78ae618639d68f826d731f661c1d6b98fb30ed58648fb30e8fb962020f2d29a903a8d327d0f0699cf43cd4b0e0e69f534a87b6ef393304fb4a734694e7b0e7743ecc397f79d0323139e694fa821caf08927d270fb2fe3bd876ac79c36c4fb565fc1f56ac57352c3a3e13e40c15e40c698aa069b826dc558a51f1f540a0dba3ee0c523a8578ef0af47c1ded5a9e10f0fb53c779cf56c9986d8eb0bf98799477629704d4a3e438f2cd853c1d61d68781f49f10e7dbceb5a3e09f3ec77828d73119bea47cd30af0c127cfb1d6a7b561b628c698699863ac11f1e4c31d61821863c9f60f23eda92bc30c1e4d495e1123523c9de1121f49f40d5b69d2904d83093e1de3363cac39cf23c4f8cd83a8793ecaf19b6a52709b0792bc01f503734695736dc182dbbbe6a4af27c40cd48d29a9336b9b9e87ab604f8873ec75ae61a53526189f16aad8618571dd3e2452f39871ec4f8704c32296a464cc39cf09f34d4f06d8fb2fe79c36c7db9e43ae65a83a8618d32243c936cd85ccc9b3615e3ac3ad0f0610f239a3e9f6d397f0f89f63825fd14ae6e7849ddf0f29f13edcb61c775a95ad1f1033529983ed6b10f1cf3ec75a3e2d61b672d1f1df08199b2d6ef869b968f8aec385a8224c32bc1120d4b36818f22065a881b0e0eb53d0f30c8f0609ba0c25a8609f64fa4ed5a9a1e729a1f6e589b2d68f81b6b99cb0890f272c9b53c29e224af13e35213675b96b588f9a90eb18740d4f08f93622440c7585aa3e47ae6a6b56079112a796b4cce7 (by decide +kernel))))
-    (ac 90
-    (ac 128
-    (ab 9 9 16 0x4fb5639ead8e79bf19979cd58df9e73564fa9e29e6a4814cc914bce6adcd30e0c21e49f0df9f330e73d028e6bce639128f86acf3a9e224e70322a7961352f99f60d669877ae63ce664c388a6031731a70db9e1a65cce798777d5b08f0a791e73b5617339e61d5b19b6ac6ace7224af1733562e661d0317f3567d8b998747c6ac449cee587d87d8cc9ab53cd30939a661c7d8c39cf37e1992b5e747d030c9b7e79c998cd9ab0af15b20547ca7a2966dbf49c3261f6d5a9e20d1cd8647d4e0c528f8569f6b9879cd5a3e356579148b9c0a0892bc72c66ddf23dab49ce7ab6d39188e0c52c39861f32e62e6e5866d2734e61ce7ab61cb2fe93b564ccfb0ad87db7e6ac66dcf30e5fc73d7349d031a53265cc694c399b3566e8d347c9f0fa9cb4cce74a434b06899bea0f3b527c5271bf39e3e2c3a3e1f11f13eda511f24e3e27db9e3e2c395e3824cce7875830d30d31cb1367d95e0efb9a698bf9df39e93847dcb1f137eccb0e478438d49cf077dcd69dab17f6fc56d9923cef1993561cb19977c64cc1b9e61c8f0e5b5664ccc9872253339d3b (by decide +kernel))
-    (ab 9 10 19 0x66cb595b0d3bca3527c5cf4ecc185786fc644d49dd5ad03073d5b69ce599b1f3336694d4b7eb9a9e336998874d2b52c18df86fd9934aa78f8afe6a53b31c7947c5a508c4c99ab4a4e7b8239ed49f293847821cc7030caf56c99899ae647a9a0f921c4cc5fdbf1276ac8f4ecef1a506d9a531d733061f661c136639f2b58fa9cd1cd6ac5ad8734ab0827728c0a1bf0db69ceeae62762e67756b13b61e518744ee296a42d679c187704d49f23a8694e78b5b0ee0914b523c98e3826a4a68e09a91a91e4f927647818c790d33064a28a5a90f25787d8d2afe0f2e09a920545260cd48815c14526a4753e49b1292296a52727c452e09a907d961352638b09a93bd3b2d613e93ec0b18a1d1cd8a5c13529490ecda3e1ab39e77ca7ab612727c61ce7a293225794f3528f826c61c5ccc3b3657ab64cc1bf34e579cf704d4a4e39c4628a5c135238227d70469c62173406e0c52cda3e9488a4cdbbe7c42fed5b5234e39e3bc738d29a91ce8fad65fc0e79868f8ef69c73ae60739036fc5fdab49c9988c4f947d9b7054d05fc6a51f96518b82c18d59a54ecdd1033362667393b1cf1b622973d9b0db43c45243c631a61f72b44ecaf1366db0e073d9134a6a4c188a4d495acd856b0e6d9f29383226945cdc1996191931861f3705038c464456ce79dd706290a7b365fc29ecdb2661c0e0b366fd9330ead9864cc15e66cbf9b6b9a9a3828a42ea73cd28f9866d9179c8a5cf30c34a73514bce73d9343c3ce7cda739e774e5ae693ad61c1965188d4c52c18cc8df9a621e186b98cdb4a336dfa4e9d89b31c4ec999ce8f8ad91f0e724e3e6578a36ac47dcb0ada1e2061b68fb36229352b599b61c4cce70af13651423e61cc31ce47ae6a68df9ab0d5b225cda70579cf356b0840da713313332673dbf0ad9a639dab5848f66d3b3bc89 (by decide +kernel)))
-    (ac 100
-    (ab 6 7 11 0x1a511526d1f11507d11e18e4db4a7d83ecad15b3264d97528a0878e764c99b4a66c69c998dbb7eb991e77be22d62ea6ad3b11f0754a447c2bcfb03049b47c3e23a8c13ecc70a30af0af6ac9b39d3b69561 (by decide +kernel))
-    (ac 96
-    (ab 9 9 17 0x81837eb598340c9da4e37e5cc40c514baad61e55ad276ac69440c795ab16b33661caf5355b0faa8a9d98343c25260caf0b9b0e9d8b9847a76938c18a2ad628a9dafe37e37ed5815e93b562fe6ac819275cd6b15b0af24ed5b364ed4f37422acd89399b40c30e73c3ec0a17534a3eb7e14f24edfa062e6998794645cb49c5cc66c73df5322698e09bad38f294561c61c7d6ad6b034adbab61a55fc5d44b3069f1694fab26df8815a52ea794fa9029752337d439a7d57f795a76ad0f1272662ea23dbf5cc2666fcd58dd5d59b4ecef259452452fa869c3a66c34e5fe592e660ccdb4a3061125fd9b19b6ac34c6ad873368a9a58c46a4c199b07d6952907909d92934c5149d914a523cb3617f27d8326c33270461c3bda7416d58ccc0a79e3119139a8a83eb4a18736c75902901bce7c4b990eb37188df82e680e0543da735679ccdaea454dd5ad1f053c8fad660c7584543bcf8b4a1a9332df8ef205306462f8b4a3498e9d8f88809451a47c42e660c51c0a7c4696952723c8c4834e797f1a739e5fd9b30e9d98320d4a466d151271873366acc19a90d59dd3e260da95148a8f20b99dec88ea32261c7d5ac4ec1f479c755ac3cad58cdafe0fb069029e76a479118a76462b5be241a7c583694af053c7917f23e8a52966c1bacd80fadf98e8a86fd0db36d2a7624e27615e794f89cb6ac276ba9a579d4f11534abf8454c711898ed28638f22ea6a4d28fa8fad611531c8c4834d49f131da560c9b19b1152eab59830a791f24ea6983694454352a286a529306d28aa3c86e8b0906a056a4f89836947527cfb14f1732c21614ed7f1bf3564ecc1a9e1a91dea294f0ef11e53cb08eab59ba3223223070eaea1872fe9d98369432277851b4ab58fa29e3bcb5866cb59de47d150b0afe27660d4f0b99ab3bc28d1f5ada5224e7 (by decide +kernel))
-    (ab 9 9 18 0x13e30e60caf2e62d666d4f19b276778b59830a2a06cd9872528f83ca26dab127023caf49c0f92bc8f0d6d3b560f224e1acaf79d6b252a783748aa9e2e66acef4ec34b0d9bf2e62e666d292762310c26e8d4a5230e8a905a4320586c86df330e79c579276956b47c53c2296a5f534a8fb06878d28c1a2a2529389391f352454758f22d61e4352949450f9694514514e7c3a6958349caf3ec81434e80a521de47c2fe9d8ad88fb7ecd8cd87906b224d4ad660caf01e52966c11e6a4795acc193ea29a61de61c3226986454f39e7d98769c3ec3eccda9edf8cd9872fe3ed33086da764c64c7db4a2b66fc26c7db96c386a4790610f318b368f8e78759dd39eba90cb4a43c998ee8eb1df5143ada51a51b75d4e7b368f83c9a540adfae61a72fe61d030dfb26352c3a3e3526fd730ef2661dedf9451cd39e17312780de56fcee8e79bf2fea29153ec6fcd49dd1c15151f66d290d32e61915cc3826a4c8a0669a9e37e115115644d29f53ba81880ae61c17d4d297579d4f1cf06eaea6949b11521c26ca28f21c11755cc4f8c228a3c9a9173694af56d0f1872e61b739e878878f24386990b8f8be669445469b2266cc3a0621e2026a54514f5d5736fc61c4057310e999de2ea69445449da53e41deb98c8a9e5142e67cb4a3c9f60af5ccc39a907c9cb3e26a4793ec8783c8fb1ba03ad7330ee08f21a51e5e73e5750d49f63751547d6b0dd1f522a6950f102b52694fb114b526951f60c694df88a9a5191352306d28f27d83ec7d50f1d6e099935245461c7d80a244be673d0f6941e49b47c43c7c82d60fadfa1e5cc7caea1f6d28f266cef4ecc7 (by decide +kernel))))))
-    (uj)))
-    (ac 238
-    (ac 212
-    (ab 8 8 14 0x1f12723e31e869c87ab620536e27d1357c4e51f14d2d64e54f4a443c40d4f13b43a8a51f58418736f029f369ce7894a7218739e94a9a23e1f639d4f26e13730e94c0a23e4dc2d68f9371cee790cb0e26ed5c3ab0a2a3be1cf0b90b88fbe6fa872e457e411f2865117330ef8c3a0b9be679dc18a440a2bf14b8223e44853cf9315390c398312cb824d96a187706291ab0c3c5233237ec38b5b570e8c39ab815c10a6b7e60c61d6b18319b3065cd1f69df303c98a27657cb586adf55ccc19422d660c47c739922e660c9f275b715b33657dcf944e9229102ab660c276c398334e3266ad5f39e6dc6dcaf9834dca118b289f130545 (by decide +kernel))
-    (ui))
-    (ac 250
-    (ac 248
-    (ab 6 8 10 0x6ad0b8698c7875456a466c3ce6dd1f90ec66466e79428990b921a2732843d32b7e72c5d48a8c566c43a8f8b58e599b53cc519b44dab32599 (by decide +kernel))
-    (ac 212
-    (ab 8 8 13 0xafb563563ac949615cd4d27648a12926e75ae625948ab99374ec61d5b69c4a43ac9dac24dd8315f2768fc56c9bc5647e4dd831732be6ac8fd19a4526e9d894843d3b5849bb06e08af8758b988193957d5b057cef21ec9a76d391eb361c169cb0b070d8f388cd148cd97f2295ce3f535bf0bfa8a43611f86c5fe3f452dbac24664b31fa6ec1be6e689d95f306322b59374b21617e42d687cd39155849cc0b22a3d4522592d6b0922a59122b5643a73b82336229915916fd4d096522b0e2fe486fbbcecd8f3a1d64c28a2d50ea9a3149bb56af879d9b0ef29e22947d6b26ef999309d92ca06c39b726e4b2875148698eb13e9bb26adb4f0cbbe4b20c89ce1759a55f26e3266dd617e502c8a8f45865114f23f69c8ad1fa172c2af8e726e25940ab0c8a2c239e51865cb (by decide +kernel))
-    (ac 224
-    (ab 9 10 18 0x1cf1df39e69c32c9885ce7c328157369c7cce7877db739f02b362b61b739e81b3619b40c6990f5cc5cd3b1ce2b64ec39c9d8eb5cd3910321e66cef80b531d5f0f9ad669a0639c39d9b53c40a18f0b9f343c60ae67cb7e08fae61011df39ecda06af8af91f19b53cd308995e1b6b9a1e39e19057e1977cbf9733e426548a87887cb2ef97f0ad98634c57ccd95a39a27cdf99b40d1f06d8eb2068f8e75cd396ad451ab20d6fc1ab66cdbad63563ac36eb5be6adc0a7349654f132c364cacd87388cdf343ccdad61d65ac47e3e719a3ecd93b19b073ad715b568991599b4cc57ccd8644f989d9f331dbf43d5b132c368fd4f39b0c857c73442e7cddf8159b07ce0577d0f56c53ce687345ace6abe66d1f0af90f7357f8cc2fe738a791343ccdbeed5c62cc8ad9a52191a743322bf210cb3643d5b37eccac217f11fb366dd1f08f95a3145aa7211f27656bce29a2b45fcc994d15aa79617e43366fd3b19b4dc66d4f0cda9ebf8a29b70c54dc3ce73d931cf694db8d59cf4dc79ce79a693d4f5ac6fcd58bf921a3343c226d5c5647d6b2b61e736e35679d933e70da9e0e7bef218d3c6634e29e56c8fb6e79e2b15f17f8ce175cd4d1cb26e19b5ccdd0c32e62e681a022e656c18eaf8cda1e21e79cdfae65fc57cb99de9d94f1731a710bc0642e61e336ad5f36e40a6dd9b47cad07789f29e4ddab08f94f1547b05508a3c98a9c820529e61d5b31461d0b96ac0ac30ccca061c9b9b75ac694c9afedf9831a737e60d4d1451832665a856820680abe39cc39372d61d2032e634ead9cb30702a7306cd215f30e4ce69dcf5cc61d610af9bf5cc79ce59df4e4a796185c73c39ecd8b58ef97f7cc3145aae6d3b0258473c23e2fe9dbe6d3a73029f991529 (by decide +kernel))
-    (ab 8 9 16 0x2523e65cda73965861906fc23ea2b5618343c6ad87315015344ec39660cc553c72c79c186afa3e3bec18cda9edba8a748815b7585cd60458439f029e714518a5d49c8ad6ac9b89d866c759e7356af95b0ef2b66ad3b23e18a9baeadba522c247ed3885d5f1ce4dd28b964525d447e4dd15b360eb2b64ed9330efc8c3c0a203456adb9ed381428ac0a1d2a29396ac584a29296dce5b9b0cb2230216b2771f88fc3643687d9b1a75fc2e64ee3f15b69e050e92725fd1f89c829e4dc8fad65fdf38fe0d436df8748a696b2fe3364e428487a9afbc0ad5c621619661902be272a785fe335adcb9961979599 (by decide +kernel)))))
-    (uh))))
-    (ac 100
-    (ac 166
-    (ac 204
-    (ab 9 7 18 0x5ac99a3eef873cc53f2a7c8a105a1f916197d5a903a42bd4f16a949158f5cd08fc8a11f15b26662c8afa834a5ac8ae6ac239666c9983a493b7e8a886dd32661ab08f8ef2063ac2a94213b3bc7591e1f55b69c1f4ad98772cc51f94561911f1f3454e988a8ad91518aaf8fc89dab6878998db85790369cc51f94554f02d6748c569df940a07493a2d60d5151f7343e68f91511f74d877765115f02750f3148a827640d613148aa9e4cc66d1f6dc11540a4ec3ec6e8b098a3bd0356c14253d154cc4551f66c19b53c7da6618a3bc7dab630e6dd1f2fee584553307789da1e62ab63ee48b0fa3efa811516a63b36a788f9cb5fc938454184c514f1d244b36878375750fb044bba8fa2a0f947cb507c8c31b62fe81a4e62abe7d5ab0835dd47c8348aa1940a5855b04545aa3e25245447ca798a818eb57c11ec987d08fa2a146206578eb0aa629427d856929094a053a4b508911f3be3aca14543a44488f93b1b643677ceb23cb084f8fa62a1ed5b4ee68c388788fb0e7d47d42fe87d1f454c3b3624540a7d48aa3ed387786988a9d643da71f50c31f68aa4e9db9a3ba21e21ed2899b0e34a61d27814faac2e9c6230e3a639ccd90c9f55ac10f30e75bea6fc7d5035151f0fb09d206cd843a4ebeab598a33613a738c384e9ce62a6623e0d3b9ab594239c15caf8fab0e39cc51dd0e6a0569cc3ba640a61dcb09f3a6df84e8c39a540a3a8d2a0529e27c551ce50853cafbba24ee5813e2a8f639a73c53dd31dda708fba6c38e7314fb455f1 (by decide +kernel))
-    (ab 8 10 15 0x1d337e1155ce190dfa190c572d734a48c5df3e20dbbea30e306a79f50ad18a0e91f69393a2768f94f6dd9b3960ef1f63accd8e92742b4274e94543364e93b4527d418e3be173971e987405bf7e433660c66cc1a1e23f60c8fd9b6ddf524547ae591fa450ad22a0ef85dcb8f5bf4a5cd0629f1695611290b99031d6a29151cf1873acba91569cef8315a52eae5c322520dfc8afca2943a61c7343f2b9b7e61d1f515dd066e173e6c08a2b5630245456c6ad6b5158734a21e4cc3ace9b0e24edf88a973040cc522ac3ab6d38999ce1d35cc43c53d031d6d5915087877ae6b08b09ce62ad6dbbea7c5a9 (by decide +kernel)))
-    (ab 9 9 17 0x40434ab093913b34e4057537434a2b672c9d86dcc3b52c1beab087d5613069c98a14214239a7d89395f74c6654f5d49c87d98729ed4a2a1d223e30647c1f323f14c3ed598ab0853c5aac20a7ae6d39d240a35640cc09d211eb098a27234e74874874a6e77ca7b7e0a13ec1d2e6a6e044b9e748c50c31d618e8195aa7b561d21d21d2e6b56f2a2a40a3145a90c8b9987814356618750f60f64a30fa1d30e5198a462224b54e4b0a3e074b9a34ee989b9df0e7a6e1df3a52774dbf251251795870478d3839afcca2e793a748db8e6b4e61c1cd945f973c61ceb2b54f45426ed38e69df20569c3ec9bb56af8f29cf1a73a5871a73a61cf23dab53cc50e9ae639e13987db70e969dcd0e9ca2df86382bc758c50eb275a73a434e74b6ea787965161d1f04798ab0a76cc853c53cfaa1d40ad3a2a26e36e315872be60d450e907d90f30647ca7a7662ac2d4bba272202ba8454455cb8f472c8f5b718318766c5adb7396a7bea748b59a71a753d0c860ba2d282d4bac7a8640eaa29069f520d734b9aeae8864dbf23d69c23eb5902b4e1936fcd3a9e5cdd38c59907483a434e6dd7330e779037d4ad14f0b5beaa29ba3163d018b1ea45515f51a7835756a46a47d5a558529 (by decide +kernel)))
-    (ac 124
-    (ac 181
-    (ac 86
-    (ac 110
-    (ab 8 8 15 0x3026ad5f6441878155f064cc757c604b9a0521940ad5a4e94b8208947c9955b0d5a02af8578d3a6e34e26e43df50d598635657b36a78865931e770431c745376ad5f4a5990cd8faabe61cc198e6a45cc7dd9b332a688f9992c280b4a08092299979dcd864865e5069d0f1de302356d2a3e49c604c19ab33661c6acc399b49ddf1016ddd10d29cd0c724e18e3a213b18a4eefb368fb33028a68274cca4e127664d395e2be69cc390cb9e6dd0319943d5b12710ca0549c8650298343d5b77c7793b069cc3ba2e087cda721d40aefb520d3c0a734d4849c13a93bbf02b36a6b328f847c6a5a7202cc8665016dd4f7d575 (by decide +kernel))
-    (ac 155
-    (ab 6 9 10 0x694c89a919135275ba20c1b561d4db0e8b4e694c081dcb98c3a3edfb361426942b674e05432c0b6e1df34e30261c87b7ef99b76a4c30753adf5 (by decide +kernel))
-    (ac 148
-    (ab 9 9 15 0x8fbcebac623f233273c47de73f2bac320db9ab1bf1ab3a6d3a3ee6b321ab8646add1644e0c0a205357189c10f39a743c29e57cc76ac74d028f39d38640db14f37e89942cd8af6ad2721d0d5abf0c9bf3ce35693a06c8bca1991810878af57ca79276acccb22f28ccc0b1e836c9d83826a4b536d1357c15f27c13ed5a4e3563826a55f1ab3826a55b2bc604b99364ecdb2053ce4ecd5880ae661a1e10c97f21ee6b32332875c10af186875a947c61c4edb718e3064ecd5a1e77836df33526641e747c9d98ec98938ef6ac20b70474da9181352455ab31c93ae630237e17374cdfa4ec9849d7373cd586fcd598e1f339e74cd59b693a3ecd8664c09ab36c8a8cc98130d0f08a8c343c604d5b36dba9efa836c638ef57c7d90f30e051315b70df9b7202e69e566443ae891e9d17d5a90790a22d46660570437e352d598e37e6ac3bed5b4e878878df9f693869d0f29e21e3ed2779c3ed8708795f6acdf843c49d5f6ade51e579d036460d (by decide +kernel))
-    (ab 9 8 14 0x66449d9b0eb0eb35647c47cd48eb60d5f05cc7db062a93e16a81436d0f1df15f6a41446a44d8ea4f87d8f66383d85aabe39a74cd4b0e8fb32057c7790f56c66c3ada73a68fc32d28618eb7d40eb74cc1a4f02ac26283966fde50eb74da50fab026fc6dc3add337ed2bf23ead4828434a1e1d643d5b23e7d50287e4c33eadf90c9f50db1d6c3ba6cc82bcc39f63061f6af8145cd0892d4814fab528f98e0fb6acc18e699b21d6a51f49c15ec38af8835a93ecc74ec22449cc38f20af942638ea75ba28a8fc9873ce34f188fc849dd330639e7e466de747d758640e7b7e61d913030cbca11512761d911b730e8c464619604186ad9d30d3a1e61d3b0e69e766c74d8747d998144540758c3454adb9aa6b321d630d0c90c877e19875d140ad49c11e56460d022a57866dc147dd33066d8eb1bf6643a68fb5224e57c36e6a55b30608096acc86fdd13bed4a3ec3a7632237e37ee9b320c36fce9b521913a68a86fc455d3665b711519930f0ca056a53b01271d6cc9cf4edd345473518918ba68641d6bab821d3865a947c43674d3b815a71c136e30e6dda960d0f7d49d (by decide +kernel)))))
-    (ac 110
-    (ac 250
-    (ab 9 8 16 0x1a934e3530c86a55f0899d3432e69a95351f1e511f7343a6c39a76a48652281f324f0fa176acdf90da3f79dcd8c59b4a439a9c8df8f2b5674dd140474c49d9b11f43243287428c9cc0a03a93947e055d4b0b3620d745016644d279d390dfbce6ad9b43229a4e61d18739e272d5c0a1810d5c62cdc0a865756448a49961904ed877cc4e5ab30302b52ef87dce79872ea665010915392c26a528b4e2729bbe63ca14d306d39377cc584efa0373e190b9860d737ce1996429a4e46a4ef95b86447c9b9a539e272c3ba706849d4d0af987405452694a2d49376ae1d21d080abe39c879cd1011ceb98d29995fc6651f86466477e1943a94894ac2f38b995f30e2726a4d298343c43c34a9db0ead82e6af8b9a0348ad3922a5161d392694a2d4a3e09d34ed488f9834e537030d7347c22634dbf49c17357dab39c13e93813eb9a4e69831dab1467387cda914d1462749da513e607b16a27451a3f15ae687b4e1ab2b65cd4509d06131456cb99a628d3b61d011271276942e693b9e2be1cf44d456ac272d5b0e302694c38d2b4ead8ada6e12715e9c843cc30ad986578618c71812bd7334aa6a3ecdc0ae08d49610af98713a31d4577cbf821ea2a76b98cc85fc1865788793eef9a944cb9a8ad58af94d0b99a52bc69a76e98d499953c66453429e81abe2be61cb99a93be53cc35146a4cc8cc9c13530293a0cca9e39a7055f66c33666619352d398aad8815c12056a4584d49cd8658311f98a35674c3a57323143627d1307b3150c90cbcacc844dab1462bda52196a486441b02a1d9a5c14a5b7 (by decide +kernel))
-    (ab 9 9 14 0x6a48088faea08182aa4f0eb3236e21e1ab36ea791f31c73c745b72bd011913323826651f79d75864534b088fa026a4644e0bce1732fee09a947a21e49c638745012bc3a285d0f0ba987744af1b72e6cd8cda3ef3b9b0cb4a1bf40435680a31093a52db85ce192191e71462bd734a5a52192196fc4a5ab64466d0ea3103151f5cc47c21ed3b5634acdb9b0cb82a6bca0c56ac584d494f6dc644644d4aeaef8d5844c61c8798618644ca36044328c59b49d9134a10f24f0c8c89cd10cab6ef8ad866d4f74c56ddf6add11912311ab30e79e1973443c09d0c293ba20e8a26d5c62cdbbe28d1f66437e77d2719134a87877d270efb4e664d2a1e8f88f82aa1e18e302d39bf6443eeb99a76950115b0fb98ed58d3b4a10f56db71ce09f6ac6fdd3231432ad8df91888f13ed5816a30d8186482c27df30c36ae3156ddf49c6947cce99bf49ce78d59cf34ab9844dab089b5693bbe8fb36e0a9b02853501118abe46302813eadc0aa6b821a71cd6ddc14a41ab53619056da75365913934e6ac6fcd5c0a61dc118114d272d59028a688c6054e5ab7052964411e4ca4dd5b132b8226ed5abe5a86ddc132294b32202272db84e8432e6a9acd929202cc8629b7086413a4fbbe9385cc49ddf39f02a1e6dd4d66c1ab37e69d0f1cea6a02043ddf57dab3a6356bf8d3ae61ab31c6ace995e5cdb74a5c1514173405d10af15b3ce2bc61ca35cd291291731462bd0115b19b47d4d664744df94d6442193ee74d4d745a9132c324a44d2ad922b0f028995cf3e61a77cc21e2bd730b515ecdbeed58739271461274a4af74c66c878e79a75ce05535c16960d (by decide +kernel)))
-    (ac 98
-    (ab 9 8 16 0x14f0a157c738518e71429c8288a10579ab1a639d9b2241462a8511dc4e46127c5849b87b0c39ab3bc4f91f21e21e27c8fa6e39c890ad85ab5660c9d9de2b63bd5f1ab30679c57c5cda773cdb8d5b36a791f1ce1873ce142e7a723a6db9834dc7713a61bea1a92be4f8c19ce1a661c5186985527c771992c214534b0c8afbead48f616a1916a444c44d0366cd321e0c747ce722418614618e73c7b0eec888f8758ee39dc140422449c610e70e71ec5127c04fa4e9487452961e0d07584fa4e1011d68fb0e21e6dc7e58760dcd86434e8791488795f1ce4fa4e6dc12730c75a3ec38f99b730e21ee98f98af8cca1e3f23ad8774c57c73b968fc32fab524ea9a1e512979cd59a5187356185c1834356704d496a185f51c11d366c356e08fa9e572c705e76440e723ecdb820c9b82127875ab2846acb508991f57cc3946c8bbe1ce1845a8808939833bca358443a2be61e0d3f23066acfc9ced2836ee988fb56af847dd361c36e43abfa2647ce77d5a95343ca74d99102c1a7d5c1322584834514afbea815a930475 (by decide +kernel))
-    (ab 9 8 15 0x7361918704fc3a93ba679c61ce0c0a7d54d087c3243293a050e7860b7e9389f2befa8d4918b82356faa9e6984d832270447d9934a79dcd8647060510f1df2e673d271a947c9b8d59cf53df566ce91cd09b664d48a145464436d5f0c1a4e352664c198e1e9370c38af93730e6add1454ef0ea1e56648359138234ad4a1e14611534caf8e91de618704d4a4e3a26a4e098e36c43c604d49c149c6fc878e7a4ea79d23326a4e0863863a4e2bc4d9b68f836d1f3bd4d09c81edbf5351539d9b22414549c49c3eacc9a6a787b0ea5087d4e91dc0c38fa8cc9a91f57055b57c8f34cc71de061df56a457c77b323eae09a63b91211273a0201de47d2766d910ef9cd43c3ce47dcd5fc61c61cef1cee9b32087b262b6819cf24e39d9b70423f0c8df86052730ee98f99295d60d0c1c3222ae987795b23e74ca17d5a953424ee9a051e51a936e3a6cc8e784fa3e79cb509f72dcd864202199404202ccb9666d81734405c11d32ead499183449c74db708c61973599040502b4e0cca4ea793766c6fcf38c39cf24564ddf26e72e19735910b98d32069495b202e08326ef9b739674c6de6586474e5118130e14f09f49c9b8e7276e99cb64cb518322974d456a5f53a424e40d9b3522026447d47460d6a5153049d (by decide +kernel)))))
-    (ug))
-    (ac 148
-    (uf)
-    (ab 8 9 17 0x3320db9cb7d5a92744cc8f8cc9a539e72da909d266e096a077cf3a3e18e80aea584a2b8236e515a90352cda26638a31d63366a533664dd0791832663ca8191262869ccd8610809122be5fc79ce7a3e3ecc3be2d288a54534a454c11f119b15f4cd732d43ac8193b0eb5cc1363ca0262ba20a33143745a9122ea2ea4561d17521d16b266bf8a2b5618ac3a02455f51f50c531c2bf2c8d5c7a057db75acc3be30e81e786cc757ccd987864dd15f080c331e879cc3be63369443066398af8c3a7d88f93318729e5ace991f22a608b50c191211e3c87d8939ab44c1f5031d66098a73b4ae8b521a574474caf99b30e1c1774f89d3352b595b1d13826a5337d474c382b58af8509c166cd398756c99bbe7c6050af98708f66d0306a5d11757755f0dba0674d870bf9f739e79e0d0bf9a931c7c50f7d4704d4bba814739875ac8159b47c39cc39029a957c8159b4cc89664db (by decide +kernel))))))))
-theorem checked:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H1:=by
-  intro w first last support blue154 blue194 blue134 blue214 color1 color2
-  change pt w
-  by_contra avoid
-  have hv:le w 0 (0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    constructor
-    · intro x hx h
-      have pv:∀ i:Fin 349,(0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000001:ℕ).testBit i.val=true->i.val=0\/i.val=348:=by decide +kernel
-      rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using h) with eq | eq
-      · simpa [show x=0 from eq] using first
-      · simpa [show x=348 from eq] using last
-    · intro x hx h
-      have pv:∀ i:Fin 349,(0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0:ℕ).testBit i.val=true->i.val=174\/(0 < i.val/\i.val < 348/\(52286:ℕ).testBit (i.val%19)=false)\/i.val=154\/i.val=194\/i.val=134\/i.val=214:=by decide +kernel
-      rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using h) with mid | ⟨pos,lt,off⟩ | eq | eq | eq | eq
-      · change x=174 at mid
-        subst x
-        cases hm:w 174 with
-        | false=>rfl
-        | true=>
-          apply False.elim (avoid ?_)
-          refine ⟨true,0,174,by decide,by decide,?_⟩
-          intro t ht
-          have ct:t.val=0\/t.val=1\/t.val=2:=by change t.val ≤ 2 at ht; omega
-          rcases ct with et | et | et
-          · simpa [et] using first
-          · simpa [et] using hm
-          · simpa [et] using last
-      · cases h':w x with
-        | false=>rfl
-        | true=>exact Bool.noConfusion ((support x pos lt h').symm.trans off)
-      · simpa [show x=154 from eq] using blue154
-      · simpa [show x=194 from eq] using blue194
-      · simpa [show x=134 from eq] using blue134
-      · simpa [show x=214 from eq] using blue214
-  have hv1:le w 0 (0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 ||| (1 <<< 144),0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=⟨al hv.1 color1,hv.2⟩
-  have hv2:le w 0 (0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 ||| (1 <<< 144) ||| (1 <<< 182),0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4799e4f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=⟨al hv1.1 color2,hv1.2⟩
-  exact um w avoid hv2
-end OMA.Green14Packed52286
-theorem az:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H1:=OMA.Green14Packed52286.checked
-end OMACombCase1
-namespace OMACombCase2
-namespace OMA.Green14Board52286CaseH2
-def pt (c:Nat->Bool):=
-  ∃ (b:Bool) (a d:Nat),0 < d/\a+(if b then 2 else 18)*d < 349/\
-    ∀ t:Fin 19,t.val ≤ (if b then 2 else 18)->c (a+t.val*d)=b
-def Bit (m i:Nat):=m.testBit i=true
-@[simp] private lemma bit_or {a b i}:Bit (a ||| b) i ↔ Bit a i\/Bit b i:=by
-  simp [Bit]
-@[simp] private lemma bit_and {a b i}:Bit (a &&& b) i ↔ Bit a i/\Bit b i:=by
-  simp [Bit]
-@[simp] private lemma bit_down {a k i}:Bit (a >>> k) i ↔ Bit a (i+k):=by
-  simp [Bit,Nat.add_comm]
-lemma pr {a k i}:Bit (a <<< k) i ↔ k ≤ i/\Bit a (i-k):=by
-  simp [Bit]
-def low (n:Nat):=(1 <<< n)-1
-@[simp] private lemma bit_low {n i}:Bit (low n) i ↔ i < n:=by
-  simp [Bit,low,Nat.shiftLeft_eq]
-def ap (k a b:Nat):=(a &&& low k) ||| (b <<< k)
-lemma tv {k a b i} (hi:i < k):Bit (ap k a b) i ↔ Bit a i:=by
-  simp [ap,pr,hi,Nat.not_le_of_gt hi]
-lemma tw {k a b i} (hi:k ≤ i):Bit (ap k a b) i ↔ Bit b (i-k):=by
-  simp [ap,pr,hi,Nat.not_lt_of_ge hi]
-def af:Nat->Nat->Nat
-  | 0,m=>m
-  | n+1,m=>
-    let v:=af n m
-    v ||| (v <<< (512*2^n))
-lemma pu (n:Nat) {m:Nat} (hm:m < 2^512):af n m < 2^(512*2^n):=by
-  induction n with
-  | zero=>simpa [af] using hm
-  | succ n ih=>
-    rw [af]
-    apply Nat.or_lt_two_pow
-    · exact lt_of_lt_of_le ih (Nat.pow_le_pow_right (by decide) (by simp [Nat.pow_succ]))
-    · rw [Nat.shiftLeft_eq,Nat.pow_succ,show 512*(2^n*2)=512*2^n+512*2^n by omega,Nat.pow_add]
-      exact Nat.mul_lt_mul_of_pos_right ih (Nat.two_pow_pos _)
-lemma bj (n:Nat) {m j x:Nat} (hm:m < 2^512) (hj:j < 2^n) (hx:x < 512) :
-    Bit (af n m) (512*j+x) ↔ Bit m x:=by
-  induction n generalizing j with
-  | zero=>
-    have:j=0:=by simpa using hj
-    simp [af,this]
-  | succ n ih=>
-    rw [af,bit_or,pr]
-    by_cases h:j < 2^n
-    · have hlt:512*j+x < 512*2^n:=by omega
-      simp [Nat.not_le_of_gt hlt,ih h]
-    · have hh:j-2^n < 2^n:=by rw [Nat.pow_succ] at hj; omega
-      have hle:512*2^n ≤ 512*j+x:=by omega
-      have uq:¬ Bit (af n m) (512*j+x):=by
-        have pc:=lt_of_lt_of_le (pu n hm) (Nat.pow_le_pow_right (by decide:0 < 2) hle)
-        simp [Bit,Nat.testBit_lt_two_pow pc]
-      simp only [uq,false_or,hle,true_and]
-      rw [show 512*j+x-512*2^n=512*(j-2^n)+x by omega]
-      exact ih hh
-def ai (j m x:Nat):=Bit m (512*j+x)
-def am (c:Nat->Bool) (b:Bool) (j m:Nat):=
-  ∀ x,x < 349->ai j m x->c x=b
-lemma bh {c b j a d} (fa:am c b j a) (fd:am c b j d) :
-    am c b j (a ||| d):=
-  fun x hx h=>(bit_or.mp h).elim (fa x hx) (fd x hx)
-lemma an {c b j a d} (fa:am c b j a):am c b j (a &&& d):=
-  fun x hx h=>fa x hx (bit_and.mp h).1
-def ae (g m:Nat):=∀ j x,j < 2^g->349 ≤ x->x < 512->¬ ai j m x
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pw (g:Nat):ae g (af g (low 349)):=by
-  intro j x hj hlo hhi h
-  have:=bit_low.mp ((bj g (by decide +kernel:low 349 < 2^512) hj hhi).mp h)
-  omega
-lemma ag {g m:Nat}:ae g (m &&& af g (low 349)):=
-  fun j x hj hlo hhi h=>pw g j x hj hlo hhi (bit_and.mp h).2
-lemma ad {g a b:Nat} (ha:ae g a):ae g (a &&& b):=
-  fun j x hj hlo hhi h=>ha j x hj hlo hhi (bit_and.mp h).1
-lemma bd {g a b:Nat} (ha:ae g a) (hb:ae g b):ae g (a ||| b):=
-  fun j x hj hlo hhi h=>(bit_or.mp h).elim (ha j x hj hlo hhi) (hb j x hj hlo hhi)
-def ah (M k m:Nat):Nat:=(m >>> k) &&& M
-def au (M k m:Nat):Nat:=(m <<< k) &&& M
-def shR (M k m:Nat):Nat:=
-  if k ≤ 163 then ah M k m else ah M (k-163) (ah M 163 m)
-def shL (M k m:Nat):Nat:=
-  if k ≤ 163 then au M k m else au M (k-163) (au M 163 m)
-lemma ar {g k m:Nat}:ae g (ah (af g (low 349)) k m):=ag
-lemma ao {g k m:Nat}:ae g (au (af g (low 349)) k m):=ag
-lemma bl {g k m:Nat}:ae g (shR (af g (low 349)) k m):=by
-  unfold shR; split_ifs <;> exact ag
-lemma bm {g k m:Nat}:ae g (shL (af g (low 349)) k m):=by
-  unfold shL; split_ifs <;> exact ag
-lemma aj {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 163)
-    (hm:ae g m) (h:ai j (ah (af g (low 349)) k m) x) :
-    x+k < 349/\ai j m (x+k):=by
-  have h1:Bit m (512*j+(x+k)):=by
-    simpa [Nat.add_assoc] using bit_down.mp (bit_and.mp h).1
-  by_cases hlt:x+k < 349
-  · exact ⟨hlt,h1⟩
-  · exact False.elim (hm j (x+k) hj (by omega) (by omega) h1)
-lemma bc {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 163)
-    (hm:ae g m) (h:ai j (au (af g (low 349)) k m) x) :
-    k ≤ x/\ai j m (x-k):=by
-  obtain ⟨hle,hb⟩:=pr.mp (bit_and.mp h).1
-  by_cases hkx:k ≤ x
-  · refine ⟨hkx,?_⟩
-    simpa [ai,show 512*j+x-k=512*j+(x-k) by omega] using hb
-  · cases j with
-    | zero=>omega
-    | succ j'=>
-      have us:512*(j'+1)+x-k=512*j'+(512+x-k):=by omega
-      rw [us] at hb
-      exact False.elim (hm j' (512+x-k) (by omega) (by omega) (by omega) hb)
-lemma be {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 326)
-    (hm:ae g m) (h:ai j (shR (af g (low 349)) k m) x) :
-    x+k < 349/\ai j m (x+k):=by
-  unfold shR at h
-  split_ifs at h with h74
-  · exact aj hj hx h74 hm h
-  · obtain ⟨h1,hb1⟩:=aj hj hx (by omega) ar h
-    obtain ⟨h2,hb2⟩:=aj hj h1 (by decide) hm hb1
-    exact ⟨by omega,by simpa [ai,show x+(k-163)+163=x+k by omega] using hb2⟩
-lemma pb {g k m j x:Nat} (hj:j < 2^g) (hx:x < 349) (hk:k ≤ 326)
-    (hm:ae g m) (h:ai j (shL (af g (low 349)) k m) x) :
-    k ≤ x/\ai j m (x-k):=by
-  unfold shL at h
-  split_ifs at h with h74
-  · exact bc hj hx h74 hm h
-  · obtain ⟨h1,hb1⟩:=bc hj hx (by omega) ao h
-    obtain ⟨h2,hb2⟩:=bc hj (by omega) (by decide) hm hb1
-    exact ⟨by omega,by simpa [ai,show x-(k-163)-163=x-k by omega] using hb2⟩
-def pe (M d r:Nat):Nat:=
-  let r1:=shR M d r
-  let r2:=shR M d r1
-  (r1 &&& r2) ||| shL M d (r &&& r2) ||| shL M d (shL M d (r &&& r1))
-lemma pd {c:Nat->Bool} {j g d r:Nat}
-    (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 174)
-    (hm:ae g r) (fr:am c true j r) :
-    am c false j (pe (af g (low 349)) d r):=by
-  intro x hx hh
-  unfold pe at hh
-  have no3 (a:Nat) (hb:a+2*d < 349) (h0:c a=true) (h1:c (a+d)=true) (h2:c (a+2*d)=true):False:=by
-    apply hn
-    refine ⟨true,a,d,hd,hb,?_⟩
-    intro t ht
-    change t.val ≤ 2 at ht
-    have hv:t.val=0\/t.val=1\/t.val=2:=by omega
-    rcases hv with h | h | h
-    · simpa [h] using h0
-    · simpa [h] using h1
-    · simpa [h] using h2
-  rcases bit_or.mp hh with h | h
-  · rcases bit_or.mp h with h | h
-    · obtain ⟨h1,h2⟩:=bit_and.mp h
-      obtain ⟨hx1,br1⟩:=be hj hx (by omega) hm h1
-      obtain ⟨hx1',br1'⟩:=be hj hx (by omega) bl h2
-      obtain ⟨hx2,br2⟩:=be hj hx1' (by omega) hm br1'
-      have c1:=fr _ hx1 br1
-      have c2:=fr _ hx2 br2
-      cases hc:c x with
-      | false=>rfl
-      | true=>exact False.elim (no3 x (by omega) hc c1 (by simpa [show x+d+d=x+2*d by omega] using c2))
-    · obtain ⟨hdx,h'⟩:=pb hj hx (by omega) (ad hm) h
-      obtain ⟨b0,b2⟩:=bit_and.mp h'
-      obtain ⟨hx1,br1⟩:=be hj (by omega) (by omega) bl b2
-      obtain ⟨hx2,br2⟩:=be hj hx1 (by omega) hm br1
-      have c0:=fr _ (by omega) b0
-      have c2:=fr _ hx2 br2
-      cases hc:c x with
-      | false=>rfl
-      | true=>
-        exact False.elim (no3 (x-d) (by omega) c0
-          (by simpa [show x-d+d=x by omega] using hc)
-          (by simpa [show x-d+2*d=x-d+d+d by omega] using c2))
-  · obtain ⟨hdx1,h1⟩:=pb hj hx (by omega) bm h
-    obtain ⟨hdx2,h2⟩:=pb hj (by omega) (by omega) (ad hm) h1
-    obtain ⟨b0,b1⟩:=bit_and.mp h2
-    obtain ⟨hx1,br1⟩:=be hj (by omega) (by omega) hm b1
-    have c0:=fr _ (by omega) b0
-    have c1:=fr _ hx1 br1
-    cases hc:c x with
-    | false=>rfl
-    | true=>
-      exact False.elim (no3 (x-d-d) (by omega) c0 c1
-        (by simpa [show x-d-d+2*d=x by omega] using hc))
-def ak (c:Nat->Bool) (j d n m:Nat):=
-  ∀ a,a < 349->ai j m a->a+(n-1)*d < 349/\∃ t < n,c (a+t*d)=true
-def Run (c:Nat->Bool) (j d n m:Nat):=
-  ∀ a,a < 349->ai j m a->a+(n-1)*d < 349/\∀ t < n,c (a+t*d)=false
-lemma tu {c j d b} (fb:am c false j b):Run c j d 1 b:=by
-  intro a ha h
-  refine ⟨by simp; omega,?_⟩
-  intro t ht
-  have ht0:t=0:=by omega
-  subst ht0
-  simpa using fb a ha h
-lemma av {c j g d p q m1 m2}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hm2:ae g m2)
-    (h1:Run c j d p m1) (h2:Run c j d q m2) :
-    Run c j d (p+q) (m1 &&& ah (af g (low 349)) (p*d) m2):=by
-  intro a ha h
-  obtain ⟨b1,b2⟩:=bit_and.mp h
-  obtain ⟨ha2,bm2⟩:=aj hj ha hpd hm2 b2
-  obtain ⟨hb1,hf1⟩:=h1 a ha b1
-  obtain ⟨hb2,hf2⟩:=h2 (a+p*d) ha2 bm2
-  have ud:(p+q-1)*d=p*d+(q-1)*d:=by
-    rw [← Nat.add_mul]; congr 1; omega
-  refine ⟨by rw [ud]; omega,?_⟩
-  intro t ht
-  by_cases htp:t < p
-  · exact hf1 t htp
-  · have hq':=hf2 (t-p) (by omega)
-    have heq:a+p*d+(t-p)*d=a+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rwa [heq] at hq'
-lemma qe {c j g d} (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 19) :
-    ak c j d 19
-      (ah (af g (low 349)) (6*d)
-        (ah (af g (low 349)) (6*d)
-          (ah (af g (low 349)) (6*d) (af g (low 349))))):=by
-  intro a ha h
-  obtain ⟨h1,b1⟩:=aj hj ha (by omega) ar h
-  obtain ⟨h2,b2⟩:=aj hj h1 (by omega) ar b1
-  obtain ⟨h3,_⟩:=aj hj h2 (by omega) (pw g) b2
-  have pc:a+18*d < 349:=by omega
-  refine ⟨pc,?_⟩
-  by_contra! hall
-  apply hn
-  refine ⟨false,a,d,hd,pc,?_⟩
-  intro t _
-  have hne:=hall t.val t.isLt
-  cases hc:c (a+t.val*d) with
-  | false=>rfl
-  | true=>exact False.elim (hne hc)
-lemma bg {c j d n m1 m2} (h1:ak c j d n m1) (h2:ak c j d n m2) :
-    ak c j d n (m1 ||| m2):=
-  fun a ha h=>(bit_or.mp h).elim (h1 a ha) (h2 a ha)
-lemma oy {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 326) (hmr:ae g r)
-    (hs:ak c j d (p+q) st) (hr:Run c j d q r) :
-    ak c j d p (st &&& shR (af g (low 349)) (p*d) r):=by
-  intro a ha h
-  obtain ⟨b1,b2⟩:=bit_and.mp h
-  obtain ⟨hb,t,ht,hct⟩:=hs a ha b1
-  obtain ⟨ha2,br⟩:=be hj ha hpd hmr b2
-  obtain ⟨_,hfr⟩:=hr (a+p*d) ha2 br
-  have hle:(p-1)*d ≤ (p+q-1)*d:=Nat.mul_le_mul_right d (by omega)
-  refine ⟨by omega,?_⟩
-  by_cases htp:t < p
-  · exact ⟨t,htp,hct⟩
-  · have hf:=hfr (t-p) (by omega)
-    have heq:a+p*d+(t-p)*d=a+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rw [heq,hct] at hf
-    exact Bool.noConfusion hf
-lemma bk {c j g d p q st r}
-    (hj:j < 2^g) (_hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 326) (hmst:ae g st)
-    (hs:ak c j d (p+q) st) (hr:Run c j d p r) :
-    ak c j d q (shL (af g (low 349)) (p*d) (st &&& r)):=by
-  intro a ha h
-  obtain ⟨hpa,hsr⟩:=pb hj ha hpd (ad hmst) h
-  obtain ⟨bst,br⟩:=bit_and.mp hsr
-  obtain ⟨hb,t,ht,hct⟩:=hs (a-p*d) (by omega) bst
-  obtain ⟨_,hfr⟩:=hr (a-p*d) (by omega) br
-  have ud:(p+q-1)*d=p*d+(q-1)*d:=by
-    rw [← Nat.add_mul]; congr 1; omega
-  refine ⟨by rw [ud] at hb; omega,?_⟩
-  by_cases htp:t < p
-  · have hf:=hfr t htp
-    rw [hct] at hf
-    exact Bool.noConfusion hf
-  · refine ⟨t-p,by omega,?_⟩
-    have heq:a+(t-p)*d=a-p*d+t*d:=by
-      rw [Nat.sub_mul]
-      have:=Nat.mul_le_mul_right d (show p ≤ t by omega)
-      omega
-    rwa [heq]
-lemma ba {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hmr:ae g r)
-    (hs:ak c j d (p+q) st) (hr:Run c j d q r) :
-    ak c j d p (st &&& ah (af g (low 349)) (p*d) r):=by
-  have h:=oy hj hp hq (by omega) hmr hs hr
-  simpa [shR,hpd] using h
-lemma aq {c j g d p q st r}
-    (hj:j < 2^g) (hp:0 < p) (hq:0 < q) (hpd:p*d ≤ 163) (hmst:ae g st)
-    (hs:ak c j d (p+q) st) (hr:Run c j d p r) :
-    ak c j d q (au (af g (low 349)) (p*d) (st &&& r)):=by
-  have h:=bk hj hp hq (by omega) hmst hs hr
-  simpa [shL,hpd] using h
-lemma qf {c j g d st b}
-    (hj:j < 2^g) (hd:d ≤ 163) (hmst:ae g st) (hmb:ae g b)
-    (hs:ak c j d 2 st) (fb:am c false j b) :
-    am c true j
-      ((st &&& ah (af g (low 349)) d b) ||| au (af g (low 349)) d (st &&& b)):=by
-  intro x hx h
-  rcases bit_or.mp h with h1 | h2
-  · obtain ⟨bst,br⟩:=bit_and.mp h1
-    obtain ⟨_,t,ht,hct⟩:=hs x hx bst
-    obtain ⟨hx1,bb⟩:=aj hj hx hd hmb br
-    have hf1:=fb _ hx1 bb
-    have hv:t=0\/t=1:=by omega
-    rcases hv with rfl | rfl
-    · simpa using hct
-    · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-  · obtain ⟨hdx,hsb⟩:=bc hj hx hd (ad hmst) h2
-    obtain ⟨bst,bb⟩:=bit_and.mp hsb
-    obtain ⟨_,t,ht,hct⟩:=hs (x-d) (by omega) bst
-    have hf0:=fb _ (by omega) bb
-    have hv:t=0\/t=1:=by omega
-    rcases hv with rfl | rfl
-    · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-    · rw [Nat.one_mul,show x-d+d=x by omega] at hct; exact hct
-lemma bo {c j g d st b}
-    (hj:j < 2^g) (hd:2*d ≤ 163) (hmst:ae g st) (hmb:ae g b)
-    (hs:ak c j d 3 st) (fb:am c false j b) :
-    am c true j
-      (((st &&& ah (af g (low 349)) d b &&& ah (af g (low 349)) (2*d) b) |||
-        au (af g (low 349)) d (st &&& b &&& ah (af g (low 349)) (2*d) b)) |||
-       au (af g (low 349)) (2*d) (st &&& b &&& ah (af g (low 349)) d b)):=by
-  intro x hx h
-  rcases bit_or.mp h with h12 | h3
-  · rcases bit_or.mp h12 with h1 | h2
-    · obtain ⟨h1a,br2⟩:=bit_and.mp h1
-      obtain ⟨bst,br1⟩:=bit_and.mp h1a
-      obtain ⟨_,t,ht,hct⟩:=hs x hx bst
-      obtain ⟨hx1,bb1⟩:=aj hj hx (by omega) hmb br1
-      obtain ⟨hx2,bb2⟩:=aj hj hx hd hmb br2
-      have hf1:=fb _ hx1 bb1
-      have hf2:=fb _ hx2 bb2
-      have hv:t=0\/t=1\/t=2:=by omega
-      rcases hv with rfl | rfl | rfl
-      · simpa using hct
-      · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-      · rw [hf2] at hct; exact Bool.noConfusion hct
-    · obtain ⟨hdx,h'⟩:=bc hj hx (by omega) (ad (ad hmst)) h2
-      obtain ⟨h2a,br2⟩:=bit_and.mp h'
-      obtain ⟨bst,bb0⟩:=bit_and.mp h2a
-      obtain ⟨_,t,ht,hct⟩:=hs (x-d) (by omega) bst
-      obtain ⟨hx2,bb2⟩:=aj hj (by omega) hd hmb br2
-      have hf0:=fb _ (by omega) bb0
-      have hf2:=fb _ hx2 bb2
-      have hv:t=0\/t=1\/t=2:=by omega
-      rcases hv with rfl | rfl | rfl
-      · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-      · rw [Nat.one_mul,show x-d+d=x by omega] at hct; exact hct
-      · rw [hf2] at hct; exact Bool.noConfusion hct
-  · obtain ⟨hdx,h'⟩:=bc hj hx hd (ad (ad hmst)) h3
-    obtain ⟨h3a,br1⟩:=bit_and.mp h'
-    obtain ⟨bst,bb0⟩:=bit_and.mp h3a
-    obtain ⟨_,t,ht,hct⟩:=hs (x-2*d) (by omega) bst
-    obtain ⟨hx1,bb1⟩:=aj hj (by omega) (by omega) hmb br1
-    have hf0:=fb _ (by omega) bb0
-    have hf1:=fb _ hx1 bb1
-    have hv:t=0\/t=1\/t=2:=by omega
-    rcases hv with rfl | rfl | rfl
-    · simp only [Nat.zero_mul,Nat.add_zero] at hct; rw [hf0] at hct; exact Bool.noConfusion hct
-    · simp only [Nat.one_mul] at hct; rw [hf1] at hct; exact Bool.noConfusion hct
-    · simpa [show x-2*d+2*d=x by omega] using hct
-def pf (M d b:Nat):Nat:=
-  let b1:=b
-  let b2:=b1 &&& ah M (1*d) b1
-  let b3:=b2 &&& ah M (2*d) b1
-  let b4:=b2 &&& ah M (2*d) b2
-  let b5:=b3 &&& ah M (3*d) b2
-  let b9:=b5 &&& ah M (5*d) b4
-  let b10:=b5 &&& ah M (5*d) b5
-  let qa:=ah M (6*d) (ah M (6*d) (ah M (6*d) M))
-  let l19:=qa &&& shR M (10*d) b9
-  let r19:=shL M (10*d) (qa &&& b10)
-  let qb:=l19
-  let l10:=qb &&& ah M (5*d) b5
-  let r10:=au M (5*d) (qb &&& b5)
-  let st9:=r19
-  let l9:=st9 &&& ah M (5*d) b4
-  let r9:=au M (5*d) (st9 &&& b5)
-  let st5:=l10 ||| r10 ||| l9
-  let l5:=st5 &&& ah M (3*d) b2
-  let r5:=au M (3*d) (st5 &&& b3)
-  let st4:=r9
-  let l4:=st4 &&& ah M (2*d) b2
-  let r4:=au M (2*d) (st4 &&& b2)
-  let st2:=r5 ||| l4 ||| r4
-  let st3:=l5
-  let f2:=(st2 &&& ah M d b) ||| au M d (st2 &&& b)
-  let f3:=(st3 &&& ah M d b &&& ah M (2*d) b) |||
-            au M d (st3 &&& b &&& ah M (2*d) b) |||
-            au M (2*d) (st3 &&& b &&& ah M d b)
-  f2 ||| f3
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma lf {c:Nat->Bool} {j g d b:Nat}
-    (hj:j < 2^g) (hn:¬ pt c) (hd:0 < d) (hd':d ≤ 19)
-    (hmb:ae g b) (fb:am c false j b) :
-    am c true j (pf (af g (low 349)) d b):=by
-  let M:=af g (low 349)
-  let b1:=b
-  have hr1:Run c j d 1 b1:=tu fb
-  have hm1:ae g b1:=hmb
-  let b2:=b1 &&& ah M (1*d) b1
-  have hr2:Run c j d 2 b2:=av (p:=1) (q:=1) hj (by decide) (by decide) (by omega) hm1 hr1 hr1
-  have hm2:ae g b2:=ad hm1
-  let b3:=b2 &&& ah M (2*d) b1
-  have hr3:Run c j d 3 b3:=av (p:=2) (q:=1) hj (by decide) (by decide) (by omega) hm1 hr2 hr1
-  have hm3:ae g b3:=ad hm2
-  let b4:=b2 &&& ah M (2*d) b2
-  have hr4:Run c j d 4 b4:=av (p:=2) (q:=2) hj (by decide) (by decide) (by omega) hm2 hr2 hr2
-  have hm4:ae g b4:=ad hm2
-  let b5:=b3 &&& ah M (3*d) b2
-  have hr5:Run c j d 5 b5:=av (p:=3) (q:=2) hj (by decide) (by decide) (by omega) hm2 hr3 hr2
-  have hm5:ae g b5:=ad hm3
-  let b9:=b5 &&& ah M (5*d) b4
-  have hr9:Run c j d 9 b9:=av (p:=5) (q:=4) hj (by decide) (by decide) (by omega) hm4 hr5 hr4
-  have hm9:ae g b9:=ad hm5
-  let b10:=b5 &&& ah M (5*d) b5
-  have ue:Run c j d 10 b10:=av (p:=5) (q:=5) hj (by decide) (by decide) (by omega) hm5 hr5 hr5
-  have uw:ae g b10:=ad hm5
-  let qa:=ah M (6*d) (ah M (6*d) (ah M (6*d) M))
-  have h19:ak c j d 19 qa:=qe hj hn hd hd'
-  have un:ae g qa:=ar
-  let l19:=qa &&& shR M (10*d) b9
-  have ut:ak c j d 10 l19:=oy (p:=10) (q:=9) hj (by decide) (by decide) (by omega) hm9 h19 hr9
-  let r19:=shL M (10*d) (qa &&& b10)
-  have ur:ak c j d 9 r19:=bk (p:=10) (q:=9) hj (by decide) (by decide) (by omega) un h19 ue
-  let qb:=l19
-  have h10:ak c j d 10 qb:=ut
-  have uo:ae g qb:=(ad un)
-  let l10:=qb &&& ah M (5*d) b5
-  have uu:ak c j d 5 l10:=ba (p:=5) (q:=5) hj (by decide) (by decide) (by omega) hm5 h10 hr5
-  let r10:=au M (5*d) (qb &&& b5)
-  have ue:ak c j d 5 r10:=aq (p:=5) (q:=5) hj (by decide) (by decide) (by omega) uo h10 hr5
-  let st9:=r19
-  have h9:ak c j d 9 st9:=ur
-  have ms9:ae g st9:=bm
-  let l9:=st9 &&& ah M (5*d) b4
-  have hl9:ak c j d 5 l9:=ba (p:=5) (q:=4) hj (by decide) (by decide) (by omega) hm4 h9 hr4
-  let r9:=au M (5*d) (st9 &&& b5)
-  have hr9:ak c j d 4 r9:=aq (p:=5) (q:=4) hj (by decide) (by decide) (by omega) ms9 h9 hr5
-  let st5:=l10 ||| r10 ||| l9
-  have h5:ak c j d 5 st5:=bg (bg uu ue) hl9
-  have ms5:ae g st5:=bd (bd (ad uo) ao) (ad ms9)
-  let l5:=st5 &&& ah M (3*d) b2
-  have hl5:ak c j d 3 l5:=ba (p:=3) (q:=2) hj (by decide) (by decide) (by omega) hm2 h5 hr2
-  let r5:=au M (3*d) (st5 &&& b3)
-  have hr5:ak c j d 2 r5:=aq (p:=3) (q:=2) hj (by decide) (by decide) (by omega) ms5 h5 hr3
-  let st4:=r9
-  have h4:ak c j d 4 st4:=hr9
-  have ms4:ae g st4:=ao
-  let l4:=st4 &&& ah M (2*d) b2
-  have hl4:ak c j d 2 l4:=ba (p:=2) (q:=2) hj (by decide) (by decide) (by omega) hm2 h4 hr2
-  let r4:=au M (2*d) (st4 &&& b2)
-  have hr4:ak c j d 2 r4:=aq (p:=2) (q:=2) hj (by decide) (by decide) (by omega) ms4 h4 hr2
-  let st2:=r5 ||| l4 ||| r4
-  have h2:ak c j d 2 st2:=(bg (bg hr5 hl4) hr4)
-  have ms2:ae g st2:=(bd (bd ao (ad ms4)) ao)
-  let st3:=l5
-  have h3:ak c j d 3 st3:=hl5
-  have ms3:ae g st3:=(ad ms5)
-  exact bh (qf hj (by omega) ms2 hmb h2 fb) (bo hj (by omega) ms3 hmb h3 fb)
-def bf (f:Nat->Nat):Nat->Nat
-  | 0=>0
-  | n+1=>bf f n ||| f (n+1)
-lemma pa {c b j n f} (h:∀ d,0 < d->d ≤ n->am c b j (f d)) :
-    am c b j (bf f n):=by
-  induction n with
-  | zero=>intro x _ hh; simp [bf,ai,Bit] at hh
-  | succ n ih=>
-    exact bh (ih (fun d hd hb=>h d hd (by omega))) (h (n+1) (by omega) (by omega))
-def aw:=Nat × Nat
-def le (c:Nat->Bool) (j:Nat) (s:aw):=
-  am c true j s.1/\am c false j s.2
-def ld (c:Nat->Bool) (g j:Nat) (s:aw):=
-  le c j s/\ae g s.1/\ae g s.2
-def uc (M:Nat) (s:aw):aw:=
-  let b:=(s.2 ||| bf (fun d=>pe M d s.1) 174) &&& M
-  ((s.1 ||| bf (fun d=>pf M d b) 19) &&& M,b)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pz {c j g s} (hj:j < 2^g) (hn:¬ pt c) (hs:ld c g j s) :
-    ld c g j (uc (af g (low 349)) s):=by
-  unfold uc
-  let b:=(s.2 ||| bf (fun d=>pe (af g (low 349)) d s.1) 174) &&& af g (low 349)
-  have fb:am c false j b:=
-    an (bh hs.1.2 (pa (n:=174) fun d hd hb=>pd hj hn hd hb hs.2.1 hs.1.1))
-  have fr:am c true j ((s.1 ||| bf (fun d=>pf (af g (low 349)) d b) 19) &&& af g (low 349)):=
-    an (bh hs.1.1 (pa (n:=19) fun d hd hb=>lf hj hn hd hb ag fb))
-  exact ⟨⟨fr,fb⟩,ag,ag⟩
-def ps (M:Nat):Nat->aw->aw
-  | 0,s=>s
-  | n+1,s=>ps M n (uc M s)
-lemma ox {c j g} (hj:j < 2^g) (hn:¬ pt c) (n:Nat) (s:aw)
-    (hs:ld c g j s):ld c g j (ps (af g (low 349)) n s):=by
-  induction n generalizing s with
-  | zero=>exact hs
-  | succ n ih=>exact ih _ (pz hj hn hs)
-def bi:Nat->Nat->Nat
-  | 0,m=>m
-  | n+1,m=>
-    let v:=bi n m
-    v ||| (v >>> (2^n))
-lemma px (n m i) (h:Bit (bi n m) i):∃ x < 2^n,Bit m (i+x):=by
-  induction n generalizing i with
-  | zero=>exact ⟨0,by decide,by simpa [bi] using h⟩
-  | succ n ih=>
-    rcases bit_or.mp h with h | h
-    · obtain ⟨x,hx,hb⟩:=ih _ h
-      exact ⟨x,by rw [Nat.pow_succ]; omega,hb⟩
-    · obtain ⟨x,hx,hb⟩:=ih _ (bit_down.mp h)
-      exact ⟨2^n+x,by rw [Nat.pow_succ]; omega,by simpa [Nat.add_assoc] using hb⟩
-def qh (g size M:Nat) (s:aw):Bool:=
-  let ty:=s.1 &&& s.2 &&& M
-  let ua:=af g 1 &&& low (512*size)
-  (bi 9 ty &&& ua) == ua
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-lemma pg {c j g n s} (hj:j < 2^g) (hj':j < n) (hs:le c j s) :
-    qh g n (af g (low 349)) s ≠ true:=by
-  intro h
-  have hh:=beq_iff_eq.mp h
-  have ub:Bit (af g 1 &&& low (512*n)) (512*j):=by
-    apply bit_and.mpr
-    refine ⟨?_,bit_low.mpr (by omega)⟩
-    exact (bj g (m:=1) (x:=0) (by decide +kernel) hj (by decide)).mpr (by rfl)
-  rw [← hh] at ub
-  obtain ⟨x,hx,hc⟩:=px 9 _ _ (bit_and.mp ub).1
-  obtain ⟨colors,mask⟩:=bit_and.mp hc
-  have hx':=bit_low.mp ((bj g (by decide +kernel:low 349 < 2^512) hj hx).mp mask)
-  obtain ⟨hr,hb⟩:=bit_and.mp colors
-  exact Bool.noConfusion ((hs.1 x hx' hr).symm.trans (hs.2 x hx' hb))
-structure Block where
-  size:Nat
-  red:Nat
-  blue:Nat
-  tailCode:Nat
-def up (s:aw) (next:Nat):Block:=⟨1,s.1,s.2,next⟩
-def as:Nat->Nat->aw->Block
-  | 0,code,s=>up s code
-  | h+1,code,s=>
-    if code%2=0 then up s (code >>> 1) else
-    let p:=(code >>> 1)%512
-    let bit:=1 <<< p
-    let l:=as h (code >>> 10) (s.1 ||| bit,s.2)
-    let r:=as h l.tailCode (s.1,s.2 ||| bit)
-    ⟨l.size+r.size,ap (512*l.size) l.red r.red,
-      ap (512*l.size) l.blue r.blue,r.tailCode⟩
-lemma al {c b p m} (h:am c b 0 m) (hp:c p=b) :
-    am c b 0 (m ||| (1 <<< p)):=by
-  intro x hx he
-  rcases bit_or.mp he with h1 | h2
-  · exact h x hx h1
-  · have e:p=x:=by simpa [ai,Bit,Nat.shiftLeft_eq,Nat.testBit_two_pow] using h2
-    exact e ▸ hp
-lemma oz {c b j n a d} (hj:j < n) (h:am c b j a) :
-    am c b j (ap (512*n) a d):=
-  fun x hx hb=>h x hx ((tv (by omega:512*j+x < 512*n)).mp hb)
-lemma bn {c b j n a d} (h:am c b j d) :
-    am c b (n+j) (ap (512*n) a d):=by
-  intro x hx hb
-  have he:=(tw (by omega:512*n ≤ 512*(n+j)+x)).mp hb
-  exact h x hx (by simpa [ai,show 512*(n+j)+x-512*n=512*j+x by omega] using he)
-lemma lg {c} (h code s) (hs:le c 0 s) :
-    let z:=as h code s
-    ∃ j < z.size,le c j (z.red,z.blue):=by
-  induction h generalizing code s with
-  | zero=>exact ⟨0,Nat.zero_lt_succ _,hs⟩
-  | succ h ih=>
-    simp only [as]
-    split
-    · exact ⟨0,Nat.zero_lt_succ _,hs⟩
-    · let p:=(code >>> 1)%512
-      let l:=as h (code >>> 10) (s.1 ||| (1 <<< p),s.2)
-      cases hp:c p with
-      | true=>
-        obtain ⟨j,hj,hv⟩:=ih (code >>> 10) (s.1 ||| (1 <<< p),s.2) ⟨al hs.1 hp,hs.2⟩
-        exact ⟨j,lt_of_lt_of_le hj (Nat.le_add_right ..),oz hj hv.1,oz hj hv.2⟩
-      | false=>
-        obtain ⟨j,hj,hv⟩:=ih l.tailCode (s.1,s.2 ||| (1 <<< p)) ⟨hs.1,al hs.2 hp⟩
-        exact ⟨l.size+j,Nat.add_lt_add_left hj l.size,bn hv.1,bn hv.2⟩
-def qc (g rounds height code:Nat) (s:aw):Bool:=
-  let z:=as (height+1) code s
-  let M:=af g (low 349)
-  decide (z.size ≤ 2^g) && qh g z.size M (ps M rounds (z.red &&& M,z.blue &&& M))
-def aa (s:aw):=∀ c,¬ pt c->le c 0 s->False
-lemma qg {g rounds height code:Nat} {s} (h:qc g rounds height code s=true) :
-    aa s:=by
-  intro c hn hs
-  obtain ⟨j,hj,hv⟩:=lg (height+1) code s hs
-  simp only [qc,Bool.and_eq_true,decide_eq_true_eq] at h
-  have hj':=lt_of_lt_of_le hj h.1
-  have hvm:ld c g j ( (as (height+1) code s).red &&& af g (low 349),
-                            (as (height+1) code s).blue &&& af g (low 349) ):=
-    ⟨⟨an hv.1,an hv.2⟩,ag,ag⟩
-  exact pg hj' hj (ox hj' hn rounds _ hvm).1 h.2
-lemma ac (p:Nat) {r b:Nat}
-    (hl:aa (r ||| (1 <<< p),b)) (hr:aa (r,b ||| (1 <<< p))) :
-    aa (r,b):=by
-  intro c hn hs
-  cases hp:c p with
-  | true=>exact hl c hn ⟨al hs.1 hp,hs.2⟩
-  | false=>exact hr c hn ⟨hs.1,al hs.2 hp⟩
-theorem ab (g rounds height code:ℕ) {s:aw}
-    (ok:qc g rounds height code s=true):aa s:=qg ok
-set_option maxRecDepth 30000 in
+
+/-!
+# The board with interior residue mask 52286, one oriented case
+
+A depth-first replay of colour splits refutes every colouring of the board. Forced red
+sites are found by a bit-parallel scan of the rows with a given difference.
+The replay machine and its soundness proof are adapted from the upstream proof file
+proofs/Green14.W_3_19.R3.H3.R1.H2.lean; the oracle tokens and the prefix-code decoder are new.
+-/
+
+namespace Green14W319R3H4
+
+open OMA.R_Green14_W_3_19_R3 (single_bit packed_ban packed_row_hit)
+open scoped Classical
+
+/-- The four red masks describe reflected, doubled, and halved red indices.
+The last two coordinates of a search state record red and excluded sites. -/
+abbrev RedPlanes := ℕ × ℕ × ℕ × ℕ
+abbrev SearchState := (RedPlanes × ℕ) × ℕ
+
+def bit (x : ℕ) : ℕ := Nat.shiftLeft 1 x
+
+def full : ℕ := (1 <<< 349) - 1
+
+def plant (v : RedPlanes) (i : ℕ) : RedPlanes :=
+  (v.1 ||| bit (348 - i), v.2.1 ||| bit (2 * i),
+   if i % 2 = 0 then v.2.2.1 ||| bit (i / 2) else v.2.2.1,
+   if i % 2 = 0 then v.2.2.2 else v.2.2.2 ||| bit (i / 2))
+
+def exclude (v : RedPlanes) (i : ℕ) : ℕ :=
+  let raw := (((v.1 <<< (2 * i)) >>> 348) ||| (v.2.1 >>> i)) |||
+    ((if i % 2 = 0 then v.2.2.1 else v.2.2.2) <<< ((i + 1) / 2))
+  raw ^^^ (raw &&& bit i)
+
+def paint (s : SearchState) (x : ℕ) : SearchState :=
+  ((plant s.1.1 x, s.1.2 ||| bit x), (s.2 ||| exclude s.1.1 x) &&& full)
+
+def forbid (s : SearchState) (x : ℕ) : SearchState :=
+  (s.1, s.2 ||| bit x)
+
+def initialState (b : ℕ) : SearchState :=
+  ((plant (plant (0, 0, 0, 0) 0) 348, bit 0 ||| bit 348), b)
+
+def initial (b : ℕ) : List SearchState := [initialState b]
+
+def applySeed (s : SearchState) (decision : ℕ × Bool) : SearchState :=
+  match decision.2 with
+  | false => forbid s decision.1
+  | true => paint s decision.1
+
+/-- Apply the additional color decisions in their original branch order. -/
+def seedInitial (b : ℕ) (decisions : List (ℕ × Bool)) : List SearchState :=
+  [decisions.foldl applySeed (initialState b)]
+
+/-- Floor of the binary logarithm for numbers below `2 ^ 512`, by halving steps. -/
+def fastLog2 (n : ℕ) : ℕ :=
+  let a := if n >>> 256 = 0 then 0 else 256
+  let n := n >>> a
+  let b := if n >>> 128 = 0 then 0 else 128
+  let n := n >>> b
+  let c := if n >>> 64 = 0 then 0 else 64
+  let n := n >>> c
+  let e := if n >>> 32 = 0 then 0 else 32
+  let n := n >>> e
+  let f := if n >>> 16 = 0 then 0 else 16
+  let n := n >>> f
+  let g := if n >>> 8 = 0 then 0 else 8
+  let n := n >>> g
+  let h := if n >>> 4 = 0 then 0 else 4
+  let n := n >>> h
+  let i := if n >>> 2 = 0 then 0 else 2
+  let n := n >>> i
+  let j := if n >>> 1 = 0 then 0 else 1
+  a + b + c + e + f + g + h + i + j
+
+def forceRow (s : SearchState) (tail : List SearchState) (a d : ℕ) : List SearchState :=
+  if 0 < d ∧ a + 18 * d < 349 then
+    let row := (((1 <<< (19 * d)) - 1) / ((1 <<< d) - 1)) <<< a
+    let poss := row ^^^ (row &&& s.2)
+    if poss = 0 then tail
+    else if poss = bit (fastLog2 poss) then paint s (fastLog2 poss) :: tail
+    else s :: tail
+  else s :: tail
+
+/-- Bitmask of starts `a` of rows with difference `d` that have no possible site, or,
+if there is none, of the rows with no red site and exactly one possible site. -/
+def oracleSet (s : SearchState) (d : ℕ) : ℕ :=
+  let P := full ^^^ (full &&& s.2)
+  let R := s.1.2
+  let o2 := P ||| (P >>> d)
+  let w2 := P &&& (P >>> d)
+  let r2 := R ||| (R >>> d)
+  let o4 := o2 ||| (o2 >>> (2 * d))
+  let w4 := w2 ||| (w2 >>> (2 * d)) ||| (o2 &&& (o2 >>> (2 * d)))
+  let r4 := r2 ||| (r2 >>> (2 * d))
+  let o8 := o4 ||| (o4 >>> (4 * d))
+  let w8 := w4 ||| (w4 >>> (4 * d)) ||| (o4 &&& (o4 >>> (4 * d)))
+  let r8 := r4 ||| (r4 >>> (4 * d))
+  let o16 := o8 ||| (o8 >>> (8 * d))
+  let w16 := w8 ||| (w8 >>> (8 * d)) ||| (o8 &&& (o8 >>> (8 * d)))
+  let r16 := r8 ||| (r8 >>> (8 * d))
+  let o18 := o16 ||| (o2 >>> (16 * d))
+  let w18 := w16 ||| (w2 >>> (16 * d)) ||| (o16 &&& (o2 >>> (16 * d)))
+  let r18 := r16 ||| (r2 >>> (16 * d))
+  let one := o18 ||| (P >>> (18 * d))
+  let two := w18 ||| (o18 &&& (P >>> (18 * d)))
+  let red := r18 ||| (R >>> (18 * d))
+  let valid := (1 <<< (349 - 18 * d)) - 1
+  let hit := valid &&& one
+  let empty := valid ^^^ hit
+  if empty = 0 then hit ^^^ (hit &&& (two ||| red)) else empty
+
+/-- Position of the `k`-th lowest set bit (an arbitrary start when there is none). -/
+def kthLow (m k : ℕ) : ℕ :=
+  let r : ℕ := Nat.rec (motive := fun _ => ℕ) m (fun _ x => x &&& (x - 1)) k
+  fastLog2 (r ^^^ (r &&& (r - 1)))
+
+def step (stack : List SearchState) (token : ℕ) : List SearchState :=
+  match stack with
+  | [] => []
+  | s :: tail =>
+    if token < 7000 then forceRow s tail (token % 349) (token / 349)
+    else if token < 7400 then paint s (token - 7000) :: forbid s (token - 7000) :: tail
+    else forceRow s tail (kthLow (oracleSet s ((token - 7400) % 20)) ((token - 7400) / 20))
+      ((token - 7400) % 20)
+
+def run (n code : ℕ) (stack : List SearchState) : List SearchState :=
+  Nat.rec (motive := fun _ => ℕ → List SearchState → List SearchState)
+    (fun _ s => s) (fun _ next c s => next (c >>> 13) (step s (c % 8192))) n code stack
+
+def snapshot (rs : List ℕ) (b : ℕ) : SearchState :=
+  ((rs.foldl plant (0, 0, 0, 0), rs.foldl (fun v i => v ||| bit i) 0), b)
+
+-- The replay soundness proof is adapted from the Apache-2.0 reduction
+-- Green14.W_3_19.R3 (lefttosolve2/open-math-agents PR #120887).
+/-- An avoiding coloring determines a valid branch after any assumed decisions
+that agree with its colors. The replay rules preserve existence of a valid branch. -/
+theorem board_of_seeded_replay {w : ℕ → Bool}
+    (no3 : ∀ a d : ℕ, 0 < d → a + 2 * d < 349 →
+      ¬ (w a = true ∧ w (a + d) = true ∧ w (a + 2 * d) = true))
+    (hit19 : ∀ a d : ℕ, 0 < d → a + 18 * d < 349 →
+      ∃ t : Fin 19, w (a + t.val * d) = true)
+    (first : w 0 = true) (last : w 348 = true) (m b0 : ℕ)
+    (support : ∀ x : ℕ, 0 < x → x < 348 → w x = true → m.testBit (x % 19) = true)
+    (shape : ∀ k : Fin 349, b0.testBit k.val = true →
+      k.val = 174 ∨ (0 < k.val ∧ k.val < 348 ∧ m.testBit (k.val % 19) = false))
+    (decisions : List (ℕ × Bool))
+    (correct : ∀ t ∈ decisions, t.1 < 349 ∧ w t.1 = t.2)
+    (replay : ∀ P : List SearchState → Prop, P (seedInitial b0 decisions) →
+      (∀ n code stack, P stack → P (run n code stack)) → P []) : False := by
+  let red (x : ℕ) := x<349 ∧ w x=true
+  have red3 : ∀ x d : ℕ, 0<d → ¬(red x ∧ red (x+d) ∧ red (x+2*d)) := by
+    intro x d dp h
+    exact no3 x d dp h.2.2.1 ⟨h.1.2,h.2.1.2,h.2.2.2⟩
+
+  let blueOK (b : ℕ) := ∀ j : ℕ, b.testBit j=true → ¬red j
+  let planes (v : ℕ × ℕ × ℕ × ℕ) :=
+    (∀ t : ℕ, v.1.testBit t=true → t≤348 ∧ red (348-t)) ∧
+    (∀ t : ℕ, v.2.1.testBit t=true → ∃ k, t=2*k ∧ red k) ∧
+    (∀ t : ℕ, v.2.2.1.testBit t=true → red (2*t)) ∧
+    (∀ t : ℕ, v.2.2.2.testBit t=true → red (2*t+1))
+  let good (s : (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ)) := planes s.1.1 ∧ blueOK s.2
+  let alive (stack : (List (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ))) := ∃ s ∈ stack, good s
+  have mergeOK {x y : ℕ} (hx : blueOK x) (hy : blueOK y) : blueOK (x ||| y) := by
+    intro j hj
+    rw [Nat.testBit_or,Bool.or_eq_true] at hj
+    exact hj.elim (hx j) (hy j)
+  have added (v k j : ℕ) : (v ||| bit k).testBit j=true ↔ v.testBit j=true ∨ k=j := by
+    change (v ||| ((1:ℕ) <<< k)).testBit j=true ↔ _
+    rw [Nat.testBit_or,Bool.or_eq_true,single_bit,decide_eq_true_eq]
+  have planted (v : ℕ × ℕ × ℕ × ℕ) (hv : planes v) (i : ℕ) (hi : red i) : planes (plant v i) := by
+    have bound := hi.1
+    refine ⟨?_,?_,?_,?_⟩
+    · intro t ht
+      rcases (added _ _ _).mp ht with h|rfl
+      · exact hv.1 _ h
+      · exact ⟨by omega,by rwa [show 348-(348-i)=i by omega]⟩
+    · intro t ht
+      rcases (added _ _ _).mp ht with h|rfl
+      · exact hv.2.1 _ h
+      · exact ⟨i,rfl,hi⟩
+    · intro t ht
+      by_cases ev : i%2=0
+      · change (if i%2=0 then v.2.2.1 ||| bit (i/2) else v.2.2.1).testBit t=true at ht
+        rw [if_pos ev] at ht
+        rcases (added _ _ _).mp ht with present|rfl
+        · exact hv.2.2.1 _ present
+        · rwa [show 2*(i/2)=i by omega]
+      · exact hv.2.2.1 t (by simpa only [plant,if_neg ev] using ht)
+    · intro t ht
+      by_cases ev : i%2=0
+      · exact hv.2.2.2 t (by simpa only [plant,if_pos ev] using ht)
+      · change (if i%2=0 then v.2.2.2 else v.2.2.2 ||| bit (i/2)).testBit t=true at ht
+        rw [if_neg ev] at ht
+        rcases (added _ _ _).mp ht with present|rfl
+        · exact hv.2.2.2 _ present
+        · rwa [show 2*(i/2)+1=i by omega]
+  have excluded (v : ℕ × ℕ × ℕ × ℕ) (hv : planes v) (i : ℕ) (hi : red i) : blueOK (exclude v i) := by
+    intro j hj
+    simp only [exclude,Nat.testBit_xor,Nat.testBit_and,bit] at hj
+    change _ = _ at hj
+    rw [show (Nat.shiftLeft 1 i).testBit j=decide (i=j) from single_bit i j] at hj
+    by_cases eq : i=j
+    · simp [eq] at hj
+    · simp only [decide_eq_false eq,Bool.and_false,Bool.xor_false] at hj
+      exact packed_ban red3 348 _ _ _ _ hv.1 hv.2.1 hv.2.2.1 hv.2.2.2 hi (Ne.symm eq) hj
+  have painted (s : (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ)) (x : ℕ) (ok : good s) (hr : red x) : good (paint s x) := by
+    refine ⟨planted s.1.1 ok.1 x hr,?_⟩
+    intro j hj
+    change ((s.2 ||| exclude s.1.1 x) &&& full).testBit j=true at hj
+    rw [Nat.testBit_and,Bool.and_eq_true] at hj
+    exact mergeOK ok.2 (excluded s.1.1 ok.1 x hr) j hj.1
+  have forbidden (s : (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ)) (x : ℕ) (ok : good s) (hr : ¬red x) : good (forbid s x) := by
+    refine ⟨ok.1,mergeOK ok.2 ?_⟩
+    intro j hj
+    change ((1:ℕ) <<< x).testBit j=true at hj
+    rw [single_bit,decide_eq_true_eq] at hj
+    exact hj ▸ hr
+  have hit (a d : ℕ) (hd : 0<d) (bound : a+18*d<349) : ∃ t : Fin 19, red (a+t.val*d) := by
+    obtain ⟨t,ht⟩ := hit19 a d hd bound
+    have le := Nat.mul_le_mul_right d (show t.val≤18 by omega)
+    exact ⟨t,by exact ⟨by omega,ht⟩⟩
+  have forceOK (s : (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ)) (tail : (List (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ))) (a d : ℕ) (live : alive (s::tail)) :
+      alive (forceRow s tail a d) := by
+    unfold forceRow
+    split <;> rename_i bound
+    · dsimp only
+      rcases live with ⟨t,mem,ok⟩
+      rcases List.mem_cons.mp mem with eq | mem
+      · subst t
+        obtain ⟨j,hj,hr⟩ := packed_row_hit hit ok.2 bound.1 bound.2
+        split <;> rename_i shape
+        · rw [shape] at hj
+          simp at hj
+        · split <;> rename_i sing
+          · rw [sing] at hj
+            change ((1:ℕ) <<< _).testBit j=true at hj
+            rw [single_bit,decide_eq_true_eq] at hj
+            exact ⟨_,List.mem_cons_self,painted s _ ok (hj.symm ▸ hr)⟩
+          · exact ⟨s,List.mem_cons_self,ok⟩
+      · split
+        · exact ⟨t,mem,ok⟩
+        · split <;> exact ⟨t,List.mem_cons_of_mem _ mem,ok⟩
+    · exact live
+  have nextAlive (s : (List (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ))) (c : ℕ) (live : alive s) : alive (step s c) := by
+    cases s with
+    | nil => exact live
+    | cons h tail =>
+      by_cases row : c<7000
+      · simpa only [step,if_pos row] using forceOK h tail (c%349) (c/349) live
+      · by_cases br : c<7400
+        · simp only [step,if_neg row,if_pos br]
+          obtain ⟨v,hv,ok⟩ := live
+          rcases List.mem_cons.mp hv with eq|inTail
+          · subst v
+            by_cases pr : red (c-7000)
+            · exact ⟨_,List.mem_cons_self,painted h _ ok pr⟩
+            · exact ⟨_,List.mem_cons_of_mem _ List.mem_cons_self,forbidden h _ ok pr⟩
+          · exact ⟨v,List.mem_cons_of_mem _ (List.mem_cons_of_mem _ inTail),ok⟩
+        · simpa only [step,if_neg row,if_neg br] using forceOK h tail _ _ live
+  have keep (n code : ℕ) (s : (List (((ℕ × ℕ × ℕ × ℕ) × ℕ) × ℕ))) (h : alive s) : alive (run n code s) := by
+    induction n generalizing code s with
+    | zero => exact h
+    | succ n ih =>
+      exact ih _ _ (nextAlive _ _ h)
+  have initial_good : good (initialState b0) := by
+    refine ⟨?_, ?_⟩
+    · change planes (plant (plant (0, 0, 0, 0) 0) 348)
+      apply planted _ _ 348 ⟨by decide,last⟩
+      apply planted _ _ 0 ⟨by decide,first⟩
+      simp [planes]
+    · change blueOK b0
+      intro j hb hj
+      rcases shape ⟨j,hj.1⟩ hb with mid|⟨aj,bj,off⟩
+      · change j=174 at mid
+        subst j
+        exact no3 0 174 (by decide) (by decide) ⟨first,hj.2,last⟩
+      · exact Bool.noConfusion ((support j aj bj hj.2).symm.trans off)
+  have good_after_decisions (ds : List (ℕ × Bool))
+      (valid : ∀ t ∈ ds, t.1 < 349 ∧ w t.1 = t.2) (s : SearchState)
+      (holds : good s) : good (ds.foldl applySeed s) := by
+    induction ds generalizing s with
+    | nil => exact holds
+    | cons decision rest ih =>
+      have h := valid decision (List.mem_cons_self)
+      have hrest : ∀ t ∈ rest, t.1 < 349 ∧ w t.1 = t.2 :=
+        fun t ht => valid t (List.mem_cons_of_mem decision ht)
+      change good (rest.foldl applySeed (applySeed s decision))
+      apply ih hrest
+      cases color : decision.2 with
+      | false =>
+        have blue : w decision.1 = false := h.2.trans color
+        have notRed : ¬ red decision.1 := fun hr =>
+          Bool.noConfusion (blue.symm.trans hr.2)
+        simpa only [applySeed, color] using forbidden s decision.1 holds notRed
+      | true =>
+        have isRed : red decision.1 := ⟨h.1, h.2.trans color⟩
+        simpa only [applySeed, color] using painted s decision.1 holds isRed
+  have start : alive (seedInitial b0 decisions) :=
+    ⟨_, List.mem_cons_self, good_after_decisions decisions correct _ initial_good⟩
+  have empty := replay alive start keep
+  simp [alive] at empty
+
+end Green14W319R3H4
+
+namespace Green14W319R3H4
+
+/-- Prefix-code decoding by table lookup: entry `i` of the table `T` (seventeen bits each)
+holds the symbol and the length of the codeword that starts with the eleven bits `i`. -/
+private def huffDecode (T code : Nat) : Nat × Nat :=
+  let e := (T >>> (17 * (code % 2048))) % 131072
+  (e % 8192, e >>> 13)
+
+private def runPacked (T actions packed : Nat)
+    (stack : List SearchState) : List SearchState :=
+  Nat.rec (motive := fun _ => Nat → List SearchState → List SearchState)
+    (fun _ s => s)
+    (fun _ next code s =>
+      let r := huffDecode T code
+      next (code >>> r.2) (step s (r.1 % 8192)))
+    actions packed stack
+
+private theorem runPacked_preserves (P : List SearchState → Prop)
+    (keep : ∀ n code stack, P stack → P (run n code stack))
+    (T actions packed : Nat)
+    (stack : List SearchState) (holds : P stack) :
+    P (runPacked T actions packed stack) := by
+  induction actions generalizing packed stack with
+  | zero => exact holds
+  | succ n ih =>
+    let next := huffDecode T packed
+    change P (runPacked T n (packed >>> next.2) (step stack (next.1 % 8192)))
+    have advanced : P (step stack (next.1 % 8192)) := keep 1 next.1 stack holds
+    exact ih (packed >>> next.2) (step stack (next.1 % 8192)) advanced
+
+private theorem preserve_packed_eq (P : List SearchState → Prop)
+    (keep : ∀ n code stack, P stack → P (run n code stack))
+    {T actions packed : Nat}
+    {before after : List SearchState}
+    (checked : runPacked T actions packed before = after)
+    (holds : P before) : P after :=
+  Eq.mp (congrArg P checked)
+    (runPacked_preserves P keep T actions packed before holds)
+
+private def unpackSites (count code : ℕ) : List ℕ :=
+  Nat.rec (motive := fun _ => ℕ → List ℕ)
+    (fun _ => []) (fun _ rest n => n % 512 :: rest (n >>> 9)) count code
+
+/-- Rebuild a search state from its red sites and its blue decisions. -/
+private def compactSnapshot (b : ℕ) (red blue : List ℕ) : SearchState :=
+  blue.foldl forbid ((0 :: 348 :: red).foldl paint (((0, 0, 0, 0), 0), b))
+
+/-- Each frontier entry keeps a prefix of the red and blue lists of the entry above it
+(four six-bit fields: kept reds, kept blues, new reds, new blues), then lists the new
+nine-bit sites. -/
+private def decodeFrontier (base entries packed : ℕ) : List SearchState :=
+  Nat.rec (motive := fun _ => ℕ → List ℕ → List ℕ → List SearchState)
+    (fun _ _ _ => [])
+    (fun _ next code reds blues =>
+      let nr := (code >>> 12) % 64
+      let nb := (code >>> 18) % 64
+      let r := reds.take (code % 64) ++ unpackSites nr (code >>> 24)
+      let b := blues.take ((code >>> 6) % 64) ++ unpackSites nb (code >>> (24 + 9 * nr))
+      compactSnapshot base r b :: next (code >>> (24 + 9 * (nr + nb))) r b)
+    entries packed [] []
+
+namespace Board52286
+
+private def codeTable : ℕ := 0xbf672f3c677849cecbdc4a73bd79ea9ceabeb7273c179f09cebadc9273b579e69ce9bee52f3b9b9f29cecae1c273bd79e89ceabe8e273c179ec9ceb9e07273b579e49ce9bf032f3c5b9f49cecae86273bd79ea9ceabea3a73c179f09ceb9e29273b579e69ce9becf2f3b9b9ee9cecadf8a73bd79e89ceabe3ca73c179ec9ceb9df3a73b579e49ce9bf15af3c6774c9cecae97a73bd79ea9ceabead273c179f09ceb9e81a73b579e69ce9bed9af3b9b9f29cecae0ca73bd79e89ceabe4f273c179ec9ceb9dffa73b579e49ce9bef1af3c5b9f49cecae3b273bd79ea9ceabe99273c179f09ceb9e1a273b579e69ce9bec4af3b9b9ee9cecade5a73bd79e89ceabe04273c179ec9ceb9deaa73b579e49ce9bf2a2f3c677649cecbdb8273bd79ea9ceabeb3273c179f09ceb9e84a73b579e69ce9beddaf3b9b9f29cecae16273bd79e89ceabe82273c179ec9ceb9e03a73b579e49ce9bef9af3c5b9f49cecae83273bd79ea9ceabe9f273c179f09ceb9e23273b579e69ce9bec8af3b9b9ee9cecadeca73bd79e89ceabe2ea73c179ec9ceb9df0273b579e49ce9bf0baf3c6387c9cecae8ca73bd79ea9ceabea9273c179f09ceb9e32273b579e69ce9bed32f3b9b9f29cecae02273bd79e89ceabe45a73c179ec9ceb9dfa273b579e49ce9beed2f3c5b9f49cecae2a273bd79ea9ceabe94a73c179f09ceb9e12a73b579e69ce9bebe2f3b9b9ee9cecadde273bd79e89ceabdcfa73c179ec9ceb9de7273b579e49ce9bf482f3c677749cecbdbfa73bd79ea9ceabeb5273c179f09ceb9e86a73b579e69ce9bee32f3b9b9f29cecae19a73bd79e89ceabe8b273c179ec9ceb9e06a73b579e49ce9bf00af3c5b9f49cecae85273bd79ea9ceabea1273c179f09ceb9e25273b579e69ce9becaaf3b9b9ee9cecadf5a73bd79e89ceabe36273c179ec9ceb9df0a73b579e49ce9bf0e2f3c677389cecae8ea73bd79ea9ceabeab273c179f09ceb9e7ea73b579e69ce9bed52f3b9b9f29cecae09273bd79e89ceabe4b273c179ec9ceb9dfda73b579e49ce9beef2f3c5b9f49cecae33273bd79ea9ceabe96a73c179f09ceb9e15273b579e69ce9bec02f3b9b9ee9cecade2a73bd79e89ceabdd4a73c179ec9ceb9dea273b579e49ce9bf20af3c677509cecaea1a73bd79ea9ceabeb1273c179f09ceb9e83a73b579e69ce9bedbaf3b9b9f29cecae10a73bd79e89ceabe7fa73c179ec9ceb9e02a73b579e49ce9bef7af3c5b9f49cecae7da73bd79ea9ceabe9ca73c179f09ceb9e20273b579e69ce9bec6af3b9b9ee9cecade7a73bd79e89ceabe25a73c179ec9ceb9defa73b579e49ce9bf052f3c6387c9cecae8a273bd79ea9ceabea7273c179f09ceb9e2d273b579e69ce9bed12f3b9b9f29cecadfd273bd79e89ceabe41a73c179ec9ceb9df9a73b579e49ce9bee72f3c5b9f49cecae20a73bd79ea9ceabe90a73c179f09ceb9e0c273b579e69ce9bebc2f3b9b9ee9cecaddc273bd79e89ceabdca273c179ec9ceb9de6273b579e49ce9bf542f3c677849cecbdc1a73bd79ea9ceabeb6273c179f09cebadc0273b579e69ce9bee42f3b9b9f29cecae1ba73bd79e89ceabe8c273c179ec9ceb9e07273b579e49ce9bf022f3c5b9f49cecae85a73bd79ea9ceabea2a73c179f09ceb9e29273b579e69ce9becbaf3b9b9ee9cecadf6273bd79e89ceabe38a73c179ec9ceb9df3a73b579e49ce9bf0faf3c6774c9cecae93273bd79ea9ceabeac273c179f09ceb9e81a73b579e69ce9bed8af3b9b9f29cecae0ba73bd79e89ceabe4e273c179ec9ceb9dffa73b579e49ce9bef02f3c5b9f49cecae38273bd79ea9ceabe98273c179f09ceb9e1a273b579e69ce9bec12f3b9b9ee9cecade3273bd79e89ceabdd9a73c179ec9ceb9deaa73b579e49ce9bf22af3c677649cecbdb6273bd79ea9ceabeb2273c179f09ceb9e84a73b579e69ce9bedcaf3b9b9f29cecae15a73bd79e89ceabe80a73c179ec9ceb9e03a73b579e49ce9bef8af3c5b9f49cecae82a73bd79ea9ceabe9da73c179f09ceb9e23273b579e69ce9bec7af3b9b9ee9cecadec273bd79e89ceabe29a73c179ec9ceb9df0273b579e49ce9bf0aaf3c6387c9cecae8aa73bd79ea9ceabea8273c179f09ceb9e32273b579e69ce9bed22f3b9b9f29cecadff273bd79e89ceabe44a73c179ec9ceb9dfa273b579e49ce9bee8af3c5b9f49cecae28273bd79ea9ceabe93a73c179f09ceb9e12a73b579e69ce9bebd2f3b9b9ee9cecaddda73bd79e89ceabdcb273c179ec9ceb9de7273b579e49ce9bf35af3c677749cecbdbb273bd79ea9ceabeb4273c179f09ceb9e86a73b579e69ce9bedeaf3b9b9f29cecae16a73bd79e89ceabe88a73c179ec9ceb9e06a73b579e49ce9befb2f3c5b9f49cecae84273bd79ea9ceabea0273c179f09ceb9e25273b579e69ce9bec9af3b9b9ee9cecadf1273bd79e89ceabe32a73c179ec9ceb9df0a73b579e49ce9bf0d2f3c677389cecae8da73bd79ea9ceabeaa273c179f09ceb9e7ea73b579e69ce9bed42f3b9b9f29cecae08a73bd79e89ceabe49273c179ec9ceb9dfda73b579e49ce9beee2f3c5b9f49cecae2f273bd79ea9ceabe95a73c179f09ceb9e15273b579e69ce9bebf2f3b9b9ee9cecade0a73bd79e89ceabdd2a73c179ec9ceb9dea273b579e49ce9bf18af3c677509cecae9ea73bd79ea9ceabeaea73c179f09ceb9e83a73b579e69ce9bedaaf3b9b9f29cecae10273bd79e89ceabe53273c179ec9ceb9e02a73b579e49ce9bef6af3c5b9f49cecae3c273bd79ea9ceabe9a273c179f09ceb9e20273b579e69ce9bec5af3b9b9ee9cecade6a73bd79e89ceabe1ea73c179ec9ceb9defa73b579e49ce9bf042f3c6387c9cecae89a73bd79ea9ceabea4a73c179f09ceb9e2d273b579e69ce9bed02f3b9b9f29cecadfaa73bd79e89ceabe3fa73c179ec9ceb9df9a73b579e49ce9bee62f3c5b9f49cecae1fa73bd79ea9ceabe8fa73c179f09ceb9e0c273b579e69ce9bebb2f3b9b9ee9cecadd7273bd79e89ceabdc6a73c179ec9ceb9de6273b579e49ce9bf65af3c677849cecbdc4273bd79ea9ceabeb6a73c179f09cebadc9273b579e69ce9bee4af3b9b9f29cecae1c273bd79e89ceabe8d273c179ec9ceb9e07273b579e49ce9bf02af3c5b9f49cecae86273bd79ea9ceabea3273c179f09ceb9e29273b579e69ce9beceaf3b9b9ee9cecadf8a73bd79e89ceabe3ba73c179ec9ceb9df3a73b579e49ce9bf14af3c6774c9cecae97a73bd79ea9ceabeaca73c179f09ceb9e81a73b579e69ce9bed92f3b9b9f29cecae0ca73bd79e89ceabe4ea73c179ec9ceb9dffa73b579e49ce9bef0af3c5b9f49cecae3b273bd79ea9ceabe98a73c179f09ceb9e1a273b579e69ce9bec1af3b9b9ee9cecade5a73bd79e89ceabddca73c179ec9ceb9deaa73b579e49ce9bf29af3c677649cecbdb7273bd79ea9ceabeb2a73c179f09ceb9e84a73b579e69ce9bedd2f3b9b9f29cecae16273bd79e89ceabe81273c179ec9ceb9e03a73b579e49ce9bef92f3c5b9f49cecae83273bd79ea9ceabe9e273c179f09ceb9e23273b579e69ce9bec82f3b9b9ee9cecadeca73bd79e89ceabe2ca73c179ec9ceb9df0273b579e49ce9bf0b2f3c6387c9cecae8ca73bd79ea9ceabea8a73c179f09ceb9e32273b579e69ce9bed2af3b9b9f29cecae02273bd79e89ceabe45273c179ec9ceb9dfa273b579e49ce9beecaf3c5b9f49cecae2a273bd79ea9ceabe94273c179f09ceb9e12a73b579e69ce9bebdaf3b9b9ee9cecadde273bd79e89ceabdcda73c179ec9ceb9de7273b579e49ce9bf40af3c677749cecbdbd273bd79ea9ceabeb4a73c179f09ceb9e86a73b579e69ce9bee2af3b9b9f29cecae19a73bd79e89ceabe89273c179ec9ceb9e06a73b579e49ce9befbaf3c5b9f49cecae85273bd79ea9ceabea0a73c179f09ceb9e25273b579e69ce9beca2f3b9b9ee9cecadf5a73bd79e89ceabe33a73c179ec9ceb9df0a73b579e49ce9bf0daf3c677389cecae8ea73bd79ea9ceabeaaa73c179f09ceb9e7ea73b579e69ce9bed4af3b9b9f29cecae09273bd79e89ceabe49a73c179ec9ceb9dfda73b579e49ce9beeeaf3c5b9f49cecae33273bd79ea9ceabe96273c179f09ceb9e15273b579e69ce9bebfaf3b9b9ee9cecade2a73bd79e89ceabdd3a73c179ec9ceb9dea273b579e49ce9bf1eaf3c677509cecaea1a73bd79ea9ceabeb0a73c179f09ceb9e83a73b579e69ce9bedb2f3b9b9f29cecae10a73bd79e89ceabe7f273c179ec9ceb9e02a73b579e49ce9bef72f3c5b9f49cecae7da73bd79ea9ceabe9aa73c179f09ceb9e20273b579e69ce9bec62f3b9b9ee9cecade7a73bd79e89ceabe23a73c179ec9ceb9defa73b579e49ce9bf04af3c6387c9cecae8a273bd79ea9ceabea6a73c179f09ceb9e2d273b579e69ce9bed0af3b9b9f29cecadfd273bd79e89ceabe40273c179ec9ceb9df9a73b579e49ce9bee6af3c5b9f49cecae20a73bd79ea9ceabe90273c179f09ceb9e0c273b579e69ce9bebbaf3b9b9ee9cecaddc273bd79e89ceabdc9a73c179ec9ceb9de6273b579e49ce9bf512f3c677849cecbdc1273bd79ea9ceabeb5a73c179f09cebadc0273b579e69ce9bee3af3b9b9f29cecae1ba73bd79e89ceabe8ba73c179ec9ceb9e07273b579e49ce9bf01af3c5b9f49cecae85a73bd79ea9ceabea2273c179f09ceb9e29273b579e69ce9becb2f3b9b9ee9cecadf6273bd79e89ceabe36a73c179ec9ceb9df3a73b579e49ce9bf0eaf3c6774c9cecae93273bd79ea9ceabeaba73c179f09ceb9e81a73b579e69ce9bed5af3b9b9f29cecae0ba73bd79e89ceabe4ba73c179ec9ceb9dffa73b579e49ce9beefaf3c5b9f49cecae38273bd79ea9ceabe97273c179f09ceb9e1a273b579e69ce9bec0af3b9b9ee9cecade3273bd79e89ceabdd7a73c179ec9ceb9deaa73b579e49ce9bf21af3c677649cecb14ca73bd79ea9ceabeb1a73c179f09ceb9e84a73b579e69ce9bedc2f3b9b9f29cecae15a73bd79e89ceabe80273c179ec9ceb9e03a73b579e49ce9bef82f3c5b9f49cecae82a73bd79ea9ceabe9d273c179f09ceb9e23273b579e69ce9bec72f3b9b9ee9cecadec273bd79e89ceabe28a73c179ec9ceb9df0273b579e49ce9bf06af3c6387c9cecae8aa73bd79ea9ceabea7a73c179f09ceb9e32273b579e69ce9bed1af3b9b9f29cecadff273bd79e89ceabe42273c179ec9ceb9dfa273b579e49ce9bee7af3c5b9f49cecae28273bd79ea9ceabe92a73c179f09ceb9e12a73b579e69ce9bebcaf3b9b9ee9cecaddda73bd79e89ceabdcaa73c179ec9ceb9de7273b579e49ce9bf33af3c677749cecbdbaa73bd79ea9ceabeb3a73c179f09ceb9e86a73b579e69ce9bede2f3b9b9f29cecae16a73bd79e89ceabe87273c179ec9ceb9e06a73b579e49ce9befaaf3c5b9f49cecae84273bd79ea9ceabe9fa73c179f09ceb9e25273b579e69ce9bec92f3b9b9ee9cecadf1273bd79e89ceabe31a73c179ec9ceb9df0a73b579e49ce9bf0c2f3c677389cecae8da73bd79ea9ceabea9a73c179f09ceb9e7ea73b579e69ce9bed3af3b9b9f29cecae08a73bd79e89ceabe46273c179ec9ceb9dfda73b579e49ce9beedaf3c5b9f49cecae2f273bd79ea9ceabe95273c179f09ceb9e15273b579e69ce9bebeaf3b9b9ee9cecade0a73bd79e89ceabdd0273c179ec9ceb9dea273b579e49ce9bf162f3c677509cecae9ea73bd79ea9ceabeada73c179f09ceb9e83a73b579e69ce9beda2f3b9b9f29cecae10273bd79e89ceabe50273c179ec9ceb9e02a73b579e49ce9bef2af3c5b9f49cecae3c273bd79ea9ceabe99a73c179f09ceb9e20273b579e69ce9bec52f3b9b9ee9cecade6a73bd79e89ceabe0da73c179ec9ceb9defa73b579e49ce9bf03af3c6387c9cecae89a73bd79ea9ceabea4273c179f09ceb9e2d273b579e69ce9becfaf3b9b9f29cecadfaa73bd79e89ceabe3d273c179ec9ceb9df9a73b579e49ce9bee5af3c5b9f49cecae1fa73bd79ea9ceabe8f273c179f09ceb9e0c273b579e69ce9bebaaf3b9b9ee9cecadd7273bd79e89ceabdc6273c179ec9ceb9de6273b579e49ce9
+private def base : ℕ := 0x799e0f33c1e6783ccf0799e0f33c1e6783ccf0799e4f33c1e6783ccf0799e0f33c1e6783ccf0799e0f33c0
+
+private abbrev rp (n c : ℕ) (s : List SearchState) : List SearchState := runPacked codeTable n c s
+private abbrev df (n c : ℕ) : List SearchState := decodeFrontier base n c
+
+private theorem pe {P : List SearchState → Prop}
+    (keep : ∀ n code stack, P stack → P (run n code stack)) {n c : ℕ} {before after : List SearchState}
+    (checked : rp n c before = after) (holds : P before) : P after :=
+  preserve_packed_eq P keep checked holds
+
+private def decisionsRR : List (ℕ × Bool) := [(154, false), (194, false), (134, false), (214, false), (204, true), (144, true)]
+
+set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem py:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-  have pq:aa (0x1000000000000000000000000400000000100002000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      (ab 6 7 11 0x57c1272764fb6e87ad62be1d33ad0f24ec3ab62d6bf8cc8f39cb12730ee99c16054f0b9b6e1e786d991c10a7a064ec53ceb87d8117308196b7e61b61cef (by decide +kernel))
-      (ab 8 8 11 0x3ee36e9991357c181705e71330d3c3674d6b6dcc39de1de1733bc47a3be8fc9f6dd0f2beb58c0857d031271454ed0f86c1d68792774c56494a1924e77b0ead82ea3e2cc8949451d6dbabe3a23ada544c6dc19934acd9b744c142949d6afa661276ac57db71ab6956b5fc85c9381b6d58eb57de70eb61c79ce70eb093abe818f3a1739dcb1f318115f27de73f2044e1717f79dab86dd10ef0f3a1740d5f2173ce8790b8eebce73b9621d79c4a61f42e86c5ac5d5737ddc131c11ea0644da585c90de71f90d5bce7e61b1e70778eb20719b0ef9b9a332605d33754f (by decide +kernel))
-  have pp:aa (0x1000000000000000000000000400000000100002000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 7 6 11 0x43cb58ba922b3224e3f287843d993ad6b74c17387e457cda70af97f6642ff27b56fb8b597f17317f7ddc13970b8302b09452639161f0f98a28f2b08b995f64494c7e15f8a41751d6e09ab5cc8a45fc9b09b3ad5f3b5f70b09a75cc3eeacabe99b6e09496b865df3ee15b7744a45ad0f95b3e464bf221f24e6d8649363229d81d23247d21930ddd56db786c4528fd5b24f4869384a60d1b78a456cb58ae43239cb58c275882d9928a4a64574d87 (by decide +kernel))
-      pq
-  have po:aa (0x1000000000000000000000000000000000140002000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      (ab 8 6 12 0x11f08cce9b0ea797f15f1873bc8fd7f79c3a673a1b2d65fd1f0bfc2e79cc38dbad6f8c3a2be61c40cfba9e5fc85cfba3e0888e744ddf0b5b6e85c77d878cc2d6dba1714f2fef3c3623e1031f6768cda22a7844476b3639d7f7dcc70ad934a9f198b98fb1ce3ad7f3ce0e71e73ed7f13330eb991f0b98e75fc72d4f23e75bee94c1a2522770d8af8998eb30e77ae62e63b46ad291d339c2be5cc31d0136c768479cf0d91153c77c5cca7c36bf849c39c63a22a797f14f1dec385cce58af8e786c88a9e17366c1cf069d6bfbce29e5fe177de3d (by decide +kernel))
-      (ab 7 6 10 0x1df21b2fef3b9a11f4447de1912912953c4a5732231eb962be2d6192444aca26a78b590c8c986c5ac3e50cb0e53d810b5a1e3cea78efa1b61d3b0dbc328fab611f15f7dc86488a9e898a788f94f7cc2d653d81043e0b605877e55b515dd (by decide +kernel))
-  have pn:aa (0x1000000000000000000000000000000000100002000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      po
-      (ab 8 8 14 0x1b730eadbba15b44411f56c865616dc44cad99b1d6d3b9afc88885cc8891494f09f3bd0379e191111cb2456641d65ad0f6dcb988f91161cef7e43f28789f15f18166d4f0f9a3e10f4454f17315f21e88ad614f452e6b022e6444432ef90c91174d8110cbe61733e434d117e61b61d5b0f891153d13775450a7b96744222f3847db71117041f653c89abe276778eb15b29e938a79131c124e77a22f3c3206da3e3adb71293a218e88bcf06888866d11865f973575 (by decide +kernel))
-  have pm:aa (0x1000000000000000000000000000000000100002000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      pp
-      pn
-  have pl:aa (0x1000000000000000000000000000020000100008000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 8 7 13 0xe88e70b09a773d7302bc8a8f9056bbee88f9a2907c8c30e9f908aa530693e7da4e3ba122bba695f386428a7c9117e50687e4db93e36df543c1d141a7c83e5df7d50f3ad5b0cca4e34a6186643e6adc3a939a53ec3a23030c9867d50104e9860c32748659949ce70e6c3234ae887d561332739d68f894894c1a1293328f84547e5a54a43f261a8aad8514ccb020f969d7311547ceb86423e5cc75b4ae887e4cca3e2526644a4a2c321816dd270acb6e88ab634a36ec097319947ceb7d4ef (by decide +kernel))
-      (ab 8 8 14 0x3a27d434a8751f088beaadbba1f63a27c447df54044a44a5f556c4a4ef5655f0baa521de88894ab24528750d83ea874c34364051f584b98949069f5202c0a9e6d82dc738606195d477a9e0f90f9915cf10c9f55143e4fab024a4ef5cceb10cbca77440c49c819453e488bf214536c454c90db40c7586da4e445f51f53f294ab6d388651f106b02266739113ea3ac34afaa023bd4f030c88a9e3ac8a9a511f2063ac88beab0873e193f214640c88bea94885ddd4328346642527785b9d6446337d47750ca0d73d8156d9b (by decide +kernel))
-  have pk:aa (0x1000000000000000000000000000000000100008000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e9e67c3ccf679de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 8 12 0x15f3ec47c9994786c51dab5841153eaef87e4c31153ac73c368fad65cc2763eab5b6e28e03ec749464459b82d0fb0221e28afc8a28a28eb66c1924451528a4fbe61d21923a4eb1031d6f9beab5bbe1117e47483adf34547e4f9b3228e3264168a434d617cd9b1152225cc3f24fa06d3a9e28a28e1864fac269c4556b04fa0613b5ad0f13b34e888af91134ea782be4fac269d1f7d5b786d5b (by decide +kernel))
-      (ab 8 8 13 0xf384ed4f0b0ad6c88b0afed58f886ae337d429ebabf2694695614cc8646ac8cde734afa887c2dc3ad470faad64ec9f16130e3340c3244fa6636e41a2d687c66c3bc9f8cdf5604d37e55b10116128b0f8eb20d66c4a5f50326ad864c81ab6cd81deadb26b5bf2ef8d28d3bf22b6948adad6dbc322662b63acb9828e75bf30db4e34a302778834fab02bf83330fb0234b0dab6cdbcee687d4ba9033262ea2ea7d5296ac28a1d61f27d475ab6bab56b5bbe3e21295d5ab0999f556d6b6dc336f88b097f6acb98f3851ddf6ac43ad5b369485fdab1737c56b695d1 (by decide +kernel))
-  have pj:aa (0x1000000000000000000000000000000000100008000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67c3ccf679de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 8 6 16 0x16b1058ba9451d70db4e30286d9b7e44ec9156b09d9113031990f8c0a9f22b36f989d84ec5d4eb86c2192064449dbf23ae1b56cb98b9b02d38b995b103094c1ad29d64edd110ca1d1d68f8d2a6620d39c4cc9d8eb7457f106b0220d6061b56d9b79c86c332bfb3643ab597321b2e62fecd8b9ad699be227614747ca7c362191d113339e1d0e786d1f5acb98515f90b5ae70589d88a58166c23e4459b2292061d1835149f64449f48ab5be622a514516291457e61b56ddd (by decide +kernel))
-      pk
-  have pi:aa (0x1000000000000000000000000000000000100008000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 233
-      pl
-      pj
-  have ph:aa (0x1000000000000000000000000000008000100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 248
-      (ab 7 7 10 0x7442e64464543a8a85087948a1996ace98e8ae71e8cc857d4f0768eb4cca3ae6e8c3aba839d1317f66c28e6ad4f21927632275ae65fc2763ad731331d6bfc3ae8b4a34a8748f453c0ea73ba643e85d4791429ed5947875731a55fd45 (by decide +kernel))
-      (ab 8 9 13 0x11e9d11d11d14a60d07e61b2e6a788f61b1d15cd131731731733ada55fc396f287ddcb69591027c69c36436b9bf234a3963ac834332514611d6a3b3722be6adc3211569c30294c1a1455cc734d2a3f47aad8735a7644694c08c0a8a34a6647cd4566c664a2915302d3c8b0cba60a291566cd28a29730748eb36c768748ed27c88b3611f28eef9d339e4560491411fbf28a5df132bf30d914be64459b6055b08ab0221e332af874d9943673b4a29e57c8fd4708f93b2433e6939f640c9f0ed436e88694ed39c2be27273b4a88c3a1da10cc8ac09ce445f9645dd (by decide +kernel))
-  have ow:aa (0x1000000000000000000000000000000008100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfef9de2f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 8 7 14 0x28a3acfa857d0115f37457cd29d6e8842f22a1e34c758b99a522218186df5375dd1f13967d443c7c4faabee885d4d2ba27d4dd145396744ee927a3d1d6fa8949455cc72da544dab18115957c8f50f1a6114aea7351e886545914d28fc9817d50f08723d27c7e4c0bea69a0221e2eaaf8898cca1efa9ba222664695290e6c322e70ea3d51457c332f9a1e3324a4d37d4ef0775456043023245709d1751813245743dcd061a8ab9877b4a1860fa274571455cdf53add3 (by decide +kernel))
-      (ab 5 7 11 0x74c7781f3864faaea7e4865069f53ba3eae5b02a38a2ba63e27d4998ba8d2a6689abe396744999d33bd73 (by decide +kernel))
-  have ov:aa (0x1000000000000000000000000000000008100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfef9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 7 15 0x43ae88879f386506874c14240d451d70c840c43c770618ee7c8ac93e698819de3add15d4c0abe2e6302af90f7741df0c8b9906a1e53df369421ee99cd10f1453baa7ae629e43c53d73695f91d306390e9f934e1b0775453a281c7ea781de69c360a11752b45b91493e8191105b91493e8188183c9f275b56ef86045851134dd357c47a6648f4eb2dc3be87d14b0243213a28c69ba6ba88363f1dd43f22a3d6649f43df5 (by decide +kernel))
-      ow
-  have ou:aa (0x1000000000000000000000000000000008100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 5 6 7 0x2e6fc9a50d37d42e6d2be62be6943ac4f9f17d5331d115f7d41f65cc3e4eb11339dd1695ab (by decide +kernel))
-      ov
-  have ot:aa (0x1000000000000000000000000000000000100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e6fc3ccfef9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 7 6 12 0xc89d353c8fbba0adbba1f63ac6987d51f222878e774d617e40818eb53c86c8aa3ef9bba1157cc1d6eea8a03ad0fa4ea78738eb47c77be6faba6c08cd8222b9b96f883ad4f09d39dd31d126623e1297e50f12184ec8aa7a4ee9be6ba83ac4448fb363f2e9b9a073a22c8bba087be6a78ee9f310f48a758ee95f44d1f1cb56c53c778a791f39c29e3bc8fc1623e8f5f943dd37d599 (by decide +kernel))
-      (ab 8 7 13 0x26626647cc8c2e74c23e445f5114a1941a3a6fa84541d6a3a8a452ada9eeebe6c08e98fcab6ba822247d9b10f07723e4459b7755b10bb36e995f64c2ea42efa8fa945222fcab61d63323ad131f51d63eac8a1e21e40c87487df944c2844d9d6cda3e0222fcaea87b9a42e0eb605f97d47d42228a88a91139c43ae891121efabbac88874fc8adb02fa8758e722218634c758e7222fca2a0eb7743adf55159b53c252ba83754f19b3a2ada8a1d10808eb7454f5d4875457c41d60eb6451f0eb56e177d55f6addf (by decide +kernel))
-  have os:aa (0x1000000000000000000000000000000000100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e6fc3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 6 8 9 0xe690cb967d472d9934a1f3734694874fc96177db90878e70eb57ddf03ae1d7ddc17d41f3735452177d43eda57443a28654515f7947ddf572dab (by decide +kernel))
-      ot
-  have or:aa (0x1000000000000000000000000000000000100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      ou
-      os
-  have oq:aa (0x1000000000000000000000000000000000100000002000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      ph
-      or
-  have op:aa (0x1000000000000000000000000000000000100000800000400201000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 7 11 0x129075a52e68e7b4b0c8d58fcaea664e79a58f40d28f634a4f9f3734222d2b9eccc1a1df1df0874db8f61b1df43688bce41a24e3ce779471291e73e28993f0eb9eba83ac57d0e90e93ef8bbe1111473b475c3a3ef1eb9e14712925144c9f8744861da4463d44c445296644a4eb79da5744332fb8f883ad476addf0b73e228e49c53c75abed5c2e2be69447acc9110779138f475999695d179df5 (by decide +kernel))
-      (ab 6 7 11 0xf9bea6dd7369c1a779ce7aea69439e22647b0ebceba8e78af695d109c9815d4d2869b6e6adf506e5e739eba9a50f39cf5d4285a5014315bceba9a53e5d1175356050aea664d2bce142db9ab3e5f53ad5f (by decide +kernel))
-  have oo:aa (0x1000000000000000000000000000000000100000800000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0f33c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 213
-      (ab 8 9 15 0x34a2e60f675beaaf857de534ab08d283ea73a063ac3ce874f2843a818eb5cda51730eb43e0eb1d43e8798f5037d61b1734a4db57c39d3b7441d6638b0a1e1d173c75ae62e6129834f89f6199835030e8929834eb12711ec36818509d6faabe08985087691e75c3a8f5e50e89d62063ad5f7d4e772c1f939e89c324324442dceb45451d068c08a2a2615f49c1ed471ce75c3214744ce5c7af28b98b98cc9d147a4fa262e62e6739d6d28518f99f714586cd321d02b91136c4fc2e7e431ccc8cc9d127da51a58f51307b1a51d4eb7d59b (by decide +kernel))
-      (ab 8 6 13 0x5cc694ccb361737cdcb0c91ce3adcf04459b64ce58e5b6e1a566df315f23d72c4547cda566dcf56c0e7745470a3ba23021291ec739d6d3ae61751d620d40c8885cd2910eaea2e6d2c366dba22b24442b2db9990819117461b36c75beaaf9a756c2e6d385cc878eb1cebaba21a75cdf51616953b1452224a421d0f0c091144c665030948f675abe28a10e98eba9451d6e8831c7b13e43ae7a52b987cc878e8945252778eb5cc40c332ac9b60f675abefa88755f0c75d457cba9d63023a23ad755cc2be898f9ae62ea664eb7d4e772de7 (by decide +kernel))
-  have on:aa (0x1000000000000000000000000000004000100000800000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0fb3c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 213
-      (ab 7 7 10 0x147276b089d849cdb57dd110f03d98e2b22b9f651c4a423349c1923d9d694c1a7d55f72c834fa87d5451a57447d4cc8865a5744871111da2ba26043c3e938b99591d649cfaabe0aa1e5474a59b0b98d347c7d47d55f026c5551c93b3681869834c6166d130ac8309cb515131270acc3249c49e0d57d293ec9f (by decide +kernel))
-      (ab 7 6 12 0x32673c6ddcb1159159d62330e8a263ad296dd7357cd38b09a74ec1757450c9f55cc2e6ba9991590fa4fabe3020ac8eb57c7b20d4328f43e93e949f6e58a28e8aea694456d2b3241a7d41a6438570d327cccc3ec08b98c09731e47451e8b9c323967cc793ed2966de7 (by decide +kernel))
-  have om:aa (0x1000000000000000000000000000000000100000800000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0fb3c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      on
-      (ab 6 7 9 0x8759320d103874874eb5cc64c745cf17339e9d8e89e710e8745138f5e773d9b0faa3d514644b9be611ebce89aea1031738f61d73dcb51c4ec0ed7945cc4fa517d5c120d73d9b0ed20d39c5863d72dab (by decide +kernel))
-  have ol:aa (0x1000000000000000000000000000000000100000800000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0f33c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      oo
-      om
-  have oj:aa (0x1000000000000000000000000000000000100000800000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 153
-      op
-      ol
-  have oi:aa (0x1000000000000000000000000000000008100000020000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfef9fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 6 7 11 0x39a7d469e1d3ac44cac86acf93ad5f5d4445a57441de56da72be2be4459110e9f969ce595f3ba8987761915f34e13a88beac08af90e99107b44c1861ee19605473ad450d59a564422a8ce1960529 (by decide +kernel))
-      (ab 7 7 11 0x28a72c44cc30eb69c2c30f8b094586c5d4a29f922ad3a761a528a4ec69cc31cb865470a3a8a28e94ba67784d9451d6322322915cd30c6447ddd14ec079585f928a1917dda572c7941da9d8769d70e9f509f3eaee87d53b0c31291ec8a9d651430c75aeae6b4e8f8c0860475b56d2844c3eceb7442b2618745e744c864fb9d694aea3e27d440e1d0ee9f10e774cfb85c47cfab5621d3e2ba8c8b5675a8aaf8d383ada557d33 (by decide +kernel))
-  have oh:aa (0x1000000000000000000000000000000000100000020000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e6fc3ccfef9fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 7 9 15 0x11347c5155f1453bc3bdc114710d92979ce99333bc322f281e49487d0c92524461f72dcd47ca7bf2013f0fb72e0bca382fa8e084f8965290698eb51c0a26993ea2be6eea9ec08e68878c0a6644c75abe3f274c738898eb1cd1cd0d31d631c6184e93ef3a26a78e78642261da75b9a1e753c53ceb875d110f15b53c222f38adc3e898a78e70c73bc87d0f4ec79c879d6fa98170575 (by decide +kernel))
-      (ab 7 8 12 0x39a43ae89f50e8a3e7d5ab07d5616041dec98e69f5605451451f6252998eb145302898a2861a5244c758758e88eb4a5333bd751611594a43ec48b0cb56a2874575193515130748519de44d292c29984cdd10e73a2c89d6d2b961f51116ad8110cb02948d28e6c521de31c7381ecc71ce75c3ae8887439c39ceb57d751011d644473b4a0c744c758a38ee9f539c88b02a280fb222638f60e931c9f1ced29068964e70a315c324eb7d5814a5cb53de7 (by decide +kernel))
-  have og:aa (0x1000000000000000000000000000000000100000020000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccfef9fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      oi
-      oh
-  have oe:aa (0x1000000000000000000000000000000000100000020000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfef9fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 7 8 13 0x72d9151c19172ccda524523970ea8a32275abe18657cb08864fc986a28864fca8a9d8898fc9d34ec8344a5d33ac15b23e7593b08190f1d661861a22a2bf2dbb4e21f74d0cb36e68645cb19b396739d11611131d63bd4719139d1512920d43ae8aea33615f44c644eb72c3ba39d3b1d6b0872e3d745a54cc10cb9666da5219605290eea451b78755f47a47ad39cb1dd1818659b51451423d86e1d5d457ccd90d9199ce4a61d1e78f5a57454f (by decide +kernel))
-      og
-  have od:aa (0x1000000000000000000000000000000000100000040000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfefbfe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 7 6 12 0x81881abe0a313b0d9d62331f91d70da1e9d83825655f07387b31c6e49f3ec2844e9d6f39cf0e70c08759cef39cf57dcb4cc2bec98af9f56dc7e5cf09d91164c73cfc93e3263ac88abef3ab61f986cc0847cdb0c916e758648b707d27d3b222878e702b30e9f515927d032230d8e09cb39c7d58157dd3 (by decide +kernel))
-      (ab 7 7 11 0x21d07d8e73ad3b28a089ba2638d59e72265150f1d139dcb2193e27d4758dbba673c21d40e1b0ac8eb40c43aac8f39d70d9f22b21df3822b30dbce759ce0a3ab273a22e890f9813ea1334048750310e9f5564f910344411e818f391ebea7c9d628e1478cdcf0cca66f39cee8b561d61cf51ce9a062268888993314709d136f39d67388787da6636e3e2e7a0641a7d58105b947744eb14539dab72d5f (by decide +kernel))
-  have oc:aa (0x1000000000000000000000000000000000100000040000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfefbfe0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 8 14 0x28a1f64fa770f86193b73c0eb1927784a5e727c1927789493ee9873cfcc3639e7e5d347cfb69c466db844c759590d31de3acaca52dbba272c0f92b28f87ca4ee9b4e24e6048987450c9868f95903e9de888899812222454a5d31a73270dc1a1de47d069d6f3860489bce6dc40ceb7d55f0f9881bf2a38fcb4e34e34a74e1f11f30244434d0fba6af8d28cc8eb57e1b79c206a3a1973d9b0949a70c0a522523270d8eb0cd99386c49c47d1327c875295642524fa22e8bce1117443ac3ae1b835cf57d33 (by decide +kernel))
-      (ab 6 9 10 0x3727d4e89f1114ba27d87dc363ea74515a1b3ac199734664445d14cde70998eb875cf66c4cdab1d13562223ef0e9cf66c998d58d3914a1d744fb6ddd3 (by decide +kernel))
-  have ob:aa (0x1000000000000000000000000000000000100000040000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfefbfe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      od
-      oc
-  have oa:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfefffe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 8 11 0x4ec0c3584d31614edb714529e28a9db9e43214534aa7bba34b06814f515e76ace5914b6efaabe14779c835cf0438c31f55144f911332f39069f574e1f106b568648350cbe651c4b28a5dd432432fac2e2297747ce191f3835cf53d9b (by decide +kernel))
-      (ab 7 7 11 0x734ee8e9beac88e69f53bc734ee8e983bce772c43c72ce99ce7588784f9d334d3b7d41d651c99bba3ba8647cdf574d9b53c3bc5143ea695031f5515d347c514664515cf66d131a54cc795068a2bba41ad58356a2bca695cb0d2a666ac6ac998d294574e171dd08f90d8eb51d138642760d73d9b1993a609d86ceb3962174cce9b3619186ce9a336adf553d5f (by decide +kernel))
-  have nz:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfefbfe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      ob
-      oa
-  have ny:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfef9fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      oe
-      nz
-  have nx:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79fe0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      oj
-      ny
-  have nw:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      oq
-      nx
-  have nv:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      pi
-      nw
-  have nu:aa (0x1000000000000000000000000000000000100000000000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      pm
-      nv
-  have nt:aa (0x1000000000000000000000000000000000140000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfcf9de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 6 7 10 0x405031f647c2b3058e74cc7586aced85c1ce87df93e61da226738ef1d70bb7e23e1f951c77a2a3ea7447e4f98a31821111da7d5153adbf645b71d108a91f99428e3ae3f15f8ce1d05a8ad64645865cf (by decide +kernel))
-      (ab 7 7 14 0x21f7e447c738dd4cc3560cc9cf05a6674d5f01da444ad1bafcb560e71d63bc6ec32f9851c2ea783754f73d9b1111ab42e2331ba7d86e9ce43c44cad8dd0dd39d270dd0dd39cc89d6f9857e0b1ce99b7e1e51d6df8afbba2bead8888508c91bb0c8878c91bafaa9edb828c85d5f36c864518518c1192939f642e7cd0e8cc9b77d4dd03e449cfb454ad1ba758874664dbbea6e9cee99328f9c8a3967461d73d6b (by decide +kernel))
-  have ns:aa (0x1000000000000000000000000000000000140000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfc79de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 7 12 0x77dab0b50b539ccdbce73c87c608cd9e5089bce36f0b9cf5cc332f3a667cc3b4b98444ad1ce8a9d70cb7e03ee331bab5be616a2b466cdd14739de70dbc2e73cf9a1d1ce8aba21471d64eccdbce1f35accd8cca761ba16a3247ccdd3bd330ed22a374eb6fdf5 (by decide +kernel))
-      nt
-  have nr:aa (0x1000000000000000000000000000000000140000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 8 7 13 0x1df3ec8f83b51f26651de73a6e88336f3c361cee985adf71dd416b9836c7398215b5ac146809b637e202b59d6568dd74db7047d6b049c75c3656ab615b49ca79baee8df8ad97f5ade57cc794f38f2be677c32105c322e70f8eb6fcdc88f9d34443ba6e4819730dd74c753046e40dcbbead93353d9b173266df8888e774cb57e45ac53c6fcef4cc302efab62fe7dd73024e3acad1baeeb6e16b222998b59d6dfc362b60ad87415a6d8eb3230da3e40456cdd74df5 (by decide +kernel))
-      ns
-  have nq:aa (0x1000000000000000000000000000000000140000000000400011000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 5 11 0x2e624e61d5b1d6fcc1a0f396ae08608af1e728c734db9d661dd38643cf1e90c8b983ecb55fde787439c7d9e70c115efb9d310f2263ce15f64c999877dcfb2d477c18261d6b7dce99d706ba20b9bee2666ae1b7447ddc111ea1e23e53ca324e2d65cceb1272193ad8774df5 (by decide +kernel))
-      (ab 8 7 13 0x9990c9f574d8756c4cd0c9d339e43261ce7ab6cd82d475a1b1871f63ac3ad336ad5f0d58e8c7afa839ee09f34365ac32cdafe36e0bfa66f98899331362173ec8989b5fdab30e1b76acf98874fb18728c898a79134ce1b73c3a4e98e98e973ceb6fc43afb8af8878eb6fce9c2e265865cf66d7307cc18226675be685de56fe1911f1f71f7436e7a9e6dddd1b717f2e686dcf30e2191d63ed7f1f717f86ce9a2241a226fb90ec368fb32e88c39f71c11132173ac3bc75a6661e1b6fc4cc57d131c13a2b9b6e43a49cdb8ad8b99d647c864ef61dd37d56b (by decide +kernel))
-  have np:aa (0x1000000000000000000000000000000000140000000000400011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      nq
-      (ab 6 6 11 0x29e5fc648e723d41ac18649d22847d45ac396b995f2d660e173a430ead88aae63a22e673afe60cc11923e856c192df8e7ad63ce24f069f560d7f1f4b5 (by decide +kernel))
-  have no:aa (0x1000000000000000000000000000000000140000020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679df0f33c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 5 7 9 0x1b63bd4701f33bd153eaada1eb590e8f28dd86447e0b4369d86e8ad0ef454eb (by decide +kernel))
-      (ab 8 6 13 0xc88c16fcbf847df92196447457f2192225fcc16dc7d472c2023b4e779d4f0e5c163970f87594f23f0dabe0c918221d3b4874649d656a0243a6ea8e3228f50e88acc89368991f0874ed0c93ac6ea8ea788f94f57c4327d5010faa192b5132193ea6ead61ce1d631d6b3a2bfb6ed5829ed59d357cdf85686aced29e3ee4450f9229ce8f9d20eb51c778e7455cb1cb0ed1d315f56c8f9923ea864ad2193ea6e95e222745916dc0c12dcb585adf531c818eb6fce8aff0b81d385e4519129f19c3221931c864e8a061ba2b4eb875cf (by decide +kernel))
-  have nn:aa (0x1000000000000000000000000000000000140000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67bdf0f33c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 7 12 0x20b1277cc49c72d0f1df0b83243f2df95a27e1f1cb1f542ee9a1e3323ba7d6173a6afb6e0ef86475b9e3e621e3ec49ca39d6e98df87ce193e2e78dc9d10af7d5d33bd8701bb0c9f639df311e9f51cb3a70ca0222223d49c9151e8eb2dced1ce8990c9f5375ab21973d4f0f29f33eadf86aced744865cf074486df57cdbf1e53ea745ab1f3436745cf44d7f (by decide +kernel))
-      (ab 6 7 10 0x1cf44c1f36fc7cd4f66cc383bca78eb2061de36c75ba70cb9ead873e1b03750351dab0faa8e1f513e64a763561da51d3b44dbf0f2c363caf98eb1f340ce881f73b61b40c6fc3e63ac88b7e6ad4f44df566d7f (by decide +kernel))
-  have nm:aa (0x1000000000000000000000000000000000140000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679df0f33c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      no
-      nn
-  have nl:aa (0x1000000000000000000000000000000000140000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f33c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 7 11 0x5688f9d314724e53cbf91f86cdd0c116a3ce744ad1f314f20235686d1f7dc664f98eb30e48a7dd1f74cdd86456c56cb99ba20216ae98e68fb856a22e9a3e23e6fc2d460ba66ec32fc87583b4dd77415b0eba2f88744ed14f14f2be8991f375f5 (by decide +kernel))
-      nm
-  have nk:aa (0x1000000000000000000000000000000000141000000000400001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 12 0x10c8a7899afe47c40c899337dc6dce797f86cd5ba228e1f721943b0d9daa7843f0cba6486fb89961986d1f77429e44c99844ce99333ac9959b865cf0e99921cf3a70fa3e1924454f77443e8f8a3a9e2fe6dce7a261da4868fc2e1059cf31c308afc2e8f8ed3ac39e81885ce7afe898a3a9e24e48686dcf42e61d1f0bf9da47ceb875d17c46ac3263acd5a8ea78e0a1b56c7dc8647ddd186d1f21d74df5 (by decide +kernel))
-      (ab 7 7 11 0x51c3a6c3ab611311f3adf117f86c41a7682b276a063ae1b23e3261f13ea7699386d4f0c0ab653cbfa66d5abe14786cc09871f31f54cce990cb9ea7856ca79133b409b3b43a276c368187387461d47a7694f44d471111cf864fa828f0e96a0ed31e1b745335fd9b (by decide +kernel))
-  have nj:aa (0x1000000000000000000000000000000000141000000000400001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 8 7 12 0x87cfba1b2193ea74430e3ae1d74d6b10f24e8345acc3bea86475849ca38df9d147a7d4ef3b5032174163ba7d50c96b122a4f0d8759b742ee9c3e8fab63ee3eb0d8eb1594cc76886c999130518ea7596b7c511111432e68f3851c89b56ef87d9132175adf12174323ce85cfb222fb8a38f9bee1b64447dc2e28e1f67691179e1b7448750b9f10c39e786e19222e9a9e2d644c53ce703ed4f39dd11d11d11cea78fba173ce31c0ed875f17449161944d9b21b2665ac39c7461b53c8651ea26fa844df50ed1f742e15f7c4c75ac753ad7f (by decide +kernel))
-      nk
-  have ni:aa (0x1000000000000000000000000000000000141000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f37c5f6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 86
-      (ab 8 7 13 0xad87db06768e88e8830e8a9d23b475c32a790684edf38643b449c9d992f8ab6e783ba865cf56cbf86fccd90c9dd5ac36d0db0ead8cdaff0f90c8ad98715b7e61f17f85d8347c3b41923b53b13b61c22ac088ab0e302a7b36ad8a383e27d4e58e594f3eb0d9da81ab647c82c41673c75ab61d6778cdaff0da66af8e883ac76b5651d4f074bba7d4f88eea190ed192f8b9ead8c397f11353d1f5ac56c3b45ac4ec3b464a9f0dab647abf9f63ce7d50c8fbad623d432c087da76ad89387da764324454f86cef23d21d3ce85cfb44c4327c47c6179151f60cc7 (by decide +kernel))
-      (ab 5 8 7 0x2be66d4f19b5fc83583047cef2b639ebfad6133306bf95b3247d (by decide +kernel))
-  have nh:aa (0x1000000000000000000000000000000000141000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      nj
-      ni
-  have ng:aa (0x1000000000000000000000000000000000140000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3dcf479df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 7 12 0x7683ed7542e43a8f61b1b730e466f98dbc361f661df742eb595a30e1f144ddf0efa2653e33088b7e1111da75b6e0cdbe289851ce73addf0ed7cd0bafe2195d4c3a177dc1de3e2ad97f6dc2fedbbeeb58f99e742e7d477ca797f1b747e1d0fab6e2e6445e735685e3d86cdd (by decide +kernel))
-      (ab 7 8 14 0xe7040573127276ad97f10113b24e85d5b23eb59f6568075a6647ca7bce6fce7ae65fe1b17f0ef2fedb90db9eb59ba0e70fb1cebf84ecad5cc1733bc8f8fb2b56b3b426664d5f336075c6657db719b14f57dcf5cc5cc2763ad7339c53c998a79333ad5f0ed66d7f0eb2e6c38e79b75acdd7c444c66cfb1ce1f639c39c7d4e7c36c8ad60fb5ad870fb0db44cb58e75fd15 (by decide +kernel))
-  have nf:aa (0x1000000000000000000000000000000000140000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      nh
-      ng
-  have ne:aa (0x1000000000000000000000000000000000140000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f33c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      nl
-      nf
-  have nd:aa (0x1000000000000000000000000000000000140000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      np
-      ne
-  have nc:aa (0x1000000000000000000000000000000000140000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      nr
-      nd
-  have nb:aa (0x1000000000000000000000001000000000100000040000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      (ab 6 6 9 0x53cad97373ce99cd1816fc86d830705e769c29e445a774c60482dd30c0b4f0d8cd8c0ab674c48a4455b3370db32df90ca1b30229e61dd360df5 (by decide +kernel))
-      (ab 7 9 14 0x1f451494ae628e1f57f07351e844cada3e61df5514ed032640c889deb5a8e3ac9d0e99cb73439a4eb4e8aa9e3ea13a2e647cef11f5fdcd60c1f64cdcb0fb6fc08fbe676a8a39a2b68fb321d3274eb864432e686fd0f7d40fb2e6f9856cc316e34c878c93ae1904e9d6e9b4e8a83be3be4586434e61ddf03ac93c8ad398774df560cad12921f43a17f51ca791f0ef9cf40c40cef1a733660d1f736190f397f72e3d0d3a8e47c3a6d3ad6605f551501 (by decide +kernel))
-  have na:aa (0x1000000000000000000000000000000000100000040000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 252
-      nb
-      (ab 7 10 14 0x72ccdaff068c89730dd39c6659b87469c3ee39d5f0ad94f2b5a76e457c6eba243e08fb070eba21130af90f0e5a2669a8e2b6356fb9cf5ad4540429e57d1304e9d144d4714f28eb59d61ab21b47d5f66479d83865cd14f2b647ccc88083b4a115a3a65fcb993a2b65ccdd3ada7199306f3853c5fd19b4eb9be615b2661116dd6b3066acdd0f39b72021ba75ba229e2be28e74cef5ad455ce1d7d5c1 (by decide +kernel))
-  have mz:aa (0x1000000000000000000000000400000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccfe7dfe0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 10 11 0x2fe3bcad90d8769d639d1f85ce9b821bf336202e5c2e17f21f47dbf0818eb1bf2fe1b6d39a6e0a9ef9b020df834d9b85d7f0bf88097f34e1753dc1075905a1f4368f8e590fc36a7bce23e2fea79cb85d5f6ac3028786e86e9d243a76a3e43abf94f1cb17f3ac21b26c85d0f9868f87690b8c897f86ce91baa790b83b4ad1bb0d9d6d5abe21d37ef98df8f89d639a27619122b0f9d6dfbe70d851cd3bf2875d33bdb7 (by decide +kernel))
-      (ab 8 8 13 0xe9a3e3bc1a61cee5a8e396e983e685d477059b53c0c8c36769d347c3562b5010eb3bd4f0a79d334c15aa79d63ce74c1d6a7b32cda26af83a70fabe2bedb87791fa3e3830fb7e051d0fa0628e2dc569d6d59cb3a60e92d51157c87c34df30c706d9d29386da1e1e53e6df9c134e1766d4f56c356076a26f9b7e9d86fd5b35603b5f97cdbf4ec735cb34c738a78a787cd816fc37469a173ee2b644cb529ed5b82cd810134dcb1d6c08cd99940cdb8e6839d4719947dcb08191156c72d4753d930a79a60ed6fc202e5872ced86d4f40dab57d7f (by decide +kernel))
-  have my:aa (0x1000000000000000000000000400000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccfe7dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 13 0x1f31d6df88795f74c6dc6dce5c2e7cc7cdbf0878e71a6e087e4ad44c6eb561de11549ce70ad20237477a1e38215a21e39d011defc9f334c13a3bdf90a3bf2568dd3add353c3be87dab3e61bf396878df9cb57e17015afc9d6e9a1719942eafb6ead8ad9d31d33e6c08df95b1bf3a6778df95f85db70e0a9e36e85d5f6ad730605bf7cc57cb9b6e38257c699731c14042b421e1da6995ae0a2621d704dd6ad7f (by decide +kernel))
-      mz
-  have mx:aa (0x1000000000000000000000000400000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccfc7dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 6 9 0x2d70da1e10db9aa7a2614f2d687ab60ed40c7595b21b44c3a476a3eafbba2b6436a7879cd5a9e5fcb9b9a43e86c3e66de1b1993567ccdbc3ee6a3e1e73e6a782b6748ef49d6b74df9 (by decide +kernel))
-      my
-  have mw:aa (0x1000000000000000000000000400000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 7 7 12 0x74c4461b17f2e61d63e637e37480c36698698eb60d5b7e40eebe660c60c7587ccaf4366d91174ce956d271df0202a3856a22fc9a6f98efb065cc22269882d5b2026d82b482c56b0690d273add315b07cd5b3a6939b615b30c2b5d32be7588883255b2fe17f7cced20215b0fa15b1a49d3a5117e4d30ad90f9b62b6769017e58386d1f0db849e1b36ed38f9b7ead8f98f9b7eb5815a75901222ad880ad6e98b991f60cef (by decide +kernel))
-      mx
-  have mv:aa (0x1000000000000000000000000000000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c7ccf47dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 242
-      (ab 8 8 13 0x10e88791f16b56c39b0c9de0d594f36cb582bed594219b6acd33b473c32bf98170487c74d6b0609de11587cad5cc1f647c3a47dab65ce1f61c073b564edbf1cd72c64c2c276a066059b5fc73c39ae7a8e0c151cef061b6e324ad1bab98ad8ef2fe6056b13b18156c5fc778878fb1deadad61473ad7361e1919330e1ab57c6fd5b1bf5fc3728786ac2bdd36055f1ceb583bd5b0ef51c2bc778e71473add361c51c51c949d6b9b6e0c8ab61cebf9733bdcb8f5f9 (by decide +kernel))
-      (ab 7 7 13 0x5fc252bfbce0eb57c8787dd1347c778326af97379d7f86420251c79cd5a9e56c72d730a3a02e9c7a28e28ecd8cd84054f23ed5abe2026fd6b23347aad853cfb23e56d870dfa0223e749155ce1f1bf39632640d9b088c3674d871ab30e2023bdd35ac1e764dcb05b9d23246e8e79873bc3748a9d6dbae70c8a797f2265cc3ad1f1131d63a48fa2223e222df9cb91472c3ad990eb61cef60df9 (by decide +kernel))
-  have mu:aa (0x1000000000000000000000000000000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67c7ccf47dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 7 12 0x18329e5ac3618730687860c9f10eae661cc1c368f85b8d33e661cc1a9e768c098717330ef98939b730ec19923363026dca7ae660c43af2b0e7488a8699228b9a3e3e6a796e76876b0619214f8a4ed11511f87573306508e682d44e9f953d9b2be39a914e795f122b9a8f876a3d0b5915815cc8a43b5f960ce944c5ac3f27cd4f66c43c8651f61c57c40c87d0f10fb56af90fa3ec087e54723e875b75cc2748751f0f9a8e47e4560cdd (by decide +kernel))
-      mv
-  have mt:aa (0x1000000000000000000000000000000000100000000000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      mw
-      mu
-  have ms:aa (0x1000000000000000000000001000000000100000000000400001040000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f37c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      (ab 7 8 13 0x3ec5ac3a54734d4f093b7ec18456a385acfb56c0e951cd353c3a43a51160ddd0c9bbe1a6e59cf193222bf9731b721e15a69888c16c1c32e68c0885ce951c938c98c139c14766d7f16b11f1dea383bd472d675ae66046e45fcc139e19794302a391f22237e74c6fd5b1bf5fc32669df321972c3e64455b6dcdf8405a736ee9ad6302c1a1e11f69c5fcdfc2e1d647cbf830d1f445b71cd1f36fcef5cc42e66440477a663adbf39df5 (by decide +kernel))
-      (ab 7 6 12 0x21943c73873beacc8948c883a4d306995a324eb2193bdcd039d1f64477beacca9e0d337e864c19117347ccd591f11f665f55fc2227d5991995fc372077b6ee6b9632249dbf3ec0eb73485c332e9b6efaad66fd0f1df3e639b0f8f29cd73c0c31a6a78e69dee7c2ecdb0202d51f915991997358356c4a573 (by decide +kernel))
-  have mr:aa (0x1000000000000000000000000000000000100000000000400001040000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f37c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 252
-      ms
-      (ab 8 7 13 0x18106650eb568657f1815ccc1b9a21756c6650b9f31ab39d7f1812c2c187cc44c8090f1a72228f894a9e1a736c88afe15b53c998f9b7e77c2ec0ae6fa842ecca3e332874fb2e612960447d99029e47da77cc21f51ca7a530bb026dd7344c77c49df342e66418185d273ec60466cfab32749058b598309393f0fbe62523eacc9d2c3ab6051c93b2223e14734d5b61df36650eac2ee90c8865292c20192a78e744d6b0b5b220ad3ac74b3616b22274b0eadbbaccc8a875cf (by decide +kernel))
-  have mq:aa (0x1000000000000000000000000000000000100000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f37c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 138
-      mr
-      (ab 0 2 0 0x0 (by decide +kernel))
-  have mo:aa (0x1000000000000000000000000000000000100000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf47dde0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      mt
-      mq
-  have mn:aa (0x1000000000000000000000000000000000100000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c7ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      na
-      mo
-  have mm:aa (0x1000000000000000000000000000000000100000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      nc
-      mn
-  have ml:aa (0x1000000000000000000000000000000000100000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      nu
-      mm
-  have mk:aa (0x1000000000000000000000000000000000040008000100c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de1f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 6 6 10 0x3bd0da8e8183ea0d30c8db1aaa38c940d5b1cd1cd7441d23bcb51f61f6444c57e47e4dcbca9982026d885d0d9b6818fb56dd3 (by decide +kernel))
-      (ab 8 8 11 0xe8880c368f8e8b5651c79477df94363ca1f6fc9b9147745ab4cc3f2744f28e79d11df794db6e437237237264bca0e9405f94cc4366d8c940da70809b6372778dc9d637230264a06a3ab606ea229995b10b8fb202ad8bf8454ad3ad1169c1ce5fd0310f10118a1926aa06ad8808dd0dc8f2629d6a3ba60949117e5ab016afc8eb47d9356c43239f0da1743c64c519f61ba28e568a38a38f2629d6e984a5d11df0fb1f143277be63bf05b021ce1932d4629f61d21d2568c5445f94cd9b (by decide +kernel))
-  have mj:aa (0x1000000000000000000000000000000000040008000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de1fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 147
-      (ab 7 8 12 0x865cb5ac628998c99cb74c252e9ad63a64ccdd3ec39664d473bc744a39bf1ab051cc53add35ac6e477e1f3ea18a3541df315b9325e50ef1d63edd14cd7f1df1f17cc77db90efb72e98bf83ecad74da70fb43643c14687ba6e58314f91cb103146e69f10e90890ea314f97950f1330ef3a2f9afe1aa15a3964d8c33e472c1d4db1f27d83e4ad3add35ac35430c5198a794314eb1cb103372f99dea386fd0c9f57c40ea0a3814c56e5e53255b (by decide +kernel))
-      (ab 8 8 12 0x43c7d83144d8e594680a3e28e5cc865333bc39e39ee9a8e14646246251ba68f8518649058c94cde53bd5b05fe1b1368f8ef13328e1d347c7ccb99de1f626c3ecef4ccad4543ea9998a0ad45418628c72c7c4fac367e50311f74d470779cb21c4da66628f27583bd730c947c1733a657885e19324db072e175cd0f56c372768dc9921d330d5b01df059cb1e57ce193f2b586d830ce5c3264a3eb99f60c947c0f2c9ab61a747c18a8fa8ee9836d1f07951d733ad45 (by decide +kernel))
-  have mi:aa (0x1000000000000000000000000000000000040008000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de1f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      mk
-      mj
-  have mh:aa (0x1000000000000000000000000000000000040008000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 6 15 0x1b951ce598a1011de3f23f242e7e61972c22a3144545a8c551dd10c51dee599b7cd5b40c192628a79ba404864f39bf03c98a29e5ab9677a6621e080b4e202e598a8f8d39bf1f9432315cb3bd737343040dc9828a9f6ad81b98150cab66a9de0fb192ad85ce051733970c9de62bca192146432648eb0c93ecc5062a9e29f0c9ba18a1f639cc1405d3 (by decide +kernel))
-      mi
-  have mg:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0fb3e7ee787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      (ab 7 9 12 0x1ab0794e79cd8646fc6ada77e4b71decd869cdc8f983e9f340a60ba2372745cf56c1ba305d137239dd31731453cacd9931e539c88b7eaf874c74d5f06eab677b6e3e639c219744dfbe66642e70cb9ead873ba61b61e53f30d9f33a25bb56a2ad616b33637ec98ef86ec361aa374ef93615e0fa609df36dab39eb987d4e88dc8f8b365ae173323a2e7a06af82bd9b35673c3a2d59cf5ac7448f4c9bf2795bf39d47 (by decide +kernel))
-      (ab 7 7 13 0x1d2d58e8be6336e7ae63e674ce7ad6074ce89bf0f95ac3e5c16ace786d8f2ad647df32bc3e488bf2b99f628e0fb69d5b0cca8e1d128efc8e89cf39b0cab674d9b0432e8be6ad86e8c50c573437462ba2d583e6adc32e7ad60745f756ce98fc99951d9b26d03 (by decide +kernel))
-  have mf:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33e7ee787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 7 6 11 0xfa83eb72ad8c99f606dba6c094722233651c888444c70f9c32111864fcb365b9f63a266c43da728e6db5639e79ce986e5e50a3b32fcb261b616a2bc60bf243264de51d10dd7e4f2a8ed59ce89856c36c57c9f6ada71ab39c3eacc8c90405b96ace751d03 (by decide +kernel))
-      mg
-  have me:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33e7e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 147
-      (ab 7 7 10 0x73a063561cea39b610304a5f53a4db57d5b1b937e7d86a8f91f639c1aae6839cc57947c4f28f298adc8f28c5745030568c57e4f28f89f93cadf8c08878c91cef2bea15a2526e86e8fb1ce62ba2f985687507526c28c26cf943c324fb14722a28ce774d6b (by decide +kernel))
-      mf
-  have md:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 153
-      (ab 8 7 13 0x2197e436e768c93a677e051d31e56e60b0d51de0f2abe6ab721de0fb31c354ef865bf23106a8c78ad9966de70c71a728e1f6df95f0f8ef8dfbe6336ccbea0d51ba5b857cdb07784a4a17cd5f35434e51df33566e95e73dd107cce78dc8dfb0264ab63ca7e4e88fb6ac6e464ce99cf7d473c73caf744db57c39af983cafb936d586e8afbee3ec6fc51cf8a1937ef99de578e8b9ecda9e1f110c9aaf286abf22d6fa8314d5745030f9bca1f2e98355e518adc8815df3a673df50dd18ae89b63ed27 (by decide +kernel))
-      me
-  have mc:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33c5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 7 7 15 0xef3ec5cc3bcfb7440c5705ab3a67386ace783be1739e7cdbf3b46ac39ce99735ac64c51b7e4ccd5099903146d398a748604c50c91821ce326b993335464c3ed33315e56e40b58ada9e0f99db0ca3d222df9d2878432cd96e7d95a1d25a83566fc5a9d216a5ace9a3e8797312719b2dcfb2051ba7398207da063ea6e55b3a64cce9315f90dfbe27d4e98df9cd0c174df919b37e778e693318a7d873cc539d99 (by decide +kernel))
-      md
-  have mb:aa (0x1000000000000000000000000000000000040000800100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 8 8 16 0x3bca3a9e4ccd51f93a26e87e4dc834f0c8a791f7d545664ed2052197cc815ab39e1ab865e53a229e146d386dc7e4f89d17cce79735adbf093ad6e9a1e1da3a2889f61f63ca2a5686d8cc9da1da738d5836d1310327d5b09493e998cca8e3ca7451f12939e2524fae616b0a356cb743c739aa1da354664e7304432f89f50f89332e63564ccb9b4f0c9b9794c91f44a4284f91733a6372744e7a6610357d4f0fb3e4790c08a374c1f177de56e474cb993329efa99239cc5 (by decide +kernel))
-      mc
-  have ma:aa (0x1000000000000000000000000000000000040000020100480001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f33c5e6787ccfa799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 7 6 13 0x6adf95ac4da262763a256428c608dcc8a645e544ced1f30f91461daa2b560f8c2ed5872e1728cfa922c321da87432619515cf064a8ac99b60ad0d3ab672e1739f0c8ee8f2c32565ab1590ad18a2312b462b3687df91452b22b2e7c32e686aa1739e0e89dd86d0b8afc3287c62b5642e1421e61b1923150cb9ec0ad68183e86193b314e7 (by decide +kernel))
-      (ab 7 7 12 0x5b90f2760c136c374648d539e85d031ce3963564cddf21d73cc526c3a2c8902a1772c1153e4ad0ed3043e2509aa32437e72d9139de50578c737415e4d9aa39c15e2d4ed0ac929284d51ab3e67d4dd2dc06ead6f38f39ceaf9bf305c10dc86491526dab266ef8f899173d13 (by decide +kernel))
-  have lz:aa (0x1000000000000000000000000000000000040000020100480001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f33c5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 5 8 7 0x5ac998865bf454325f10e5c164ce0516b39628c72c72d6b40c6fd9385c4ecac919a3f86428b0c981915cf (by decide +kernel))
-      ma
-  have ly:aa (0x1000000000000000000000000000000000040000020100480001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 7 12 0x1da45422a325132b456427dc13a66e8192569011bad58c139e252c893615a0c16449b47c374454ad3bc2b68f872c605cf5ac999de644c5 (by decide +kernel))
-      lz
-  have lx:aa (0x1000000000000000000000000000000000040000020100400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f3bc5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 6 10 0x3e642e39afcb264cc43c75835456c8a999de26685c40477be662860873c161da3543b4e919230428c7498ad38a28629d63061f6dc9143a5910629114cdd121910c98a75b02565cf (by decide +kernel))
-      (ab 8 7 16 0xb51aa9990d87955f03bd3369d6b2193260b1bf3a60914d582d3369cdb9188f8c8a864c97cc1a78c4644f2c320b72be1f44dab0325cb34e5ac324c58c6171dd3eae781e4d51923bce781015ac79192d398a75b0210bb4e768d39920ed19239cc1069c6dc1129ae4572e1719173e193b4864c92bc324eb57c2022574d64449ae4572e1719273e197340c71cedb874b970b830457a26f990b8f2be6649110779f33a6649d6dfa8a1a71ce73cb51aa31559 (by decide +kernel))
-  have lw:aa (0x1000000000000000000000000000000000040000020100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f3bc5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      lx
-      (ab 7 8 13 0x1f71cf85c39f0b9b61b6324fb20b1cb3a70bad61de3ed59073d936fc33639666cc143c1ab058c918219251b6e119c323230b96ee7ab68983043061940a85ce7b7e3ee0f2db9a739ead8888865814a5913ac0d58cdcf0efa263bc1df3965ac72cc944ce71a73be0b07793e75b0220218a324136ef9d3405ab0eb73d594cd5f (by decide +kernel))
-  have lv:aa (0x1000000000000000000000000000000000040000020100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      ly
-      lw
-  have lu:aa (0x1000000000000000000000000000020000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcfbde0f33c5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 81
-      (ab 6 7 8 0x73b9e898ac8568c572cfb0898fb8143ec462e5a3f05a663361d239c80b96a7824f1e9f639c43d0dbeab5885cb5a3e16ea783a50f0db18a7da4e19b73cb5a3d16b1cf404db0a7a1e40cdd51d5b (by decide +kernel))
-      (ab 7 7 14 0x11f5ac15eb5ab61135ace70f92192523e286472cb556cc93ec47c53cdd0e588c50ca3d3bb0d9cb5adab44c36d5b10110113b374fb10153c73c7951ead60e59922b470486c3a5cb49cd55ae0b44c462864f89920d515b058dc99b3ea36f0cb9e6dab657a1e0af9b644415ed39927d83149f15f29e3ecaf39d330e7b361cf66d0c8949158f4fb2663f285c41685caf8f4cd851d0cb36e7ab610172c8f55b53d03 (by decide +kernel))
-  have ls:aa (0x1000000000000000000000000000020000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcfbde0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 5 8 0x44cad8ada9e39cd515b0cdab6a394f37422a47d6b023ecc8c2b5a1e28e3e6a78a38a3a9e865cf66cad0c89cf47cad8518790c90f266d5b53cc5 (by decide +kernel))
-      lu
-  have lr:aa (0x1000000000000000000000000000000000040001000120400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d3ccfcfbde0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 8 8 16 0x2260c77cc31c4dc2e818568793ac314a307798e1b73bca34cd5f0416e0ad60ad1ba3bd6b31c3be3be6eb565aa260f9abe186779423246e87918a3e65a88f837462be6e0ad68186e8cc8792b4eb075abe37462830ca116a374629de51a8e0b71f62d4462e698e8981ba898ef51ca313b40c2b4374793adcf06a95e3322b25bb567cc8c4f9b9e1ba31443c62a762023746286a9dea39189f373ca30ad1ba2053f27d4ad66428dab09f28e14656be61ba51c6650c95a315cf08a95a3746286e8c573c793ac3ec27c4d87d8ef28db74cd4f (by decide +kernel))
-      (ab 8 7 14 0x3e46483ac6d95a37427cc5192a7b6e18a6fce78865bf39ee0819236cad1aa1f9864b744dcb03e4ad1ba355ab39e0c91ba1ba3247c95a3a46ab56578eb062c160e92b462bf218aa7873462bf27c4fab3285ce7a0628db743c1aa324af10c9dd2bc7d4ee8f28183ea568c222a3c9d628c192f98a3094942324454793ac7cce78fcc2e81a9e0db9470d55661f07d9017e5cb0e8b82322795cb39e3821d2f2b6eb58dc84490c8f26d9591920e92021f63a63d7e47961972c864808dd18a3254753d0301f63a464a9e47ca36dd336ad5f (by decide +kernel))
-  have lq:aa (0x1000000000000000000000000000000000040001002100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d3ccfcfbde2f33c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 8 7 12 0x1010dd2027d8324fb49c11557c35624edfa2a7d95a2023e86498a202454628f2758e583a46ab96cc8949477cc3e6df8f2b9621ef39461dd9150c8915dd4330db9e1011111da568cc9f13741dacc9927d8f38e89f92b2db87e5cd219795cb43c704e59ced588f9ab0dd51c23ecc87d59973c0b77e50c8d2d595a11f28ecc8a3a1973c43c73b563247d0dd11f2b48a8f275a260c91c1665470c906a942324778dd18accb6e00f275abf0da8e865cf2190e71baa38e58e790110cbe26ec36af8e89dd0c9864c56ad03 (by decide +kernel))
-      (ab 7 7 15 0x49c1f43c9d62be664cd880b5673d030a39bf7cc1f96fe0b28ee587cc75b7e22aa3b6e21e3ac7391f075abe0734f9284864ee9f537464b6e3ae2b1ce64547664454a387054739c3f2db894b828786fc7061943c734f2b3639d1f6ac21edf87d59951c8f9ab322356644eb73d13 (by decide +kernel))
-  have lp:aa (0x1000000000000000000000000000000000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d3ccfcfbde2f33c7e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      lq
-      (ab 7 7 12 0x5ac8afba3e11f1c151caf05abe638239a5aa8e818eb0faa0551ca30a394639a81851cad3adcf44c0ef0f2629d61d226c1923546ea8e51851ca373c39b0f8768890fb1ce8a8769e53f274b9620b28e39ce7b961f114747afcb9b0f936d58a382846ea8ecc82b464b7e51df30dd1472b5ab21919943256b9e1aa374a3856b5673c793ad1353d9b (by decide +kernel))
-  have lo:aa (0x1000000000000000000000000000000000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d3ccfcfbde2f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 153
-      (ab 7 7 11 0x72c3ca5783c9d6122bcb058758ef1916dd9972c2023ee0b0dd08895a39a192f89ba4060b53dab57c3bc8f87591f11593615a759de0e972c1cf05bbe1aa0e782d0fbbef985790d8739f58addf6651357c0d52bc569011ba3140dd7dcc71ab332142314eb51c9b0649d223d735993be0b53d9b (by decide +kernel))
-      lp
-  have ln:aa (0x1000000000000000000000000000000000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d3ccfcfbde0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      lr
-      lo
-  have lm:aa (0x1000000000000000000000000000000000040001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcfbde0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 233
-      ls
-      ln
-  have ll:aa (0x1000000000000000000000000000000000040000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcfbde0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      lm
-      (ab 5 7 11 0xfc8ad8878fb1d639dd3018a8fabe3ec738eb3f2d59cf86dd1 (by decide +kernel))
-  have lk:aa (0x1000000000000000000000000000000000040000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfcf9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      lv
-      ll
-  have lj:aa (0x1000000000000000000000000000000000040000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      mb
-      lk
-  have li:aa (0x1000000000000000000000000000000000040000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      mh
-      lj
-  have lh:aa (0x1000000000000000000000000400000000001001000100400001020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d7ccf4f9de2f33c5e6787ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 6 8 0x432322e683adb7073abe3bea3856a9e73d9b1a739e5ac0eb454ad53c734b543dc1 (by decide +kernel))
-      (ab 8 7 13 0x15adba3e37ea79331bf1b72bee68ee8eb0eb43dc10354d36dc7350f0eb6461b51c29e1f986dbf43d3b0416e685abf2a7a1e39c39c2d473888b6e8f8a78a78d30db2d61b51c3ee8fcdb3be16b0d9b74cd5f72c8647e61b1c139a8f84455f07ccd51a63ad4f21e39dc11f73be3e30da19645470f88f91d61153a4d31ba1f2448e6a1ea3877cad4cdb75ac22222453c88b9aa38ef8c89df1ceaf8445cd53d33056b9a8f834e73c445b72b51f0dbabe39c22256a9e9984cc8ad031d60f96dce78eb43c0e9355b739e4448cdf334cad044a1e73c3addf375477059b (by decide +kernel))
-  have lc:aa (0x1000000000000000000000000400000000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d7ccf4f9de2f33c5e6787ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      lh
-      (ab 4 7 7 0x43610cb22b58cda66062a1f0db066e91f (by decide +kernel))
-  have lb:aa (0x1000000000000000000000000400000000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d7ccf4f9de2f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 6 7 9 0x7e487b7e61c7c43f30db7e4ec3e245462a8eb587c55f11518ac3a66db822adb8f88f8c36c8a8e382998f88fcb7e38299a9ecd828ee093b66c11518a7cc563f30db6e32583 (by decide +kernel))
-      lc
-  have la:aa (0x1000000000000000000000000400000000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d7ccf4f9de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 7 12 0xe599260c28a4544495a8f847cc9315b7047d02992db830e64b6e66e17040c87c3621f31992629f953c21e0ef315471b71b761c45460cc51d687a4e7ca19222c882b462a9e60c44428a568c55ac0749aa6995a3154f0ed0c55ad836dc1b747c0a11ba3149f6dd3357c1cd2d650902a19375b739ea384363bcd31f743e445331cf3acad18aa7b361cf66c3eecdb6e33673c5145088918adbad60ad82c39e1aa3ade72b5931cf0eb79cc553c42e79ce78c553d8343dc1 (by decide +kernel))
-      lb
-  have kz:aa (0x1000000000000000000000000400000000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33e1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 5 6 7 0x1f910f4edbf08798728f15b96113266446051871f96fc6fd3353d9b0cd9cb314c9 (by decide +kernel))
-      la
-  have ky:aa (0x1000000000000000000000000400000000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 233
-      (ab 7 6 13 0xdb454ad1d6878e7073a8e1155ad0f1a73064454f2b630e4cc8aafe7483ac444d32fe0f39cf66cdb98756cbf86dc49d8756d8343cad47c39cc190c887b8273d9b1cf21e8656b1cd53c66d7f086481a8ecd90f21961d5b14f2fe61d3337447c2063aca7b361a619275834c15ceb5accd98353d0f21961d5b19b5fcc5 (by decide +kernel))
-      kz
-  have kx:aa (0x1000000000000000000000000400000000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ky
-      (ab 7 7 13 0x29ead9830778c566d7f0a38c1a7630e60d1f734e08ad9472663a48f8c50c185aa3e3150f4ed7f062a221114cc1d672cb5b228f815a315cd47c0c5734e5a9e818698c54455b61c7340d3a8e698d3a1e1a628a49d0f61c4ec87b6ee6a3ec197f86c2fe1152b64ece923eb585fd4727611127674ad66995a2fe15b2fe87ad6628e718314f03a4889a622262ab68fb0e5fe1b74df9 (by decide +kernel))
-  have kw:aa (0x1000000000000000000000040000400000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7ccf479de0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 8 13 0x1f60c51921badba9e1910c8850c324fbbe1b73754f23e6988a8c53ad4766c79c3ee7349f0f90ad45462a9edb834d1f07347347c8e68f94554f6dcd344c47c13edfa2a314eb51d5f0753961b63e4ad0fbb72734c88af946322322508c95acd50704704e69bad5a8e5a86a8b51d60e6a2aa386ab6e698a316b0eb28cc574c24edf8e688a8c574db760d0f12710fb7e8f83ef158dfc3ee6b0619266ce5a660f934c6a91588f90f6e4c574d87 (by decide +kernel))
-      (ab 7 8 13 0xfb27633661d33075a1e44443cfb23ec187d8a3b0ee9874d8337469c0876dc4f8e08ea998ef8eb20b7346ea8e698c883a653c3a46e8a177cd351d9b093a3e3be74c8c5cd4550f5ac21928464a8e1df28c734e0847c8abe6ef9a613e23e77d153ac79c1541dc5b89f1a46483827c9423247577d3366c0518c98ad47105c5632533735cb57c2194366995a28e79cb50dd118a1ee688f90f28e445911b70e714713e6dcd31d643dc157e0b60d13 (by decide +kernel))
-  have kv:aa (0x1000000000000000000000000000400000001001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7ccf479de0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 258
-      kw
-      (ab 7 8 13 0x891f61121a6112878889f656a9e21e2665ac34e6de1b42e82d832b436c284d51d60d285c7c9a607c98386cad0ad82c0d2748348b598385ca13550f1cea3a260e90939f661cf91871a68895a14f0d55acc195a2d70ba1e06d96a1832d5130a330641685d1343cad03554f1f947cad3ac11134c2250f06a8c3222a79cf37f0dbf20c30b9d2a38af91f11153c23e53db730e4f847c3e54f34d47044bf260d0f3155b (by decide +kernel))
-  have ku:aa (0x1000000000000000000000000000400000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7ccf479de0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      kv
-      (ab 3 7 4 0xc3b7244443d59 (by decide +kernel))
-  have kt:aa (0x1000000000000000000000000000400000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 8 8 13 0x18a3bb36a3a9e0e6a2a8780c95ad0f734192e6b36a7882dcd57c33619357cc97351f0225c13743243256b0c90c93f2c9abe112cdb9aa3a260b590b915c0a64b9a8781114a2a39b7325cd57c192448e08e9902b82a39ba28e1d68783a830c75c0a64a3e6281927d8fc9a64490c8fb08943cdd0a39a643c7598aa7b36ad86fc4f94747ca787d87d8c92228fb261029a63ad0f1f618a88ba6c3820630287a9e20543c43c1f23049f3ec62bf2ad8a794704fb6e3f23ad4757c864069a8e74c8b0590582d6197e61b43d1373583 (by decide +kernel))
-      ku
-  have ks:aa (0x1000000000000000000000000000000000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 8 7 14 0x2be29e878e9b0e5fcdf88995b3a61136ac3255b0898fb08f99287b6e61c57d7f72c0c39a6f9ab6cd85acc383e5872fee5a4ee9c6302881862ad6060a4e20662afee9c32047dbf2b6336a38a3ba6dc8dfa225681a63ad5b086d5b47d9361c24e22449c9f6ac2d687b6e40c47c9d90372c28ee5b2627624eb59cb10314f34d4774d7f865f90648ef8c48c41f21f2bf9f643c57c51d9b0c53e4159914690ef22462a1e8180d2564d315943cd547c1a6748779123153b0e90d31de568c5446197e583 (by decide +kernel))
-      (ab 7 7 14 0x4320fb5fcc38b595b43db921960c888df9833e243e192628ad8bf95b324324c3ba61130ef4cc23f158c956d5f15f5fc1d33e464ab61923bd3361dcb089192cd9838c60560449c28e5fdcb57c604dd13b09d96b5fcc3a3e0bfb9666d8130ead8c3a6660cef1873146fc31440aa38c53bd870dfbe60d5c2e814a151ce98c55fc07d18a7d90f7e58345559 (by decide +kernel))
-  have kr:aa (0x1000000000000000000000000000000000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      kt
-      ks
-  have kq:aa (0x1000000000000000000000000000000000001000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      kx
-      kr
-  have kp:aa (0x1000000000000000000000000400000100000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 8 7 15 0xad1ba3142b4778dd18a75ae634c99822a314eb0948e92b41d48788f8e927cc534e2b56cc18ef902c3e3065fda70efa8e0dfa2aa3869d154ccc19de32669d0fa3e1d62667788a8c534d4f0ef9a65ac9988a88a9d60e945447cc534d4f56db77cc2be6fcefa8e3be57d333060f8b9aa3837e0d321c5789b9151540aa3a667784cd5f0dba8e7790f56c56ca388154711540a77a66bf8878e71f32b269887886d931dd7ccd351c39c82cfba1f34d333062763e61a6c9869a76a38568c54ccef10f1a651c7cd335fc4cc87ab6a7c2e3f2965cf (by decide +kernel))
-      (ab 7 8 14 0x21f91422a60d5f1d339c6fc8654f34db7056db757cbf8db8ef06a88a95a314d356cbfa9f0b8e9b9e0c1902be673c1b623f02bba13e47ce79d669a8e20529ea393312c9f97cc699cf5ac26640a73c69a8e454ad3ad5f1029cf51ce990294f01d269c8a56a3e9d8e79d639eb598343d131de5fda7 (by decide +kernel))
-  have ko:aa (0x1000000000000000000000000400000008000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 7 13 0x3bac38ac8f275abf0d99b0c921e1e4bfad616b1d6778564c39361cf914ee9862452fe325a73ad1f5cc3bc66d4f3222d6bfa661733ac998759332d6bfba61229a661861b0e1cd27c8654f03ca196e5912191592223a62974d5f01d28193eaf8c39cf43c77873d0f53c1a68784550f3add35ac21e43230c4da064cc9f21915f4cd91133432a7873ca799288b36ad86451f1273bc21efc99156d83 (by decide +kernel))
-      (ab 7 8 12 0xb5888b361335fc88ae67483368fc0a1d28151534c43e8fb06e684446a9d260c5cc9998337419b3268f95b30637e1d2c1a2a2b688b9a69c362fe17f34d5b15b2fe15a889d22b2444c19bae988a8dca8e14f34e69a6660c7e50c83b4a10ed43c3b488a3e3a51556ddd (by decide +kernel))
-  have kn:aa (0x1000000000000000000000000400000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      ko
-      (ab 6 8 14 0xad8eb66de76e410fad643ea3862a220e91d32b4998c53ad7f79c56e1711f219222ad835afe14f16a43262ab677b0ecd9a77e40898eb86da77e40a3a264cd9b3e4759b9865dd21911369dcf (by decide +kernel))
-  have km:aa (0x1000000000000000000000000400000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 224
-      kp
-      kn
-  have kl:aa (0x1000000000000000000000000004000010000001000100400001040000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 86
-      (ab 8 7 13 0x3270b88f9277cc7cccd97311f42ec9bf2df85fc5ac3b49f10b90cbf2c996e69a9e20247cbfabe1135acbfa4ed581f634dc166c6ad7f19b087c0a7789151ec167cc5cc638878ef28c75c0aaf90288993e4621f63bc74c7aa79a6db857c36caf9d23ee82cfb0e934c75b561f257df349d5b0f98eec2e819029de3e6357029d60a366c758618ef1d6b988c5131860f26d8eb6ad0f08c55b3970289f1de08fbe677c7cd4f14f3be61a177747e5bf3a4d351c36c1f66d8d369c814a795b2dc1d2618d351c186878e92053ac2b67c9f693ba615b77587 (by decide +kernel))
-      (ab 5 8 11 0x808ad9cb3a674823e0f996e6998756ced077e0b42e7cc40b0db6e69a8e42ebf8ef864a1 (by decide +kernel))
-  have kk:aa (0x1000000000000000000000000004000000000001000100400001040000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 220
-      kl
-      (ab 7 8 12 0x1ab3a63e6ada1b57c66c7cd5b3bc85dcb0fcc8a056bf2dfcca42e1f2fcb96ee8db877dab74451c8ad7f20b40a22b2b480c2eaf90bc7a2528f4acb6e202c3b963f23f30f885df98f5bf0509d35641f67751e93afc825151c8784a2adb6e7d8a395b47ca7bba43e85e3d7e4ad66dcd (by decide +kernel))
-  have kj:aa (0x1000000000000000000000000004000000000001000100400001040000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 8 6 14 0x35674c6dd6b10c8e71d6b59471b707493e6dd0f2be2b2c3ab6ee8fc8e88e74326dd9115961dcb01296ace79d6b598743da70758d347c999f13a615f23e1f63ad4f0e91f261c9f021cd353c36e36ee798721ceb43d5b7759b10f1d357c8f9011de3363eeaf81d6d5bbe3be61828d0f0d59d309f7ccf934d4f19b87d47105a063ac48b059461b63266187493e2d648aa39f269b6ead8e9afe15f43c39687ad651c808ef1d31df18674c1d635666cd33e54f51c3a702a45432dbab63a6bf8f261db9 (by decide +kernel))
-      kk
-  have ki:aa (0x1000000000000000000000000004000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e67c7ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 6 7 12 0xc91593721dd2b613e53dab6e4c907059b322a38c888fb723a8704e7afe768dc9de39a6e5013546e4ad34c324325dd1271a647c69ccd8d38e0a9ed5a265ccad9dd15b3ba19251c3255b49dd36e4e9 (by decide +kernel))
-      (ab 7 8 15 0x356af9d3132a456e4bf8ef5cc0948fba1f6e43add334d5b0bf830c87d4f3a6adb7269a3e56869814f6ddb902a94753c28eadba67c9a60ad28eaf9d68980556dce780aaafb6edc9a6ad8e0a667794211f774e081a6a7889abe34eb997f47ce988097f4cc3bc87827db757d5b6e4e966c1d6898ef20215b284f91dd37274b221d634c9388097f1a73bd3361e05 (by decide +kernel))
-  have kh:aa (0x1000000000000000000000000004000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e67c7ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 8 14 0x173267028d588149f56c99ad64edb73a63264ec1b728e43c64cc393ead97f1b73bcd35ac3e41472d6db8f25650157dd12051931f140aaf8d5a055fc565878adcb07d8b99d33ac51c51d3b34c99c0acd88791f04ed1f5cc1f653c8f89f34d5f0b70d327d0f0d59a643d911b90e96dce5b0e074a063ad5f09dc0a61c75a1e0c30c94cc7913b30e27630d4734c28e324793ad1f0c90c921e21c3ec7c8e907c93adb98727c1d24f8f951cd353d9b56ddd (by decide +kernel))
-      ki
-  have kg:aa (0x1000000000000000000000000004000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 138
-      kj
-      kh
-  have kf:aa (0x1000000000000000000000000000400000002001000120400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ddf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 7 7 11 0x11511f0ad3ecd33068cc47c444fb40b158a287e4ad4561b08a9f2444324fb85dcd06ac454eb2661aa22a749a660e050999f20f27586384f94734c2dc4f9d68abe656821e5b8d33e42b4fb1d30bb820fc88fbe66988a9d660dcd1149a6814c181f24f9f61931156dc9f28e698eb7cc43e17704c5 (by decide +kernel))
-      (ab 7 8 16 0x28a3823824ce050a2b6e1156dc35469b8302a26af8e6850a2a22b34c7588789f0639423e63e61df7ccdb93e509a67c8eb7041f3374d339e3add38140d321e22a75c0ae09d2a3831c3b4d31d6e086e4e7c0a8a83ec76a8a3f28a8326051f91128ac56e6a3e28e22a147029871d6878748c91864ec51ceb47cc50fb23e3143ec8f8c57e410f8154770583 (by decide +kernel))
-  have ke:aa (0x1000000000000000000000000000400000000001000120400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ddf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      kf
-      (ab 7 8 10 0x1f957c3f2afa9e15a3146fdf918373d0f217115bf285dcd1cd1f342ea79cf315470914c56e46fcc18c9735450a398a39660c22a8f88a9cb30662a8e22a22a22a60cd504559327cc547c454c99cb53db77345148a83ad6b39660cc511522b315b974d87 (by decide +kernel))
-  have kd:aa (0x1000000000000000000000000000400000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ddf479de2f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      (ab 8 8 13 0xd59330308a28f302a8e036e82d1f5cc2d63ad1f57c51cc98a79476ad152b5c13a6dc83251f0c93f2a38a78fcabe056b6efc9cf43c1cf43c1d215a86d4f914d37e547455cd077c515b77e5cd60c29e2be53cd3b823f23ac18ea38d20eb51c998f2ef9d274c3ac0ea769420d3034c87abf05c561e5c13a51f023dab3f273dcd60c8150b9f31d313e3a6af83beaf94f915476e410e27c5ba1753c1338144ce172b55f03be749a61f32261b7e50b8af847e0b43c8ac769a614627ceb39f02a8ee6a2a21951c53c3251f03b4a111229e74c527e5477347e5835159b (by decide +kernel))
-      (ab 2 7 2 0xc194f (by decide +kernel))
-  have kc:aa (0x1000000000000000000000000000400000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ddf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      ke
-      kd
-  have kb:aa (0x1000000000000000000000000000400000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      (ab 6 7 13 0xe91f656856c2e14722443c69c49c738df9a643ddf1f386d0b9cf51ce97e447ca788f8fcab660d0f0306fc93630d5b1f330e73ceb51c34efcb966286286e8c586605 (by decide +kernel))
-      kc
-  have ka:aa (0x1000000000000000000000040000000000002001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f77c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 6 7 11 0xf3abe4ec6447062b51cd311514f314eb0e79c1118b82db9a60568c53ac3725691134db70c512928434d1173d1556c6dce7b063825fc4554717f79c28c30c5185691894669a2adba6629e0c58acfca6660d87 (by decide +kernel))
-      (ab 7 8 12 0x1153e4374226879333542b45648f9aa69a023ac2b422a998fc95b0fb7242e1f643c4546aa2656c15a8a8d547db78c42b62228fc3e8c5cf0af8ed13347c1f2639f643d152311116e4d30e7a1ec188a9d6e084cc61d8353c30c56d832764cc1d24449f34d1f11f27608aad8618ad94634cc3ba618739ea7b06878dc8e7ba626639e61dd330672d4f3acc5 (by decide +kernel))
-  have jz:aa (0x1000000000000000000000040000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f77c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      ka
-      (ab 7 8 13 0x7cb6e1a615a314eb0354d35cc2e66195a1460ef21e6187c9d6b99333155f276dc8fc813b34d7387db96fc18ab5810156cd5159314d30808efab624e24e4fafe62ad6db8998ad97f5ac2fe9997307c8d547d5b87db915b08f9ab159d36fc7e47d81366aba6808759275fdcb61c1f23ac82dab74583 (by decide +kernel))
-  have jy:aa (0x1000000000000000000000001000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf079de4f77c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 8 7 13 0x808ad18aa382b46eb565acc3b6e10110fa8e62b5674db901aaa395a10f0e8a3e69a8e27cc56ac35443cc56dc61c758809a68f5d372c2b42d4e91d615a47a449a60c343c26d030793ac43e53c7934cc515b2fe0efa1b44cbf9d2a3851c889d28fbce21b2bc81830d0f2066290d9a63ad1eba6cd86e83748098687843c93986115222b998e7d85ccc38c3a1ec99de15a758e88e5a45404d31871d615a699011130f87d90bae61dee588787da4e34c2b4eb74e3d6fc72c3a68788f8ef18a86dd16dc23e3bd590ad4450da1f6fd83 (by decide +kernel))
-      (ab 4 6 7 0x1b72fe2fe77d476ad0bb962178f5bf (by decide +kernel))
-  have jx:aa (0x1000000000000000000000000000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf079de4f77c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 252
-      jy
-      (ab 3 9 4 0x72cc515f18a85d9b (by decide +kernel))
-  have jw:aa (0x1000000000000000000000000000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f77c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 258
-      jz
-      jx
-  have jv:aa (0x1000000000000000000000000000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      kb
-      jw
-  have ju:aa (0x1000000000000000000000000000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 242
-      kg
-      jv
-  have jt:aa (0x1000000000000000000000000000000000000001000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      km
-      ju
-  have js:aa (0x1000000000000000000000000000000000000000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7dcf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      jt
-      (ab 7 10 11 0x4a5ab222d3875b72999831b949c0a3876b7f328e76e5e50938c1a9f0d893ad614f315117d43727d55b14764ce59831b922293b0efc864dbf336356e59871bf0fcb96d59b70d598772cdba8eb98a3b063566dce7a761f53ac9d9cb0dba8ecd89d869a260eb455736fc4ece599b1156fd83444102a1ed59da40a39d470d588ab7e23e315b74444ec61a8efc84ed110699864ec75a8ee78e59bf3ca1d6b985cd0f0c31a6a392756d876e545 (by decide +kernel))
-  have jr:aa (0x1000000000000000000000000000000000000000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      kq
-      js
-  have jq:aa (0x1000000000000000000000000000000000000000000100400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      li
-      jr
-  have jp:aa (0x1000000000000000000000000000000000000100020000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6797ecf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 105
-      (ab 7 7 13 0x43ce886049f6e4c56ac6e5f91b9139745cf19b01dae68748e6a52adbe60f29cd43df342f0db7e3720508ada1b3a5e569e1910cb9a1da0a2629014370eba22b643290db97d5e764c1821da56a020ee27c6e44d8ea1ec3b41ece74e4c5231085c87b2621e8abcb0c83144e469d9304fc5686dbf44c87b9b0689c8d3a1b43e1b91f6171a707d85e6b91485e437d4e96ac3024627d4e966d0c89adf51f34369ae199144e64373dc1 (by decide +kernel))
-      (ab 7 8 12 0x1d22bc7e4cd9ba1a56ac6adc139634ae79ce06a9de372738062bcec99cee086accd9cb39b0c8e5a437d51eb9e7498e898704915cf864948704ed1ce3bc454c56e40c56e5ab3f273c3b46a9069ce19b39687c7e4f2a0d181272fab4ed58865f33f24323f2fabcec99cf36dc13a50f (by decide +kernel))
-  have jo:aa (0x1000000000000000000000000000000000000100020000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 129
-      (ab 7 7 11 0xad70407b31443de51e518a4fb82749cf056b8273c1f386dc139e74b7e1aa39e568c57447cc1430ebce3e6df8fab9e1c139e509069e53ea13e6995a0a11ecc56adb908fe697d42023bcc70f998e73ce907b316190a107b1de3144d9cf3a4d507d0745391ecc539dcb (by decide +kernel))
-      jp
-  have jn:aa (0x1000000000000000000000000000000000000100020000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 7 9 0x7d3045080f6dc8db9ab39ecd83d85772c9b3140a11ecc54a43141ec28415c21e73c7b6dc9d7042749f4a4e9 (by decide +kernel))
-      jo
-  have jm:aa (0x1000000000000000000000000000000000000100000000cc0001000200000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bdf0f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 6 7 13 0x1cf1f50c523f436569cf3ea3c8e08eb39e7d4a16e4e583acad0b5075c32834a1119c1a8649a61b2194363c95adcb7e1e53a41d2315c139e744e58f26aabe3a21c14363db7e72c1e44e43a43cc32df9cb3550f (by decide +kernel))
-      (ab 7 7 11 0x7d5c16e4e8abe0a109b09b86c790a1074b823c8748748ad23d73c7986c9f57c372508c539ceb0e89f90e885127cc50f2c327d50db82436e7a1e142202e083ca1d73c629ce0fa9d222473cc51bf1aa3a262b6f1986a8e88e69d25a90c95a0f63a24d8e89b927cc5039c9b0d515a4f8f275c36afb561de3ac3a4758ef354144c50d51d673e1b0a10db1e4d58eb0b514213686c86dab1e4d557c09d794e90af8f60e90f286d5f6acc539dcb (by decide +kernel))
-  have jl:aa (0x1000000000000000000000000000000000000100000020cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bdf0f33c5e6797ecf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 105
-      (ab 7 7 15 0x1c10e09d2d5b4e3824327787946ae0d1f37d5c13a5bf074a263be1121e5f31d2c0b360efc161d70d9f31de508285ab069c47ee89f579cdfc1686d93705010e7b26326fa8795936fce907060b4366198a0a119370477c7d5c16aced0dfb261d215a0efc16e094276b56f28c99870c30ef8aa1d22893ed598b2190586fcaf7cc3cb05bbe73c142d59cf4041e4e90750a273cc566db9 (by decide +kernel))
-      (ab 7 6 12 0x1b925306a193ea7055f64c7781828f87cce7b361d2e5873d9b6e4af57d130cc90db9ecd8e8886e1973c73c768d56fc3a4cc886e3d73d9b016a768c118adc9b647a37e7d5753a5ab44d0f0a107930430cc50c998727cdf9b91870c993e87bea1aa30c0d543dc127c793a4eb (by decide +kernel))
-  have jk:aa (0x1000000000000000000000000000000000000100000000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bdf0f33c5e6797ecf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      jl
-      (ab 7 11 12 0xd3704cc85a8e772c39ce78cc9cf26c86ce78ad27ceb0e7a1e1d20e9795f30f2c7a3ca2264543647a7d4e973caf1f31f321b64dbf03a8893bf22a1b73cd30c51d275b361cf2bc1d2cd9a63ac66ce58d2b9e73afe1c1744404628e91c134c16a3ea4f9d2afb7272c13627d1f076b725083b5b91e4eb1bf0f29d20fa1443d83c87b3acc572ce71990d53a41824f9d620d3ea37e73c44c32cca1b34c7e43a5c13720fa8fa748c572ce76ad75 (by decide +kernel))
-  have jj:aa (0x1000000000000000000000000000000000000100000000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bdf0f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 129
-      jm
-      jk
-  have ji:aa (0x1000000000000000000000000000000000000100000000cc0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      jn
-      jj
-  have jh:aa (0x1000000000000000000000000000000000002100000020c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3ccf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 8 11 0x4327e5930c504049c8e9704d30fa9f91d2638eb315a707911218e27257b4e0c713ed398a3caaf9da1c14e411369d0b9da09f396d3a1721e629d25bb561d20ad14276831ced31431c628b73a4fb06290e26c3f28150babe6d8fca0542e5ba1e0b709d27ce93adb7 (by decide +kernel))
-      (ab 7 9 13 0x938eb0751d13b4d30c9874a4e6d8628d30db1e53b52727d130e90373029d26d86ac3a4cc96e15a16a1e4dd18a4fa4e0e92dc6643a5e549caf3b5130fcb561f53f2af8fa874bca1d2fca4ec998613e2dc618c51d21d23c9d61930808f22241b91e4513143a84383a87927ced0e93725bb56ef88084f98a3a49382bd270a121c1429393e7687483c83c9d2dc96ef981ab1cd7cc791124f831dc185c3a5f93b5bf34d81 (by decide +kernel))
-  have jg:aa (0x1000000000000000000000000000000000002100000020c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 6 7 8 0x1931f90e98150c83f2dcb9a432fa9dac08fc9f51391d636e87c0a1a63ac628e98646e46e487e6b42efa9d11cd0c721e1a643c9f316193b573 (by decide +kernel))
-      jh
-  have jf:aa (0x1000000000000000000000000000000000002100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      jg
-      (ab 7 8 13 0x3a5930e70878f99cf2bc64ce7047c9f1cec99cf34c75b02899da1f93b44a44a4c517f3b5e56ac106a1e1cd3b4d307693e75abe7e593064e190c7182dc9f60864e97ccfb2dc15a284ed3adb71f53a239b0cb9e16a1121d4d304f9d234c75815ce943c7ddcf3144040f27498a5b815a314790d321e3aca105a85b89f34c890748d32dca10870f627cc547c15e7d8e71a63ade57040568c59161979490c43c75c2efa9d173ced6ad73 (by decide +kernel))
-  have je:aa (0x1000000000000000000000000000002000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 115
-      (ab 6 6 9 0x1017d41752fedf8af889afed583e89d5cce97945cc2195d43ea41b0c9d2b9a021135d4835734e4272e883a61d7957f6acc5 (by decide +kernel))
-      (ab 8 8 14 0x16e7d8758578eb2dc66474a1e899da1f60e927c66474a1e8998ad586acdb21e2fe31487a06ad80949b641a794ed6ac914f2a3ec99f60a13b4eb10f074afe578326628e943d1f11f3ad1305fce956c1f43c83c8eb44c18e75c3630286c638eb864ad8db82843cc7e8cc13f1fa3385d811011d70d81f49f315ab2fe76a06af86fc6fd0c8c521918a80a3e2261b63b4fb6acc7069ce9864142315ab2fe1cf6fd393b5030d3c323f21ab0686dbea1a727c5b8db864e943c0948c53a5ab2dc454ed3ad73 (by decide +kernel))
-  have jd:aa (0x1000000000000000000000000000000080000100000000c40001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 6 11 0x34a08ab566941a6f9b2673d290e71ab69c2dcd2c2e73ce909f0c98b739eafc8639d397042ea3ac0e7864e96adc11d12170c118ef98eb865a539ebf81ab6e43a61943d13031df334a73e190d5c3a21d3a477be618eaf9cf6e4fb085d5f39edc8638638638f2d29cf865031293adb7 (by decide +kernel))
-      (ab 7 8 13 0x3a44367d82744d89f3a4e78794e9704e70ad20227c73886de504fc1613e2b47946686c2b415afcc36bac1a7d844c2b61b6e4949d6afb262066dc0ad40c30c568608eb27db964c18630430c796e5b71cf0fcbea1cd0892b5f901e52730c26cc704e4b785cd37042b4eb8359360422943257a2640d7f57d5b (by decide +kernel))
-  have jc:aa (0x1000000000000000000000000000000080000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      jd
-      (ab 6 6 12 0x3a46e8d34a4fb64c21e2530bb262020e717f21e74a4370418e43ce9695296ac1d27db6eb98878dd021e6ab5606957f2bd137cde53a432682c49df357cd356c0e764c13a74ab609d3a5734a4eb (by decide +kernel))
-  have jb:aa (0x1000000000000000000000000000000000080100000020c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 129
-      (ab 7 7 12 0xaf86990c9cf86c15cc55cc4e4285ab0ef07b31486410e50c1a7c486df557db739e3a23a2e0823c43b8273d390779d12b450b6eb997f1390eb2bedb9cf01a6f3a72e08e09ab6dce7ae60d37041f5390ef2be7e5b739e3c8694e0b5679cdb99939e3aca127ced (by decide +kernel))
-      (ab 7 7 15 0x1a6bf8698769f60834e957c744fb0808c51da1cd834fa9d139e5ba722724f9a68fc3627206adf73eae09a6808699da898508508f23a43b43b4791d24f9d6c98c381d2639f6d58356898fb3a5b70e09cf34a314c70af1d12ddb713e44ced079ce7c368087e5069f5704e79d20c54a49c80a13550698e7d5c11f573ce96acdb0b72fe09f314e7a7210e27c3a4b70b77d48a8769f51e541a7d5ab1d13eae7a72e09a60e936c5b85b8ad0b73a49f3ad73 (by decide +kernel))
-  have ja:aa (0x1000000000000000000000000000000000280100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7d3ecf679df2f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 8 9 13 0xea0ea80821e90dc134d291b943222634c39e27ce943c75a526281c139e31c321422b44fb727d8568508ad6e50305693e758224224e910e1427385687d0ad1cd864a11d23a27d48927dc134c0ea7381acdb21c73c570bfb8273c7b03e9d2382698e89f506b865cf0f64f98a768768c538273c694865c139e9483b456a020c71ec8998adc8694fc9b77343ca7692906291331c7349c9a60fa3150f3cb0c887beae0899e452198f4fab9e748568948ed284628e93acb7 (by decide +kernel))
-      (ab 7 8 12 0x568d30ad0d327ced05689f3b5031d6034ca115a3161b3b43ee8fd0d8c50a10cc90e5690d96ee889f3b44e4e73ec4040ea5098a75aea0ea06ab8269a021b91d4e789f3145fc18215afc9c139e878d321c3827e50f074a1e3adb72fe73cb70dbb723323ac304759f62fe69b8273c9f3b41d43a4795c139e3a2704e793e382bf9da09c942e09cf13927cc539d13 (by decide +kernel))
-  have iz:aa (0x1000000000000000000000000000000000080100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7d3ecf679df2f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 213
-      ja
-      (ab 5 6 10 0xc510c8c51da3d90c8ed18a4f9a6432749f613a1d43a41d4a118a3d89f3ad73 (by decide +kernel))
-  have iy:aa (0x1000000000000000000000000000000000080100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      jb
-      iz
-  have ix:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7dbecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 213
-      (ab 7 10 13 0x40440cc51932e65fd2936c1cf1b72dd7343c8a827c7d3b432661c40db756cb9841ac99731d6dba172dc39c5b9da3260793b473ae660a021f61f621d1e543af3b2687c875cf404db1df10db26f39028818797e4fab9e023c4fa06c9c2ef29da5687d8e71d63ce73c40ce793e76814247a834faa1d1e5b786c19379cf9a1f73461c30486d198f2db90dbcf068c9a3379443c4d30da06faab62193eaf3921b9e46673db75ccdb315b9 (by decide +kernel))
-      (ab 7 7 14 0x744744dbae619936cdb8fba33436326c38814e91d61d20f3a338350db26432b99421290e98659310f2063ace7ae6569b63ea32644c3a5731931e539eb98f2608819731933ec82cc99cf1e4ad0db19330c64c15e6dbe65b8b99821732dce79d6509da0a21e4758759da21d41a864fab261427590ca0643a40c759cf5ccdb315b76e55b (by decide +kernel))
-  have iw:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3ee7d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      iy
-      ix
-  have iv:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 223
-      jc
-      iw
-  have iu:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ecf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      je
-      iv
-  have it:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f3bc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      jf
-      iu
-  have is:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      ji
-      it
-  have ir:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 7 6 14 0x37e759ab11366c0f2638eb5cc69c1e493b3634e24e7d59b73d5b0af84e83e93e2b5a70c36fc43c4e8638ad57df564c6acdb856a8e15a7347d5cf69c2b46dcc36fd73061beaad8d286fd7f21e51c86573735cb0c31bf17351cad95a758898569d63561b6878eb39eb9b36748a38a3ae60ad13e0fb7345cdf51f5a72bed587455f09f69d5b12902e6fa8a24f8ada1e748a389cb5673b9615b3ec51ce966cc5 (by decide +kernel))
-      is
-  have iq:aa (0x1000000000000000000000000000000000000100000000c40001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 9 11 0xfb86d7f3b41daef86d8ed28f0db562b41f6ef98ae89cb21d3e21031d63966d9117de1973c5fc47c629733a41f63adab24e694e7851cf38eb6ac72d271e7694e7c3294862843dbf0c50c724e3ac878c57e4865cf66ce9445cd (by decide +kernel))
-      ir
-  have ip:aa (0x1000000000000000000000000004000000000100002000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 8 7 12 0x66c6ac939131ab24e44c791d6af8ef8e78e0b56898b994687869cf39cf7044528655f219452e0b7e12722650b5620566c1421dd5f1f3452e0b7e73c1cf2dc49d5f285ab56cd3051cd334ef983ec8781ec3b9a63ad5f69de71a773c66c336b98efa1b28d0f10c8865df21979ce7ab64387d90f2b63b9198b9c367cc43c7dc864f9a6d598a0ef1d628e6fcd315f37e7dbe60e934c759189cb3ec15a72cfb57dab39e0d31d6f99cf04fbe6ad83a4e5a1e13e72cfb0793adab31515 (by decide +kernel))
-      (ab 6 6 9 0x93abe43c4e4eb0a134c087b4e0eea389f34d3931443c19327cad3967d8326569cb3ed5f10f13913e72cfb07d3acc5455ab (by decide +kernel))
-  have io:aa (0x1000000000000000000000000004000000000100002000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 7 8 11 0x17f326396d58f983b46aa1972dab43c4545792c8748e595f0ca1eb98865f310f73c39687b564555f0154af43c8643aae622aaf9d650843df33960eb60490c3a48fc69e1b8650f03d94275ae6e78af8e889c8638a313f0cb967d83a43a61972d0f0a10bf9f634e72d5f1e4eb6acc5 (by decide +kernel))
-      ip
-  have im:aa (0x1000000000000000000000000004000000000100020000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479ff0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 6 6 11 0x865cb3142b63ac6dc31d5b1d70b85186dce7ab65b85793e15e31418ad596e36d0f0db13e75b4e0c52dc4cce70db1ab2dc738c543dcb864e9 (by decide +kernel))
-      (ab 8 7 13 0x698eb3260d31dead8e90e93adb708f9ab1ab3366dd5b2841ab28431c7944c73890cad83d95b51dab1ab39ecd8d58e0ab6db9a615f6accd8df836dab57ccdab6878eb3a581034e51d5b34c1361dd471ce146d38a13ad3906e55b0fb0e956dab57c15a28ce90d314627c7b69c36e21f34d4739eadb3634e66c9d604c50569d273c3a456cef69c266f98adb6e73c1d2c0882d0bab6db887b9e63abe266738698698999ce1a6879d247a47a56df302844dc330bb26432e79de1a60f67784f8c343c37227dab39e356e59ce6284f8c30c3314eb51d15 (by decide +kernel))
-  have il:aa (0x1000000000000000000000000004000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bff0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 8 8 13 0x455f30e785ce7b7e10f147028c50e91ce31515074a2a3148150cb6e73cd31b739e0ea629d6a3885c865ab1cf07734c738629d6a3a2ac9869cdb81ec4f9f639dab34a6282b46fc82dab1cee59d21de3ac4f8e7315154cc51c20d3a4454eb6fc42e73d1564c6941d25197f39e694c522a22a18a454d307522a0f2629d6a3b563560f99f6d5a2ae5abe40a6fcd5a1739e15adb8774870f27487ddab36e73c73cdb93a6282b41e55f3a450a2a1dd3a434c74a2a0fbb566dce79a61a64e86990f1d627c3bc759cf30d153154766d5b (by decide +kernel))
-      (ab 5 6 10 0x6d9a543c2dc66ce598a7d87d88a80aa3d89f3ecc54cc454284c53ad5f6ac6ace7 (by decide +kernel))
-  have ik:aa (0x1000000000000000000000000004000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479ff0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      im
-      il
-  have ij:aa (0x1000000000000000000000000004000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      io
-      ik
-  have ii:aa (0x1000000000000000000000000400000000000101000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f73c1e67d7ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 7 13 0x66c759cb3ce4ccd583ad0f5ac5fc778eb2d60eb6acdbb3621ee5ab61931f76ac0eb5acafb56f38cdc2e69dc1087a263adcb86466c336afb6e72e291e760c45260e3f075843c75a8e47d6b35689843e175cc3364e87919b3bcf99cb56c43c43c778eb9ad83915cf (by decide +kernel))
-      (ab 7 7 16 0x57c35673d13146878e09a607489b1d6a3b3639ae58d59c11cd48a1cf66c9b34c3a4eb5cc5cc5cc89abe15f6ace09cb03a55f1cb3ce6ad0c94289b3221944dcf43c13909f0f6a3942af90f3ad6b47c1ab1d68991f66447c39ecda261ab39e3ad1323f0cbba0e91de0b5664e7a26af8c983a43ce85cb518e50b3273d130748ef6650b9cf28d0f1d647e3e615acca1739f229a6e0ab660c1e42452198fc2861b27cd33b4778e69cf3a515 (by decide +kernel))
-  have ig:aa (0x1000000000000000000000000000400000000101000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 138
-      (ab 7 7 14 0x1ab41614734f22be673c9f34ced099c0a133815f303187b6fc31df313e699f62d60c31df34d471d6cd877cc3abe2e64445cd5f2b5ab1a70ad66d330efabe3becd9bf56ce79d216e27c35672ce71d6a3885c21ea391182ddf3e672c7dc074b56a391177ce5c161f6f98f9861c1672d8727c75ab673cc5 (by decide +kernel))
-      (ab 7 8 14 0x13ecd847ced1d635673cc543d6b0cd8f20e91422b4629a68990c8865ab31447c62b82878eb5cc1d6b980508ad18a69ae6a3b5689836c3a56b18a1d277c75abeb9a1e018447d0da1718a3ca8e69a260e9055146508ef84fbee85c7944c0f27484f94247c1443c98a69a4e03a5ab77cdb1460ad0870aa77ca182d0b9a60f228cc543c759cf66d5b (by decide +kernel))
-  have ie:aa (0x1000000000000000000000000000000000000101000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      ig
-      (ab 8 9 18 0x1eca134c8a95a1b61e4c556db706da1e3ac202454a10fb2b42843c98af9b5603bcd322a5686d9113155b10122a0b98a356c9996e4446d98a1f636d7f1d6d5ba2af88788f915093bbe1a643de71d662ba2b5817f46706abead8ad8eb22a73d730758d37056b6fc37ef99b71f320b42e24ed5bbe35628e6993309d3ac21e34cad0698eb22afb9420797dcc556db78c41df6ace0a8e08713eef84555b37e1ba3149f7cd2787c85dcf66c6fc73d9b60e05 (by decide +kernel))
-  have id:aa (0x1000000000000000000000000000000000000101000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f73c1e67d7ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      ii
-      ie
-  have ic:aa (0x1000000000000000000000000000000000000101000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f73c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 8 7 15 0x7483ec75c366e80d5219374a395e3adbf1336ac44dcf57d5b0e95cc15b2e66a9f53a5cb1ab38272c3cee881f6f9c160d582ceb6fc2be5ccd572dcd10ba191d63a30dae6735cf5ac73c3ec6d8eb6ac27c7450c9871d1432d59cf1d6b9b4e173080828df327dd13ec2e6f3a1e3adab2193eae7ad615b266cc87d8b9a1e21e3ad5f17339dab30e7d473e1972cc50e0c1a0fb7cc75901105a330af8f3a1f05c3630e4cdf71d70698ae89f50dd1c139673cc586583 (by decide +kernel))
-      id
-  have ib:aa (0x1000000000000000000000000000000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f73c1e67d3ccf579df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 8 7 12 0x30ec18d597311f105a433ec759117dc3e67d8eb6ac3ec64c51a1e3ac79c7d8eb6ac88c36b5856ddf0fb0fb5cc888b99d6fb8938865f343c518f38878fb7cc9995e3bed591186d833740fb1d6afb56222b98f9a1b2225cc43c7d8509d65cc88b9673c5cc898e0a1e4665fcfb1732261da8782723dbce73cbf9f70d8509d6d5ad63be72c57cc38fb7dc7cce790cb96b988088cdf33ecefb561de272226bf9ce3ec3563ca023e62b6ef9e71e73be51a1f0d9110ef9cf39639677dab1e4eb60cc5 (by decide +kernel))
-      (ab 7 8 11 0x7798756c44dab0898ef1131dead8eb6dd7316b18756c61cdbae66adf512760c4e4db81d650875abeccad624ec1a3e1f35ac7cd5b30e0ed3edab2228a8cd81d6f9b4e79d6b0eb13934cb989cab61131d6b587d9111d6ada2ad58b9b0e2221a679c75b5661d831331d6222ad89c9b75cc2728f9111111d62e643c888eb79d935ac49c3ad3917f1275ac8a5391393ac8ac36d58c998721b6ad837d4c5 (by decide +kernel))
-  have ia:aa (0x1000000000000000000000000000000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f73c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ic
-      ib
-  have hz:aa (0x1000000000000000000000000000000000000100000000c00011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 242
-      ij
-      ia
-  have hy:aa (0x1000000000000000000000000000000000001101000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df2f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 9 14 0xaf8759ce20b4327d59343c1753b4d31d117f8341aa3b48893e39ddd432115774e7b361dd432878865dd39dcb44c86411127c2224f9ce9cbba818d287d0ea75b56063beac988987d59343ca319b3563b4704835d13e43b4e6b9e265432e7bea698d58f39f17340a1745e739e72da51f1432fa864c6e89161b432e79f52be4449f04493e284e7775030a30e91f24d89d3ad47 (by decide +kernel))
-      (ab 7 8 13 0xee83ec75b4e3ce998759b70eb79c3bb0db9ea3aea34e57c23e13b0dabe7593b7d436e3eae7a7603ea0640a7e53b43c82c4f84ed135fce70ad3ec759cf69c7343ae0d3ea2223e43e4eb1030f93adf54cd5f6ac1da9d91126622640c7581f5031d6a3a1e1d63eabf8f3a663eaa39ce0f89dd40c284739d614613618e0b59949f86d030a11ce86ceb7d547075c1a7d5ab266afb963560eb814814f8a1939e0ea73ceb7d5471f54cd9b (by decide +kernel))
-  have hw:aa (0x1000000000000000000000000000000000001101000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 7 14 0x21e3e6c38c31b730e3ba432fab9e9d87cc5fd0cbcf0682fef3b570288641d6d5c0a6d906a053e488ba22050b52063adab3e488a197d55f06940faef8d381475ba215f1a64f87e4355e73ee4fa1e1df2be518d303e95f27d031d6a3bba0ae1d5f56ac7750c843e45432fab9eb586960d4322223ecaf98777473d0c8e7861c888fa8183a63328d0f7d5cb0225f942e0eb51c88b9eee8fb887df32661d2224519116addf36f028f986ac9990f82df742e6dc865cf7d59b (by decide +kernel))
-      hy
-  have hu:aa (0x1000000000000000000000000000000000001101000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 6 10 0xb59cb0afc1685cf3864df310f82d0bab6e087dd9b7341bac38e71e7396879116941df4367ddab3827c8e5c32fa888a192196948fd22a197d5cf (by decide +kernel))
-      hw
-  have ho:aa (0x1000000000000000000000000000000000001101000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5f6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 116
-      (ab 7 8 12 0x1874ec8f8fc857c2be34dab5ac44d9b736053ea76866cb5a1f734fa8ad9477e51508abea13b2d68a9331c160c1df66cc1bba7055b81415f31c69bea22a2bed593b09cb7ead869ce78af95b7e51551c57c57d4760c51cad8fcb9ecdbba449f215b7d511 (by decide +kernel))
-      (ab 8 9 13 0xee8dbab64cc6a9f23ac454224ed0d53ad0f0ed34c14281434ccd9121e74327d48986d4704d9f29986950c86e4154f97ce05205432fa942ad844840a7c98e3ea865cf56c1f250c36c19de17522420541a638eea052755b0ed4cc48aee83adab0d59bf5ad5b2661d6c1c0a8a9f27d8ee857c774e78fcb7e57ced6ac9986ad5f56c86481a8e2196fc1131f302a72d59475ac39ca387dabe08990315f7ce196fd5b0579da39c90c57e1b40c39c7d9037cd6b1ab10f86c7da1960da5224dd (by decide +kernel))
-  have gz:aa (0x1000000000000000000000000000000000001101000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      hu
-      ho
-  have gy:aa (0x1000000000000000000000001000000000001100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf579df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 68
-      (ab 7 8 15 0x5acc18336695335fcc196b3ec695133b40ed6ac34c432dfa1eada8e1dac187d84327698a87ad68f834e4363e2f9b7e73d5b3961dd3ea3151ea1e57dab51c51c4fafe60c34c3e2d2a1e09f0ae8798ab5a061f62066dcc54ec2fe66cc19ba2fe1a51d56b314e70c50c540cf9 (by decide +kernel))
-      (ab 7 7 15 0xfb073afe1f564d6b3066282b5ab37e08f8c536dab69c40dcb076b564cc56c99b4e206df88a9f572d7f3062062b66a84f8c9ab660cc523e22a60cd2afeb5847cb511f0d39bf3ba73d931ab2b660cb5a1b7d5030d588189f5adb9454d330e0db6ac73469c1ab0db7e72ce7a06c986a8c5075a3e1a63adab454734ee91f8e6c661d669e1b7d5031cd3eac9ad660d0f51c7382dc73b263068a8c38e7073b96326b598343cc5444e9 (by decide +kernel))
-  have gx:aa (0x1000000000000000000000000000000000001100000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799f0f33c1e67d3ccf779ff0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 7 11 0xd29f51d6819ce1d61f63ac73b9689843672cd59ce818af8eb44d4707d9476ac1f63ada739e9d87c91157ccda663ce3e651dab2766947cc75835457c9f40c9db4b06889bea0db28ed587d8eb1de9dc0a3722be15f694fa93e81c3640a22640df54455b (by decide +kernel))
-      (ab 7 7 14 0x15f39e81ab62be0fb43673cdb07d4364f90cabead8878eb0db1d6afa3e44443cdba7641a4ec864835f73e28191315b2220db7cce7a064ec34ef99e739e4ecd31110f8b6e1aae59cf40d5f86c75a8e2721d69983963adf1436e7a8e73b261f622686c758d3a7687834db721e4cc445030f93ad5f13b0894e4e70d3069ab687856df303755f47a47a3ebe673e1b40c3ad131e711373ce751dab (by decide +kernel))
-  have gw:aa (0x1000000000000000000000000000000000001100000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799f0f33c1e67d3ccf579ff0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 7 8 0xeb3562721363ada539c818fa9f20fa8888191106a89cbea8191186d5b (by decide +kernel))
-      gx
-  have gv:aa (0x1000000000000000000000000000000000001100000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799f0f33c1e67d3ccf579df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 8 7 15 0x1390c98eb0f940c88abe34e73cd31cf1a53eaf3a1e3e6694e7afe32673d9b56c3ac1f2818eb21ee5843cd30773ad9b0818eb4360afc1a818eb7dd0b91177472df110321e34c738eb07c91157c738eb86de764c4c6f8a1b73d470326519123e50f1ce34c5fcfb0ad0a135428e69df339e46686c2850dbe67c5a53ea4fa061e71e739d391cf1a63e673d0351c21e3ede71031cef8b4a1a6073a72f3a1f0287c5a585c7d0509f275b561a643c31c49cd33ced587395f21e5fc9cbea42e79c39c7d827d3940df71f173da50f93ad83 (by decide +kernel))
-      gw
-  have gu:aa (0x1000000000000000000000000000000000001100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799f0f33c1e67d3ccf579df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      gv
-      (ab 7 11 13 0x1d603ad9344c2256b51c99876850b724455b306102ab6b59113070d9de276076b563260db7cd031d6ad9335d41d6ad902a2ab59833e4889f61f103e276a06d38e713357c4e56b28ed587d87d93328e5fe1b10356c3b440c89a8e5fdab08f9f156cd586d87dafe2be39d4786d8307d9037dcd5873be21da39e1b5ada5224dd (by decide +kernel))
-  have gt:aa (0x1000000000000000000000000000000000001100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf579df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 252
-      gy
-      gu
-  have gs:aa (0x1000000000000000000000000000000000001100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      gz
-      gt
-  have gr:aa (0x1000000000000000000000000000010000000100000000c00001000010000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf679df0f37c5f67c7ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 105
-      (ab 7 7 12 0x2725fd8136e66c3364ec3ce4fad6c98272ba8f393ec99cf69c7d4865751a727702b6e21721f814e7b36432dbb02ad89d83aca113e2730db4e2eabf89cae60eb5d46ab0209f0e75ccbf839d7373d9b34e768864bfa4e6049c84e45527d6b6ac4e48185cd0dbce73d93219075ae61738150cab64ed756dc2723acdb85089f7cd75139814e090ea050d536e73c9c8eb5d61b6ac704d599b106a195d502be686c1e47b1aa0fcb4e6dd753ea8149d60547 (by decide +kernel))
-      (ab 6 8 11 0xeb17f4cc5fc3961d6f9abe39d4739e818382a3a063ac2fe2063bcaf8eb51de786c1731d6a3bceb58ee8705472fef39cec983ec759035d5b7 (by decide +kernel))
-  have gq:aa (0x1000000000000000000000000000010000000100000000c00001000010000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf679df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 138
-      (ab 6 7 12 0x15b0e71d61d627669c36c98758509a639dab0284d31ced5afe0e735689933089b564ecd31dd40c758758fca053e673c6187b13e69ab6c09111a732673c1a60f26a83c9d6ef9cf6ad6b (by decide +kernel))
-      gr
-  have gp:aa (0x1000000000000000000000000000010000000100000000c00001000010000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 5 8 0xfa8fac36d5838286cc76acd39cf1df3823ce69e1b7d581 (by decide +kernel))
-      gq
-  have go:aa (0x1000000000000000000000000000010000000100000000c00001000010000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      gp
-      (ab 7 9 12 0x1ce2fe998449cf40c3743cebf9f61ba73b2609d95a374759f6dbaea18136e0a1436a3b26e09cf356181284d51931752193f2c0b7e13b2242ea5b942d58432bab02db9ba698285cd2d615b43c354afa260c356c999de1ab0778f2ada1e758f99931f316b64c39e7cde540ac0ab640a44533066ddd22440ac096b7cc75b567d95a8a87050d9cd6041ba705817d583 (by decide +kernel))
-  have gn:aa (0x1000000000000000000000000000010000000100000000c01001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787cdf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 8 7 17 0x795d4ed1e730e3eae78cd99339e1b63acb58769474364ae7dd0dad6c9bcee08a38ba9a579c0f39cf4047b5d4d2a66455cb39c1ce1a651cd5a7672c64ce78698e76acd2ad63e836c75b561a6ad8d29931a5326f388a53193ac36a3914ab6e7830d0f1ce0ee698eb6ad6b15b0bf94734ef98ad95f28edb9cf3ce22a6961715b2be39ca3c363da0606d9a63ac89b560db34d5b0c9bbe72c43cc9bce07734dab5ac8191528c35657c6dc47dab51cd31d628e818e08699036ace726c793548888886a91169583 (by decide +kernel))
-      (ab 7 8 15 0x699472d669422ae58d2ad673839e6988155b3bc34e34e8193b13b4cd7534a102b02ad933454c19f6769112b40ea4457536e0fb5cc9d8db8df881a8ef9ab604dae664c7586cb5983694dd04ec73cafab61cf56ce09a55ad0f1c110da17382a3abe695031ce60c28ead857d4740c7384ecb585ac9d993356f2a8e698e7704d29831f5011029a51f41f49b1b71e53ea2d65ce056acdd47cd5 (by decide +kernel))
-  have gm:aa (0x1000000000000000000000000000010000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787cdf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 156
-      gn
-      (ab 0 2 0 0x0 (by decide +kernel))
-  have gl:aa (0x1000000000000000000000000000010000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      go
-      gm
-  have gk:aa (0x1000000000000000000000000000000010000100000000c00001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33d1e67d3dcf479df0f37c5f6787cdf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 7 8 16 0x864df9f556c795069f56addf2053eae79c14048a8c509da021132e64365cc44cb98f2b4e85cb734c5d4e71f573cfc8794faa06afa02069c9d90e0db1d6d3a1b66ddd0ae3c98ad58ee844da76ac9d8d599b57c2063ad391ce15f48672d1343c32673c315ab44c618eb66d6b0e083b4797743ba3c98a9cae68f837e37e3cabef2879cc38797e5f521f17330e18aafc1602847b0c31e52782cfc9cf66ddd56ce9 (by decide +kernel))
-      (ab 7 10 13 0x272b589db6e11f3ac9db26df82b4808c508f8c536d1369c43d3b19317f4ece59ce16e64c4548fa4e0b70aed398a39d6b10323e18a73ae615a3ac69d0bad618a47d7357dab16b16b82c1ecb59131b72fe2d705a060791de6984fa3e41681a72af86acf3a720ef815b703a475c1624e3ade764c416818eb6ad5f20b21b416815b761da756c6ace5844dab5fc64cbfad6064c2babe81afe18757d0f56df9 (by decide +kernel))
-  have gj:aa (0x1000000000000000000000000000000000000100000000c00001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33d1e67d3dcf479df0f37c5f6787cdf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 220
-      gk
-      (ab 7 9 12 0x3025accd8c0b4e69a0260dc108186294644c73b9613b64c40cc9ae617f2d6d599357dbf08f9d60c53ac39d136ac3153b062aea64cd2ad6206206c998756c4541d64edb722a694c55cda710f14711f2d6c9b7e17312744d0f1cee581d6a38e723ec9843d132061cec991f5ac64cc3ab62023148aae6d3847dcd30e695837e4e9 (by decide +kernel))
-  have gi:aa (0x1000000000000000000000000000000000000100000000c00001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33d1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      (ab 7 7 14 0x794fac2e39669de71cd0551ab69de557c865cf01555b3262b6e7b360aad58818eb051d029cf66ce5abe89815462b56b9b4eee9c121960ca12193f21cb15f1a6df99b15f15f64c7cc57cadc1664d9b7742263ba819ab075a2702abe5cda73a5c10d31d669cad9ab1cb20d1f97d5a779c57c4ed0f28e35651cadb361ab44cb9a593f2d3bba62862a190fab9a1ab39e69df5315f960c79 (by decide +kernel))
-      gj
-  have gh:aa (0x1000000000000000000000000000000000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33d1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 106
-      gi
-      (ab 0 2 0 0x0 (by decide +kernel))
-  have gg:aa (0x1000000000000000000000000000000000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3dcf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      gl
-      gh
-  have gf:aa (0x1000000000000000000000000000000000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      gs
-      gg
-  have ge:aa (0x1000000000000000000000000000000000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f37c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      hz
-      gf
-  have gd:aa (0x1000000000000000000000000000000000000100000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      iq
-      ge
-  have gc:aa (0x10000000000000000000000000000000000001000200004c0001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e77d3ccfc79df0fb3c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 8 7 13 0x30681877c9b18340c202e598347dab1033560c540db78643ca306628c19e526c2d439a794af28440cc51f726e196ada511fc32436e8b9e15e34c818cd9363ce3a220630c7344d9a6dfb263a2e78745069363ca1069d29c95e41a7449b47c2bc69a2641a0508c547dcd745036ae291130d5bee30c2bc694b544c3be7dc2bc63b7ed5936878748c50f99f72bd1f94239c3a4734a107b3151f40c23e57ce68e6b7ec9843cfb9bf26c47ef2a2609f2245089148f13e89843efb9bf2245095e0f21ec9b47dab34c2433e733a6b915cf865c1 (by decide +kernel))
-      (ab 7 8 14 0x86464cd58e8b9e4d84487795a06dc374695f36fce795e38273cd356c47c85ce79dee5c323e8c51a5023efbb56cd84061941a7d5bf704874e8b9e4da061a70e772c39dbf64c43c73b5621e10bb366fc9b40c87c40c87b4e22685c43da7396af889886da715b8cd036fcaf6dc8fc814df91321e39e4573ce9 (by decide +kernel))
-  have gb:aa (0x10000000000000000000000000000000000001000200004c0001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79df0fb3c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 220
-      (ab 8 7 15 0x62862a3e32616e1d24d8ad93b7cc4ec4e8c187c1d231460c1685c79462be60fa314e7030461c1685c795f343c18af9a0650c32db87940ef64cd374447f0cbeaad9cb79c1cd4049b1f51017dd030738e6b36878735df34d1306093639a508898c313e21c1e43a9360a134c285031ecc547dab10f1f33bc64cd58c998289815a4061d6acf38fa914c1a3ea4530688cce9865131def9847c80b570ba063e65d439a8993b1f50e5a270cbce1cd44c26d1f85d93101040caf2844da3e0790fb0ca26d59a6dfb8243a18a142314d31bf4ec7d617735cf (by decide +kernel))
-      gc
-  have ga:aa (0x10000000000000000000000000000000000001000200004c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79df0fb3c5e6797ccf6799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 97
-      (ab 8 8 14 0xfc83157540db71cd1cd86c6986dd358fcc36e6a06e781ba34c62ba26e4284e78699ba1a662a528086e9ce1df0c1a0615e40c1ab18942dba3ee6877c6fd0fc36e6b9e74b5604fba21d11e49b10315e062a061aa3151f07911287b563ee87d0ca4510cbce3a6fbc7ec99cf34d2940441686ce9b4e3263a6d3a526e4ef1ab32636e87d2906acd387db90d34ec3266388f88fb26698136fbb561ab26e170dd6dd0310c98e34c8650373d9b3a413e6989b2521ba73886d930fa92964ce7ab677880815ac9c8a36ead83bd931cd40e294a4e96fdc1 (by decide +kernel))
-      (ab 4 6 6 0x41ae0a527489d9de129374e7 (by decide +kernel))
-  have fz:aa (0x10000000000000000000000000000000000001000200004c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79df0fb3c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      gb
-      ga
-  have fy:aa (0x10000000000000000000000000000000000001000200004c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 4 7 6 0x618d293634c18a18a9489b6950f094ab65fcef (by decide +kernel))
-      fz
-  have fx:aa (0x10000000000000000000000000000000000001000200004c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 7 12 0x2851f10cb7e778c507dcfa8699f5182dfb826947ddcf0c147c9b3b41866e83d9cf1420ea274c31cf61cc54a427c704e789f4a41f9865cf61ce9 (by decide +kernel))
-      fy
-  have fw:aa (0x1000000000000000000000000000000010000100020000440001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      (ab 7 7 14 0x1f526c43c9c89f32613a3143e89f6dc734315e566cfb1d61e541a73864c21e1e4b71ce305b739e89b3619b79c66c66d9385c3a4568c9c2e42e60b6e73cfb0ad3adbf1931930f28c566d8179ce7820d3ea814b744c7595a0f26082dc60a1e1e5864faa0d40c7594240a83418e30cad08198650844df30f21f4c1794759f613e07910ef29f540a8798adbab63be3141a736e50b9a85c72c1d5b707d27cc547dab (by decide +kernel))
-      (ab 6 8 13 0x3263bc43c7ccd5b361e7356e694213a04ec73b7e4e9d24d88184ec795a742e7483ac665789d8e726c75942db8f389cb5607564c1d5ab27c13e3db6e62a3e10e98ae887455b4edcf (by decide +kernel))
-  have fv:aa (0x1000000000000000000000000000000000000100020000440011000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e77d3ccf479df0fbbc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 8 7 16 0x1f5027227e2979dc139e206dbab613970413e69ba27d5ab0d5b6e39ad28698448a118a81869ab616a39a698448818d328427c3d98a57b56e08f29cd73e191d6d38e087359339e3ac13e26c75abed59a58644b2619130c307495e89c323adb76fc6dcd58d585089b6fe0d0db97f2844d8e79ab30e27cc5744fa839cdbbca2be61cc50afb5643ed29b730ee6c32e582053ea0aa4f98ad5b4e6dc3eae6835618ec99b7864e9075315e557c0891423166739b0c90ea3f7d4e8b9ecd8e78f99cf74583 (by decide +kernel))
-      (ab 6 7 11 0x60c66c5fce7b0687869c21e695e772c66cd3a1773c15e396734e7a070cb6ead8e5b561ab5fcd2840e191d6db9cf0d29b78341cec99b734a73e1944dbf1ab60d5f (by decide +kernel))
-  have fu:aa (0x1000000000000000000000000000000000000100020000440001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e77d3ccf479df0fbbc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      fv
-      (ab 7 10 10 0x30e10339ead89dafedf9de1b766c2bed28e730ee58db8305130af4eda56fd0f19b07d8ef0ef26de572c85c69cef4ec37e4eda50e9112e090bb9e3ca735cb07ddb739e7359b0db8e779487dcd72c9b47c6dce7873cd316ed398374539 (by decide +kernel))
-  have ft:aa (0x1000000000000000000000000000000000000100020000440001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 220
-      fw
-      fu
-  have fs:aa (0x1000000000000000000000000000000000000100020000440001000000000000080000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf4799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 8 10 14 0xf2b0269420269ba21158f662b6e7d8694c507db6e34dcd72c5d4d28f9a1764c375b710f2fe1d27db963adbf1b721e20d3eadb8b51b743262a061ba39a72cc53ec374d36ac0d3404374628568748eb03127cc56e4fb6ace783a43a47598adcb6e382432d288986aa063ad7f0dd0569d23266e9863adb76fc4047486ace7857a596dce944c1ab1012bdc139e9c87d4d5a7257ce7a26698356e08c5404e7830cc51d2dba063ada70ef17f36e748749f6202226af9a60e918a7da1e61dcb56c30e628d2862b6e36e6961973583 (by decide +kernel))
-      (ab 6 8 8 0x37e18a2be61c62b720dca1ec39d2ad82850307d0b5704735cf34c2843e8d59b739e62b7237e74a3e3a273c1cf1d6ada1ec386291f73583 (by decide +kernel))
-  have fq:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfe79df0fbbc5e6797ccf4799e0fb3c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 7 8 12 0x1b71cd0c543dcf0818eb73c85c3a6e682263add13eaf393ec9902b9e69874cd31d677b4e3266ace788651f66c2030bba618e1d34330ba063adb71d33568787cce78d2a1d74c432f2a1d79c794e77dc34c73c09f315e569c272d3ba287c0a1d364c18ad3873b96f38d388798ad5843cdd0c7315b78343970c97f09d15e34dd33563960dd10f315e566c1d334cdd07b315d156e173ed5f (by decide +kernel))
-      (ab 6 7 11 0x356075b6eaf8dca1ead81cec99ab704e78748c56dc36ee6b961ba2d418a4f9d2d386e8c57442843266ada721973cdb9d23ee13979c40c1f50f1d6e985089f6ada70c31d6db8865cd73cc56e51f (by decide +kernel))
-  have fp:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc79df0fbbc5e6797ccf4799e0fb3c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 5 6 0x3a20d39b74a50f21973dcd (by decide +kernel))
-      fq
-  have fo:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf4799e0fb3c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 5 5 8 0xc51cf34c3a48a9d6062c36e7a7615b0f9c330d86ac9b1d6fb87590f87da513b73d83 (by decide +kernel))
-      fp
-  have fn:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf4799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 91
-      fs
-      fo
-  have fm:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fbbc5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      ft
-      fn
-  have fl:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      fx
-      fm
-  have fk:aa (0x1000000000000000000000000000000000000100020000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 7 7 11 0x89834e6ddc139ead9de3f20b51f418e3adb71f939ec193ae68af9830c719335673cd31d6a39a52b4e915b1d157c6ac40db727273c0fa8f8adb9e43cc369c36e61c43c698fab9ed39d29d847c879861d23ea3e93e28e694c39cee58e69d160c73c0a147c87b9e6186ad0b9e736e43c510ea3f2744145cd73c9b66cc5 (by decide +kernel))
-      fl
-  have fj:aa (0x1000000000000000000000000000010000000100020000402001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 5 8 9 0xb59472663b4628d522228e2fe51d331d67c82d662be63ac99877cc50fb26d8713373d83 (by decide +kernel))
-      (ab 8 7 13 0x1111dabf83e4d31de11f1de768f9795a717f17f13913e8f87789ca3e5fde53ead398a28e2fe2fea398a37e18afc8704628ef51c3bdbf077b7ebfc2efa80fa315391c11f2314fca1ed385fc7e5bf0d31d68fb822fe43cc51f91f96fcef51d7564c79460e050e99337d5029833143ec7591f0f91bf3bc75a8ebab6e2221cb60472c62a727db0e0f97940fac38d38d3c3677877a6616b4e51f07d0f986c4e51f0bf9117c43e61b3bd475d41133963ad751810d32223ad395ac47d8751c604774fa869d0f91134e054e55b102a7299983315cf (by decide +kernel))
-  have fi:aa (0x1000000000000000000000000000000000000100020000402001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      fj
-      (ab 7 9 14 0xc98ad91f73c47da522ad39d2087ab6db9876e43f2c9828e47c51c80b7efcb26d3860cdf9a747c40a7d46fd0cbca1de4d9f2a3856e0506e62b3a4814fa9de0779f269936df98310cb7e60da53b5b710fa3e1dd4327ca8e432c1870477a1b3b447c1f31fa8e382c18e0ba61f2864fcc36b5b4ee788088655b1cf60cc51b91a526c86472ce7b4e6e4c547d87604d5 (by decide +kernel))
-  have fh:aa (0x1000000000000000000000000000000000000101020000400011020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d7ccf479df0fb7e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 7 10 0x11f0e71028314e5c32babce87abe11f72c1ba2b4d377c1d2432e5aeaf3839de52192be8abe61cb3826acd50e7456170374568568a1864d377c416ef922c3622a416efa66d38864864a110cb7e569a637e8a84326e827e192842dc8649f2b4d377dab8142d657c5ac3da3ed381a61ed6b79c39c9990f66c82c8647d0878d321c5b8f2d5bbe4b226613ed596b865cb31547 (by decide +kernel))
-      (ab 8 8 15 0x34e20231434c3ec39d9b315e76e4794734fa83a4739aa1a639cc5795e772c1bf3ea1aa22a56b7302b9a18621940a569a62fe1d2ad9aa4328abca3ea3a30290ca057940d31e5750998a31a6dcc0a222c1b9a62b6e11579447c39cb5afe4330bbea19b22a37e0748a115a314ed66d4734db70c50748a118acd9a737e8aa6616b3546282d435426d0cb7e27cad18aa39a6455ab3060b7115087d18b9acd9bf34d476ac15aaf83b4d345457c43ea388fabe6998a37e749836dd5b815c1 (by decide +kernel))
-  have fg:aa (0x1000000000000000000000000000000000000101020000400011020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3ccf479df0fb7e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 6 6 11 0x382d3828e5781f46e95e2d663afef9b7e1d23a262b6e22a09b6acd516a3ce20d3ea8791f6acc572c4cc744fab56c1879c1b72bcdd11f315f760e19 (by decide +kernel))
-      fh
-  have ff:aa (0x1000000000000000000000000000000000000101020000400011020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 7 7 12 0x23e36e4f98a4459b043a3e4443bb058eeb9634a34a815b756cb71e71110fac2ee5b7e73abe219794ee91ebea18e30c628ad8e09da314d381440a3ba87c10f0fc0a452fa9a63ba7d4c566dcd51c205432dbab63ea0749a70f86fd0b9d216b31c6990d98650ab63ea62c0a3ca3161951d151cd1cd7d583 (by decide +kernel))
-      fg
-  have fe:aa (0x1000000000000000000000000000000000000101020000400011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      ff
-      (ab 7 8 14 0x136808774774e79c17d4f284d8e09cf18afa862b4a80a06a38baa1e3e67d5028f3ba63be2ea45502b6ef28f99f51b7794c511518334f02b823966fc77d8334e3bec3b4a245704ad86dde539e62851de53ea8a8adb4b0b9de0a135439660dcd3ba432d28fa0d53a5e51028efb56a384525ad5f6ac39dcb1f540ae0bce0d320640a87bcad398704ebca7d474e05106887c0b19b9a705b7087b566dcfa89655f39e69cdb89d794d2c2e34a7d5833151f (by decide +kernel))
-  have fc:aa (0x1000000000000000000000000000000000000101020000400011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 7 13 0x1d44549d1dd34a3eae79aa0df9a73066ace7ad6898704e986ace7a26fb8ead29ba0fa1873bc3065b8571ceaf86ad471a53ead3828bce61c1edb747c22a4387b1cebf8ee9d13ea865cf11530622a60dcf43c791c11d4c5 (by decide +kernel))
-      fe
-  have ez:aa (0x1000000000000000000000000000000000000101020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5f6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 106
-      (ab 8 7 16 0x3bc5acc506ae0534a73d6b44c0f236cc330e07926c56c7d3b443c81881481942d387d0d39837040fad3b4a1465fcc51cd17f315cf44d6b0d3ad61da0ea34af38e8b9e062d3ad6629d68f83a23c9361cf1d126d0147c382e89de142142e78b50356ef9cb6fc7926c628143029f5306e09a51d11cb85c7461b73c62ad6898eb1d22192841d28f8df90ca3d73c8f9363ea454454e7bba0df82bab67486adbf26c34d6b7046ac69b9f028699cf3150c8568618573a447ce798afca263ac793e547 (by decide +kernel))
-      (ab 7 6 14 0x2023acdd22204e5c130e5fd3311f2053ea44c44c4d8eb47dc11131d6e7886502b8277a8eba8c1b4a7687944cc2d54744cdd0af8efa8e47c85dcf26c75b067c88f856d6b1cd07c9112fe1f24e9a62198fc88a1b73d6b51c16e21d9b0d34e4af87c46e5e73bc31ddf51cdb83b48893e3e57f4cd131d61f21d6d2888a1973d83315d1 (by decide +kernel))
-  have ey:aa (0x1000000000000000000000000000000000000101020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      fc
-      ez
-  have ex:aa (0x1000000000000000000000000000000000000100020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ey
-      (ab 6 7 11 0x64c43cbf894a8e252e7894b260d31de314e7ad64440ef355cb1cb73c354629d6a3a7225257c3b46e476b822be73cc551c4a457ca398a75b6eba8c18d51ab42e73c314eb4a5a5 (by decide +kernel))
-  have ew:aa (0x1000000000000000000000000000000000000100020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      fi
-      ex
-  have ev:aa (0x1000000000000000000000000000000000000100020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      fk
-      ew
-  have eu:aa (0x1000000000000000000000000000004000000100000020440011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb3c5e6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 105
-      (ab 7 8 14 0x1f70fb4e41648adfb820fb0891c11e4c313686443c3bd471c1405bf64c3147d9198c51bf51cd3830c62c16efa170efa8e4da02d58404915e764c3eef992ba1b79c7961743e7d864d0151c1f5604891ab3266050b8f276b3610e0772b49f43e69c1932176ad011933bcc351dd357c1da3ea3ea85ced0efa173b54766cdfb02e7987 (by decide +kernel))
-      (ab 7 7 14 0x57c3a6c39de0db97f2bd5f44c3a66185fcc744c27cd39bf17f66c37ef982bc3149f2859b3b5273ec3bc57c6a85b85ac3647c0db9bf8cd0fa4e57c6650ca2973d9b19b06343ee5afe579da89a1e0efc1621982d0bb6e4330d9d33bc5a8faa0d432404ed022adbabe2fee5906a29101865bf22946218f0c823d5f1e573e1b42e3159b3b50f0d3827df31e557c27cc566c6fcbf95f834ed3ed03 (by decide +kernel))
-  have es:aa (0x1000000000000000000000000000004000000100000020440011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 4 4 4 0x1471866e843c30d9b1e4c5 (by decide +kernel))
-      eu
-  have er:aa (0x1000000000000000000000000000004000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      es
-      (ab 7 9 11 0x3e98a193206af864c51dab57c51dcf34c34d874040a3b266ad5f15f28ee798734c8a83ad5f0c9abe73cd30d31b93bd87314790a3be608fa33057a06bfc1a28e47d811810fcc328f9cf86d1366c3e61a679cf98e0b0286d9b08cd7f2b449c778d308f936cd82dcfb03ec62698cd936bfba23ca069c81a63ec27686d933bcad09b314796e4ed (by decide +kernel))
-  have ep:aa (0x1000000000000000000000000000004000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 5 6 6 0x1cf5fd130fa9bf7ccef0fb1cf3bc8783e93e1f643c1449f66cc5 (by decide +kernel))
-      er
-  have eo:aa (0x1000000000000000000000000000004000001101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 68
-      (ab 7 8 10 0x7d86295f1872be30e18edfc66d2861d477e40d313ebf9875ae0510f36e8f5f5089c0a36e7d4c566ced0c70fb374698af98728e5a8af98a11357cc3844d5f30ea3bba23f0f86283756b2bf02857d1518adb862906a052d49b66cf9 (by decide +kernel))
-      (ab 7 6 13 0x3e4694758629a56dd290eb1b95fc51cbf8309d6af89d844cd507d3ad5f6dc3b45acf9122c567786a9d6df8ee9b913b0eb30eb5c62e991583e63383482cdb842f19a0b1de94abe0aa3ac76aff18857e3141a3b48f8eb0553bc9b66e051cf131a1b6dd5f20520574c81466e1798d7f0e59f23ad1f2054362056de6319b74cef7d4a1 (by decide +kernel))
-  have en:aa (0x1000000000000000000000000000004000000101000020400011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3dcf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 138
-      (ab 6 7 12 0x3ea03e5f33a65accdc62938eb19b37e142a38b5a1e2312bce79b757d130a121e2ff15836e6fcad7ce1f436462e99df028a3874d6b43caf8cd8dbabe814794b584391166ce598a7d9029d33be17 (by decide +kernel))
-      (ab 8 8 14 0x466e8bbea39228314eb77d5f6ace59229cb382df872c354354ad18a93abe0ad20231475b56a398774c2b4888628f29f58cc3ee73e313eb0d87de331f78c6050b5101354628f99cf2b61f2221131de6a8c585d5f07d5bf8cc8c5df1e73be452dfc360d515af29c187c3ea80b9e3ea3be1723106a8aa2750115b0291981e4eb77c0f275c3e85c275cf3154766c74c15f15f3b60544cad1cf0fb05789f3b5132b5750c307908090e44c758f381e50174d4707c8ef74c1dc439b70f911744faabe1e557dcb2310e795f28f198619cf2be3cc0a7d59b315b7 (by decide +kernel))
-  have em:aa (0x1000000000000000000000000000004000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3dcf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      en
-      (ab 7 10 13 0x814db9a60bf915b7e8188adbf09b66d1f276ba84393b314790dd19b2d44ec23366cd5bbe61cbfa8e57c4f98a3ea3ea1d6afbe685c6acdf862b6efc8df9b71b761c3bc6fccd9b74cd5f815153e41e73a66fd1f1cf44c1b766cdf95f746054048a8404793e4d5 (by decide +kernel))
-  have el:aa (0x1000000000000000000000000000004000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      eo
-      em
-  have ek:aa (0x1000000000000000000000000000004000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf77bdf0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 147
-      (ab 7 9 12 0x3b46e6053541de3ad0f1b93ed29074cad0ad285b921b10db366fced1df19b1f757cc54a5031a7133206cd8e98315291bf86d0351cef1a70c557c2be43cc551c081b6e4f98a119a8eef876b6e4db368f834c6aa060dd04f98a699da0629dacda668f8dc8769f23e64546e840c7b1031424f98a949f6bf8c99a50948f92b464d150e99de1d6af90f1291933567c93e5fcc53ec5fccd88798a8fad6e8911 (by decide +kernel))
-      (ab 7 8 9 0x9c9b721e06db6e3ad2957c37e8786dd1f1b740c75abea3834c75a8e88842e9cb3228e1aa4550f6ac51c7e50f075a524455f64c1aa8782bc75a52afb4ab5837475abe18a43c28e8a9a6768b58d30818eb4a43adb957cd50c54457f (by decide +kernel))
-  have ej:aa (0x1000000000000000000000000000004000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf77bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 8 7 14 0xc3b723261f61df3b48f8ef66da70779a60ed0eb1de6ab7e87a8e21e22b8c447ce086189f314e9c3e1b93b47c91186cd31b922b43687ce99f2444fb6dc64c938d30fa87d9f94543e449c779aa3acfcb26695bf43d6b04e4d335451c9c98a28e445150d30f93ed2701da6998a1a643e85cfb4546fcd5704fcb260938c52228a9f61aa23140b2b8dccc67691134db707c9f6d2afe3be6958774430e24eef9029a55fcfb2051a586cef07db6e21b3a67787da3ed3887869b4eb598720d0ef1d70288798742efa9115fcc511f7e599 (by decide +kernel))
-      ek
-  have ei:aa (0x1000000000000000000000000000004000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      el
-      ej
-  have eh:aa (0x1000000000000000000000000000004000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf67bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      ep
-      ei
-  have eg:aa (0x1000000000000000000000000000004000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 8 13 0x3150db320af98721b43cc54a5a50cca2964c49c49e1b69444c7587c8d326db730e8f91107d887c36cc9870d37e53b20530e39e1de40473cc398a47d0f9363c89388fa8e3ea10f1a686d0fa2a48a47b0dbea814893e599082e31744452dbbea1b77047d4c534b06a52c08939470d31f6bf874d0db6e0faa1941a3ea8350c98a81b6eaf83acc3c32d28fab9e948e78c544545 (by decide +kernel))
-      eh
-  have ef:aa (0x1000000000000000000000000000000000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5ee7d3ccfe7bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 125
-      (ab 7 9 13 0x56ba26e40ad1ba938c5175356d382b462c32afbca34a34e5fc315b757e0d049dab69c47c34c62a1e1d23ca604ad49d9b8143266add11d12fed38bf9ab72cb74a4372db8c99b757c1ab17f15a27d03864dcbcacd849cdb88fbced38314f29cf5d59b03cacd96e3364fa064ed7f74423e4ed06b36336e8c0a76911 (by decide +kernel))
-      (ab 7 8 11 0x21e1c1356698878dd0791d1225f91f573d750c0a1e4ec888758a39d126d031d110f1a615e6ac64cd593e81b823ea7444fb9e89afecd88886042fe3ca06e0b3634a222604d31cf40dcb0795f339e3caf3b360f9bca175794fa9f943d1305685693e899d60babca7d4a10bac1a7d47940db76e55f (by decide +kernel))
-  have ee:aa (0x1000000000000000000000000000000000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccfe7bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 223
-      (ab 8 8 14 0xd51c13a4ad0c99866eabe3364321a636e81beaaf881afe2be2becd849c778c9abe618cd96e3adb70f2887beae08cd90f0b70b726c2bcad49df95d42dc4ecef5fc34c64d5f1c1103326382dbabe15f6dc7e59b49d750578eb20d40d5f1a6bf93e899da18e1ab57cc302265689b7e4ed08345a9d261837256bf21ab8ccf9bca13630df53b55f0af99b136768794fab36619ba8182064d93e2be619d6074527206ba83a43c8dc9db069f50ed5fd810eb0834ed2fef29f540dab57c2454ed7f0f9c3e20322b02fc9a6a3911 (by decide +kernel))
-      ef
-  have ed:aa (0x1000000000000000000000000000000000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf67bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 6 8 10 0x604ef1d60fb6acdb74dd10fa9b690cdf9472760939de404db74db91d1080bf2df8808eb0eb49ca3ba661911 (by decide +kernel))
-      ee
-  have ec:aa (0x1000000000000000000000000000000000000100000020440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 2 6 2 0x43c4ecfb (by decide +kernel))
-      ed
-  have eb:aa (0x10000000000000000000000000000000000001010000a0400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccfe7bdf0fb7c5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 258
-      (ab 7 7 12 0xad3ec3ea7456b04a48895a7d56b6fc15a315110c515a7d87c8fb74d9b34c47c2b47ca4e618808ef02b4629f2445d136e2d6445bf0dd115794794664750f93324a49f3159b49d3309f1aa3a2db834c1543a8748c51e5273e40c274813eb5a4e6dc890c547d9908a4ad22921982c9f49c1a64388a4774e8c166993e30dbf39e6dd2966d13 (by decide +kernel))
-      (ab 8 8 17 0xad0438b7222db8d5ad6628628568c5455dd02fe6eb7e2fe6dd3366448adfbf2d28628ee9a519b19b36e698cd9ab5acc54a4774774791b709b10e0af2fe4d8f2cd9a61b734c836333260612591e464cd58c99ab1e6298343565fc26db7834d33b5bf0550c21dd66c705bf3563c82294321dde73f2704e7a8e898cd8f91d293893b5669ad66a9059f9132ba30ba2af286961739e085e1b34c22a3ca06cdb6e3f20b58644544a4439a630c5ac8b0ba296fc1b71b68ac2e0db98a94c5215a37462a22998fc880914a261ba8f91498af39cf1dd11f6ae175adf5 (by decide +kernel))
-  have ea:aa (0x10000000000000000000000000000000000001010000a0400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccfe7bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 6 9 0xa14546a8cc8819aa6e83e5991e50dfbf273df51d1815150748c21d2416815151e4d52b43266183087566c1363a87c99b0ea5ba660f232673c1e5ab21c2b8755acc5 (by decide +kernel))
-      eb
-  have dz:aa (0x1000000000000000000000000000000000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccfe7bdf8fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 8 8 16 0x3ea814315f939e04d8b583a8ed27d131d70281443c89f2d6446055d4dd1cf09b1d6136fa902b9e0c71463564448f93b34c1e4eb8157537421e8982243ca3e698ba87940c7586988f91144c818879d6b598aa3bba0ad34c356a39ba205184374790baa8e2fe6fd028e094240a569da1bf15a9383a4ad03e5ab39ee081f54b2898eb774e7b56ba942a3ad6699aa1dd27c1e4b71dd16e4e861c0a1b727d332d60ad12926c1849f1dd40cd31030eb0772064e9a6b5a8e62932947455e5 (by decide +kernel))
-      (ab 7 8 14 0x3553b079469b6e938cc8c70ad12728cccbf28787789152734c794915a531d7f0ad444a3b7e1752fe9386fd2734c1271d656ba21111aafcc1a0dd44c1aa3265ba2634c75bce7e4e7bea2eaf2832694a261f54a4889d225228ecc9ba1029753ea5b864ced0dc9f96fce949d130e93acd57748341d6d5bca0a3b5673ceb7d43a65181f49f3f2818eb774c543d6b (by decide +kernel))
-  have dy:aa (0x1000000000000000000000000000000000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccfe7bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      ea
-      dz
-  have dx:aa (0x1000000000000000000000000000000000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf67bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 7 8 11 0x40a40a62ba27d413adcbca05a9f69385a8769a622a4da3e4161152b4eb1bf1e5136fca768786fce916b3746a86a9862d675ba60dc9f51f4d30cc9a69d8eb06d9d23326e8c30ad10cbea6e9d6e9a8e075a2ae88e78f2c1613e4eca393387db9315dd1f906da6617f835033a61f21e4eb74415a768d51d33741da375990e9355f96fda5 (by decide +kernel))
-      dy
-  have dw:aa (0x1000000000000000000000000000000000000101000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf47bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 8 12 0x22a314eb28e276445870fb10f09160d3ea9495e28c638fa856b7e1e4eb39eaf87d8c561da5 (by decide +kernel))
-      dx
-  have dv:aa (0x1000000000000000000000000000000000000100000020400009000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf57bdf0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 242
-      (ab 8 7 14 0xdc9da1336e466d348374864c540e5986cf974423e40d9b103372af87c827d5f3a451c15f6dcd5a2604f87b6de1b40c226af936768f2df9aa36e74cdf90f0769473159b139061b7ea389f03b4fb6acad0568a313e2742dd2c94215a3c9f60ea1eccd89f4ccc557d290fb03d8af95e27d294cc82c76933356dc821b66c2dc4f8f2e89da33657c0fb1ec1f49f57cc54a466c1f5bf2be6aa06bf80f24550f9aadcb0e0f939ee981ba99a3e40d9b17508aba28fb26372c38898af90f4a443c66cdd0bf9390bfa524e49f3148743e494aea454ad3edd16ad6b (by decide +kernel))
-      (ab 6 8 10 0xad3bc6ac6fd032226e8fb07d91f07b13e819113140f9815ab1f540c889bacd8af86e83a8791114ccc566c9b1032224cd7f04daea2ea568878fb10f1f6d599310f1f6052cd8878eb26d753156b (by decide +kernel))
-  have du:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf57bdf0fb7e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 147
-      dv
-      (ab 6 8 12 0x1b63b5a728e28ebf8e78a3b56034c6293ed5c0a1d6baa7264d6b1390fb695830d511519347c2d66aa063ad2957c5d511 (by decide +kernel))
-  have dt:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf57bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 7 7 14 0x8884d9f2ba9a5026ced222cd88f9029d33bc66c7d93e445a728e3ea73c6ac5b87791127d3334a1aa66488c0abf87db061753ec5d4cca1eb581e5f5139307029a561cc51751a736e62860d0f695f909cba266c3367683f30db26dfa1e0c566d470f906e477a6618e2ea699a56fd02ba2769028dfb266aafe0f91aad584e5d121ec9ad63a2354d29b961de5 (by decide +kernel))
-      du
-  have ds:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf47bdf0fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      dw
-      dt
-  have dr:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      ec
-      ds
-  have dq:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c1e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      eg
-      dr
-  have dp:aa (0x1000000000000000000000000000000000000100000020400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 248
-      (ab 7 7 10 0x24e3ac1d6d2a26cc82264ecfb09b61da540408fb56276b598734a80a726a8d396b0ed51c73d7f2be0fb0f27686a9d29387d9011de3261d2db902b0e40a61cd5794fca7607db4e1f6af98736ca380fa748a10f2a38938dfa1e1a6a386dd9357d133b5456e4139375d10e951511 (by decide +kernel))
-      dq
-  have dn:aa (0x1000000000000000000000000000004000000101002000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccfc7bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 6 7 8 0x6a8948e88faa53148fa8225131d702b326e83c83adf508713e44b323a66ac13a75a8eef8448948f2112ccbce13a1e48a99973cc5 (by decide +kernel))
-      (ab 8 6 13 0x4a4dd1da41a22a39662ba20c57450f8eb6657f0ed16a2523ba7d475b326e87745abbe24e818eb3543acbf98a16a3545fcc572c2ea8a4355f96fce79059f93eaccb2640a7d47587d4b50eb31529113077ccca4e7794618a759aae98df9cf60d0f1d10949ba37e26cd51cb314314eb4e41366a872dab0ba9a5834fa8eb6fd2940464c3a4664dd19918a4061b40c665130d5193314eb51c4cc758093a263acd583431c75beadfbe616a35479cc543ee5afe16a3142d462bea21e1b977c4543c9f2939aae98809d3075b5673d4760d5f (by decide +kernel))
-  have dm:aa (0x1000000000000000000000000000004000000101002000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 6 6 9 0x3bce58d29834a4774e584dc3e454fab320eb51cc1901060ce949c75ba61016fcc1875ba6778809366a8774fa8faa2ad598307d3a6cc8454d2ba220260df572cc5 (by decide +kernel))
-      dn
-  have dl:aa (0x1000000000000000000000000000004000000100002000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      dm
-      (ab 7 7 13 0x9c89cb0e43cd50c5175326af8ba8c543cd2a5208659361cd54ec2725fda5099b4a25251d9357c6ac315932721da35435476b96d2a1e17f31c272cc86fdf339674cc1b4a2297d4d2862bf2c9a1e61d3b0c99393ec79ce5881b56356694ccba63be8a4f3b2660d0f1331df0892664fb5669477d933062fe74c64cf390366c7db326ea4e22a69449cd29ba2520ef8ae26c794e4c53add1 (by decide +kernel))
-  have dk:aa (0x1000000000000000000000000000000000000100002000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      dl
-      (ab 8 10 14 0x37e332fa9dd021b1df02b0289887c66e1b05543ed5c0a87527665d13741f61128790332645422460c8a8f29c857c7393644c4e4a39874ec75aeae881d6d5ba23562be43dc17d5068748948818cd851a8e899833b47391220672c8a9831031d6a39029f522a60d0f1e5dd604c51ab1d13746a869d3939e0e99dd3ce3c9cf66d8110eb4ec981d702abe19b1d702a1e39c64e1d6ac7446e49d61cc50dc8875d16acc5455e50d506e8d58d587d49b61ce7b9662a72e88888dd181089744c5665f1 (by decide +kernel))
-  have dj:aa (0x1000000000000000000000000000000000000100000000440001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bff2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 8 8 13 0x5b911744c506e8eb51c3741d45b98a7d813a1e462bce6ac44cc9b7e4d9daf2827430c30dd33745a83c98a948b710f0e99cf604d30699867486e9e72fe2ff0c86a8c526c2ea73cc374c219452509aa4326e88a4e7ba6864c586d031d6a384389f08721986d030c99e739e16e2bdb78643266dce7c324fa262022525088648661b40c79c865bf44c890fb94787c79cd5c6243efa8c98d59bf8ce0d0c50fcb270c88ce196dd751e43566fe3321f6657f26ced0c5445cd (by decide +kernel))
-      (ab 8 8 17 0x74474488ba60dd09b31488ba2c386e89b0898eb7d47946dc9b834ed222df8cc851dbf30ee8862a22f88768375b70ed13a808628d583be3cbf273e194043e28649d1ab3e27e50c8f2dbc3636e36e2ea2750136dd330c3142d436c6fcdb9cb51ca11e737e18a9ca193a65fcdb8db9cb51c793546fc6acdb97f72ced26c18a80a19069a020c527ce5c325b8df9da444fb0dc87db6e74827ced2246dc34e382dcaea878c101dc4fb82d39a60c31bf3a669a527da021069f65fc878c117f34d0172d130d51823a228e3b5cb314eb73593 (by decide +kernel))
-  have di:aa (0x1000000000000000000000000000004000000101000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bff2fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 8 12 0x1da2523a4889990cc9da445b72740ed51c8893a8a8b5118a2986c454094c1702b6e73d0144c40a509366a81e418715a1b452e8a064cc43681a5244c4cc949110793b434c66482ce7a2986d0351c2528993387c1aa8181e4d577c225998349b1473acc5 (by decide +kernel))
-      (ab 7 9 12 0x13a6a88a9f5315d337e332332628618c574c1864544d9aa22622a6191593662ba21d3455f537edb86a8db98a758769151aa3a25a8c510daea31435462918a2adba1f02843c9aae8929404c310117f665330d518a75b563ea3543561f0705229132843c9aa8090586dd9335674e171a5835148898c39d64cdf5315cb (by decide +kernel))
-  have dh:aa (0x1000000000000000000000000000000000000101000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bff2fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      di
-      (ab 7 7 13 0xc3891462c167e426c75a72ee87686293644c314eb7d421f436c39bf0eec366ac36f0db7e76aea3147e43ad39455e564c0dc8939d24e9da354815157943a7069e503a87915ef987dbce73ddd1470ea7589384d83a93e698eb814c566c374454e583a48abcacd93a19b375991011991d466c4d99927cc54cc355f1 (by decide +kernel))
-  have dg:aa (0x1000000000000000000000000000000000000100000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bff2fb7c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      dh
-      (ab 6 8 9 0xd53a672c13627dbf356ef8efb720a113e618c50c713ed59cb2291d61d6df9ab77d290452a3c366e86e87c840cb73159b0f898abf9f603a9113159b0f9222bfa6611128e7586a84a5b773418a355cd72d7f44dd1 (by decide +kernel))
-  have df:aa (0x1000000000000000000000000000000000000100000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf67bff2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      dj
-      dg
-  have de:aa (0x1000000000000000000000000000000000000100000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bff2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 7 11 0xe683146ab6e0eb4a5a544c354629069f54629144cce7a2618a75b4a7c41f26a8e88faa5280b9ac083ee628eb222f881e6191da1ab36f069f50d298736efbc329491173545 (by decide +kernel))
-      df
-  have dd:aa (0x1000000000000000000000000000000000000100000000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      dk
-      de
-  have dc:aa (0x1000000000000000000000000000000000000100000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 14 0x354739d109cba2cc8df9d33561298155f18a7c41029d34a5270e8a1f34d47105a1739e1d7029d34a47e4e7902b32a3abe6a887df91bf85ce78df8355bf85c6fdcf57d151e739674ce787d4870ae33224ee89cb27dab315cd6040d56ada73060769116fcc1b9acc8c18355e70f39da2be6a8fa3ad9906a8fa3adf1745a5 (by decide +kernel))
-      (ab 8 9 16 0xeb3752904a413694bca07926d4572c49c7593e819da1cb8343b5f139c0d51a61de3723730d9a63ae05604ed0c09ba7c4e766c88b7e111514695028df9cb2dc18a81a220db6043ec6da061ba315117352974c6fc665cb073b32f88dc8e8b323ca3ce3ca0d64f95a314eb604605cf0e8b32f88888cc85796a28a40acc9a6c08eb21705789b13e3c9cf514e8a06e6b36a3851c738eb6941dacc876b6e73c88839a7c4eb664e7b4aa2b061f21f2628e88dc9111029f5315d166cc1b3222a60ce88e69d12d434ac09ba1031d6e881d44389f6059b11160cc54a533 (by decide +kernel))
-  have db:aa (0x1000000000000000000000000000000000000100000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf2fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      dd
-      dc
-  have da:aa (0x1000000000000000000000000000000000000100000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      dp
-      db
-  have cz:aa (0x1000000000000000000000000000000000000100000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      ev
-      da
-  have cy:aa (0x1000000000000000000000000000000000000100000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      gd
-      cz
-  have cx:aa (0x1000000000000000000000000000000100000000800000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf679df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      (ab 7 7 11 0x1477e59910c8509aad59471ce081b563ad5f06a9116ad0f1451d67e4e77d457c6e4fa9ceccb9606ad47734436f8bea14740e1d57c874e7744734b9874444cd51d65cdab11174db90e72b6266266d5850a1e5ccdb1ab2e61d32dd0f1ce758c09f93e69d9117d5a7 (by decide +kernel))
-      (ab 7 8 13 0x40a0f21731e4e76ac1068eb57dab72c1f131c758d357dd109987493b3e2a3be674cd58e9b9e2b66ac36c77a8e1de2ddd314712774c9f85d9b7340c75cc73879e2b43e86c4c686c793ad5f6ac1f136c24e6db56afc2e3567cc56c2dc4fa666ae1766cd390c8e992cab6cd86ad5f15b66e1773df510f1932666ac206a39ab72d5f11311351c999d366d99 (by decide +kernel))
-  have cw:aa (0x1000000000000000000000000000000100000000800000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf679df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 7 7 14 0xc99733a6dca1e0579cf56ce9a2618136c88a661aa8190f1ab2764a426640c9f69d737d44a5d1049df356c6653311321e1b627c889f6d590e8778939b70bba673d9b0af8f675864c40c4a4eb73d470e91b93a23c8cc8eb13b1d164c9f44c34e74836d0f04fb4e745034e44a4eb5cdab11524e3f2c990eb9e40c4a4eb74ce7 (by decide +kernel))
-      cx
-  have cv:aa (0x1000000000000000000000000000000100000001000020c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 8 8 14 0x16e0f24389f7cddd20b43f02844c5190f9a63adf308998e24e518eb0eb0889d2664a343c6acee87750ccb213b22bca69c16a38c99069dd0fb1d33bc3bc7d93e8a81aa15c79454eb0a38f63ba0eaf290e27674cee93e69be61f30af0871364ecc71e4e904d8f2758a389f34dab0c993377482df5222ccbee1420815df834fa81aa758a285790f05902c368a50f774e91e41d2fb96b00f26a90e1e582cc351c4fa2a22909d9e521e0b51cee89f274d36dc0e9136fbc0a7741dd1e4e9796170749d607cc8aa389d93e69885cd374dcf (by decide +kernel))
-      (ab 7 8 13 0x7973422a87851de534c2761e5744774f29f2a38f2828a8a4f9a6f39cf6e40d374e0d24f42eee81a6e9b9a0d5929734d3795d157c73c9d84e84e93e08710327cd379ce7ad6021c793a56b2762d64ed750eb73d0f10fb5673d0b8f9a1739e8aabefa99913b1d343c2764a4e95cc40c7586a83da53059d10795ac1297d4e943ed5abe1f54324ed730fb2063ad5f1f543274d0f73da5 (by decide +kernel))
-  have cu:aa (0x1000000000000000000000000000000100000001000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df2f33c5e6787ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      (ab 7 7 15 0xf281a6a2bce0eb515d305087c4c71e4e9a8a4a5cb0e995f10f0d59d33e4d3086cd598e698f89d30eb79d0f3f23ca8ebaba2e680ae39dcb51494bea08784e9d6b993335674d75094a1b57cb99d37d5a710f09d3ac43c75ba6cd8748a2874cd5a061d143263a663ad5f1333a6738f24a5a5 (by decide +kernel))
-      (ab 7 8 13 0x24f4a4774d3ae641a34e6641e5297755f00ae39de716b77415c73ba6a28795ab3ce0db1452dd732d62b5dd0bac8ae9b4e3cb7209db4e99873b56252e9b4a0b736e252a382b84543c7387c84508708a87b4e3cbea1ab814ee9d31ce7947c87c9cf22408728e69d0bbba7d47386ad14a0b21c51a1743cd505751421e39cf2c6234e3eedba1b11f18e26c73c1610e15c64cc71cef981ed471cf0bbba7d5291e59b (by decide +kernel))
-  have cs:aa (0x1000000000000000000000000000000100000001000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df2f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 7 7 13 0x7cc432744d33eadb887b9eb5879ce7b9a1cd09d1a6f29f509d3ae1b57d933361031ec1eceb5cd4703727d5e757d930dc9f569d73336998695028f266c1464a4790a28afa52c98fab4e3ee24f0f99342ecd93b228734fab2669c51d9b73dd3 (by decide +kernel))
-      cu
-  have cr:aa (0x1000000000000000000000000000000100000001000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      cv
-      cs
-  have cq:aa (0x1000000000000000000000000000000100000000000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      cr
-      (ab 8 9 16 0x759cef3839de73566381ab27e173a2fbb9e15f1cee58acbea1f5080905ab643cd51e427ce76e4acb4e0e6c327d5a77e409f07b05127cb9ad60ef43c1541ec790a26984e9d70da8e0438f2698eb21e39c7d8508608d327d136ac1421824f9f64160a24f9a6adb721cefca8a2d643c13aa39a62e62b2af843e1b1d6a38fa9f15ac18635674cd321ed38f8863ab2af81ecc739e39a87a8e818f23ca7d43a651cd38742be436a387b3ad5928428e73c44c698eb79e1d39dd110f66575 (by decide +kernel))
-  have cp:aa (0x1000000000000000000000000000000100000000000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf679df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      cw
-      cq
-  have co:aa (0x1000000000000000000000000000000100000000000000c00001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 8 12 0x3c90e27c80844c75a1e13e404ad8c991131df766c445cf73485c664d5a177dcd3882df756c57c6661f47ee7beac090c9991f939ad38e79a73f2fa8d390e8f3c3669df5745751111069f54321e743c75ab6c0a520fb35685d290fca177d4e99e739d59073885cfb9e71d6508e731d590c11331e4d5a171332193ad0bbee94ba221e86415f7de0d3ea3ea73ab2129875d173da5 (by decide +kernel))
-      cp
-  have cn:aa (0x1000000000000000000000000000000100000000040000c00001000100000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 8 9 15 0x3a2b993335674c3ce6acfb795b9043e2b416dc85b8305030b594263815a2756b82d0d9a615a28e5089d3ad5f22b1470d5a8a3e56b82d0da1f0c82dc77a1b1058ef0ef86ced31cfb06ac624550f16b0ed0ad13aa3851d730d50d52b5ab5ae0b21d86c23f0eba669834cad142274eb74491448a4e8dfa452b60b24586c5ac9161b74df90d53ce73d837340db31c35715a1f1f186d0f0d5c1687435687a1d86cd324539d450d589d57c7385090f1ce2761b21d21d86dd13ac4cb1fa457e443c5ccd33a66e5811813f23a27e50f60df5 (by decide +kernel))
-      (ab 7 9 15 0x432e690e843c79c63abe60e1b604fcbea39a0c7735cb03a669bcefcb72073cb737f0c9b93f2878875e707e6195ad0eb7e698f28c137273beaa28af9f515f0878c13bc3acb70779da0d54e50f1f108f9aa3ade757cc703e96e10cbeedb81424fa2b5cc95e1b79c2e6274f96fc1aa2b60b6acc734d6b3060c19b6638eb03e4d56dcfc831cad0a123e6ab5669818e432db90cb7e699833b44e4d543d47735d1 (by decide +kernel))
-  have cm:aa (0x1000000000000000000000000000000100000000000000c00001000100000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf47ddf0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 8 11 14 0x818c990317f4ccc721e01d247d7351c77c94ab610e51c77e0b43e9993acd9a660c2be60cac8d583a59b34c85cc99cf43d47355151471e7356229835bf118b723e31483cbf273d0f07e62b3967d5e722b6fc21ea3a2a3a2f8abe63856831c2dd4739eaf93a7583b5ab3a602b5ab744fabce74d6b1f515a15ae9835456bce15ae9ba2a3843e86ce9c8a8ad471d13ea452914e993ab5b7e6981bf3a4769f66390f08a5bf3a673c9d3ac7ccd58769068510777e4e7ad6df86fd931ab37e3566fd1f7cce7a8e3f27cce7a1774cd366d45 (by decide +kernel))
-      (ab 6 9 11 0x6ac3ec738455b734d9308a5b756d9b22939e452699330454eb1b90faa4551d6b34df32054cda73561ab2b66a89d64d5f (by decide +kernel))
-  have cl:aa (0x1000000000000000000000000000000100000000000000c00001000100000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      cn
-      cm
-  have ck:aa (0x1000000000000000000000000000000100000000000000c00001000100000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 8 9 14 0x30616e73c57df31d6a29da3061189f53b4e9514ad05fc85d933eced28a4a41f67692960cc10c71bf3a6462d58a3a725650308ad0fb4ef98d38f29d15fde703d8f2a0d2197c4db69ca3c1673c1a7604bf9b656422a4da8e63a660c7564e8a1760c3a42bead9733a62e674c74d5f6ac5cc37269e45146e9b9e3727d50c9e53a2ba959284744fa9f912934ef99e742e245865cf60d0f3541cf3563ad453b45d4bf9833046ac9999306ad7f10d9823f251b265cc73dd33063e8d59d30ba98ec998326e45354e7 (by decide +kernel))
-      cl
-  have cj:aa (0x1000000000000000000000000000000100000000800000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 7 9 13 0x39a899732665a9831b6219276df9831451f30fb6ac999831733070b98e73d9b3b428a454ad44428a3726fd151132e6949831f4e71d32661934ec44c75abead98304ccc195e8986d98340c0db23d031cf1933bca3056cd5946f28dfb9e8998343c1333e6d383ca87b4ef39de2666ac7950f2dc638cd98373c2064edbf1031b6d5c2eb98794e79ab44c226d5ae660ce73b4d5 (by decide +kernel))
-      (ab 8 8 12 0x2770b83adbf5144a48ad0fa6628e4cce99292228a8445bf2316ac8c5cf5159b115b7e0db1d646269a8e23177d3366c81434ed58df9ab85d156e5e51e53e673c6e46d93b1ab1b6afc2e3567cce78f29cf85d9b34efa8e99830a3a2633622715a66206c1abe0fca8e818eb063b363ec75a662666aca39117cc73c88b068a8d58a3b961113eadf9473a6b58898eb1a644434c89b56226a39d366d456648c4889e51e51ab0c75cd473061bf796197344cc5cce9b4e1d62b64ccd5088ba6d3bf234ef2b723061bf3b4a3a8a2b61ab51cad93357cc1b323f2795a77d575 (by decide +kernel))
-  have ci:aa (0x1000000000000000000000000000000100000000000020c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 7 8 11 0x604ed07cd9b063c1618ef9a1739eb99daa28cda191391990af39ecd8e787d27d13079205416db922b9e0fa1e49f2728aabe0f29cf2e631c64ccc8b9c2e519da60c7d43cd50c9a1757cc19e51733064f8cd9d30d55cc73d8343d29 (by decide +kernel))
-      (ab 8 9 16 0x13b10357c57c1b743eafbe619957e0b454ad6e41a64cc7590f7dcef8d59111937cc0c318e43826cc71f349c9f0793725b87587598e30661a8e445df82d151933e70bb361f309d34d451f941687d1579440a41686d0f90f664ad07b2e61e61711528a13915aa290ba2aaf90f1f325985d9b795f56043badc86dca38eb18334c2b50f665f53f2043e1b2dc0ad1429cc36afbea11f0d54e4416818a151c274354759f52b450c36af81daf3c5687c0d52b44eb7305922c363ce3ce7e61b1f982df55cda779575 (by decide +kernel))
-  have ch:aa (0x1000000000000000000000000000000100000000000000c00001000000800000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df2f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 6 6 0x2527d433682d99082d9943da5834336c08c0aea695cf (by decide +kernel))
-      (ab 8 9 15 0xc9bce0698eb64d290fcb268aba611574dcb0d3075c1a034d477cc4ee1739f06c8ac9b7e1e757c85cdcb7e37ed3bca1734cc4a5d3129222dfb4a33273ce987cd471bf0f2c2e3cf0da8ec986650db96999d357c74c7c4dfc2e73cd3ae6fa87d5291f517381440a5cd157954707d5bf2b53309d39ee9b36c08604fcb26444e9874df91e71d674df509da1b21b3a6fcb9a15a3ac86c6a8eb7947d58157c13af382764586c7584ebf23727d5815cda70e9c0a39e74df5040c88b2610364c8893b43dcd7e59951c64c7e46e4fab02d38dc9f51937e5994cd75 (by decide +kernel))
-  have cg:aa (0x1000000000000000000000000000000100000000040000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 7 8 13 0xdc88c5cd3ea16a2b5b943c3ca3f2e6887c75c8afaa1e21e445bf076921a1b3f26048c50c9f56dc9c96e445a75cc2b4758df8e995ac9abe8f8fc9e5118a198ac3f26dc3e86c2d46a90c8d58c5cb1d60faa1934ced1f23ea8c4d51d6b5b9a3ea3f243ae7b3216a274f28796193ea56847c4461b27ceb64d5f1b93ba7d4774fa905a1b0c71d63ba8649d8a41da274d3875e52197e5935cd47 (by decide +kernel))
-      (ab 6 9 11 0x2312313ea21d7d445619794fcb2623e4543567691534c3b48a9423ac37e8793a13a2b5f90f2c6213a74cee9f93cadc8dcbeac0b4e2310ed1ce43cafc570287595f7d47d50c83ea2230cb263ea8650f735477e599 (by decide +kernel))
-  have cf:aa (0x1000000000000000000000000000000100000001000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f73c1e67d7cdf6fddf2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 9 10 0x11f085d4722b42edba8a69d730d39152b55f08f96a1d64ed1501a6db9dab9817347e0b69ce9abe0eb326afa2a56b72064cd318e40b15a8e8a8f98c9c368a418e5089d82c4b2f98c9c521422760b51d4542e42e0f24cc72c75a3ed388f8eb5ac3e619972c34c7593a34e3cc168fabe0c99daf98a38372ef9aa4a55f82c3a651d5f85d152b59b (by decide +kernel))
-      (ab 7 8 14 0x28e64c0ed5156b6ac4541f634c878eb28ea2ad6e98b98e9abee585140eb6dd455cc1aa147454eb64d5f835bf10fa1739eb986dd05a1f47ce7abe45603560b1d6afc1a40b18a1f39ea38fc922b7273ced057d4739f18a528a83ac69be673c835ab094514be618e49d11835bf16b22221e3ac41afc9a687d0b9cf51dd35159b (by decide +kernel))
-  have ce:aa (0x1000000000000000000000000000000100000001000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d7cdf6fddf2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 242
-      (ab 7 9 12 0x42edf84164e57369c3566fcad51457c51c28e75abed3a2adc905a1b34e85c50877c998d31d6af93a0dcc1664cd3a172843730599320b69c2b44dc2e3c9290871bf2665b84a55f27c04389f77cd357d47275150c99f343615e1ec3cc166a89d0d320d6fcad5159b (by decide +kernel))
-      cf
-  have cd:aa (0x1000000000000000000000000000000100000001000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67d3cdf6fddf2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 4 7 6 0x4540b76adb93b48885b8f39d35ad29 (by decide +kernel))
-      ce
-  have cc:aa (0x1000000000000000000000000000000100000001000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fddf2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      (ab 7 7 11 0x1a71d36ace796a21b794e7a8a10da1f6accc9cf2b59b02b4795144e877dab0999ab85cd3be65a90ba1f11f64c15a3c89d69c948d59bf0fcbce85d470eec16d38f99bf079112d5a1766d4534ce7ae60db1d63f24a4e99a63e687d0bb36372795a70d31d679ce9b9e105a171936dddd0eb79cf9a3e73d992b55f (by decide +kernel))
-      cd
-  have cb:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fddf2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      cc
-      (ab 0 2 0 0x0 (by decide +kernel))
-  have ca:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      cg
-      cb
-  have bz:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df2f33c5e6787dcf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 8 11 0x8783a62bf059cf664354c98cc92918f05918b9ecdb9a0ad5cc6655f39efab02118b32e683ad9939efa857c87beafcaea2224a42b4faa197e5a5 (by decide +kernel))
-      ca
-  have bx:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df2f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      ch
-      bz
-  have bw:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      ci
-      bx
-  have bv:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787dcf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      cj
-      bw
-  have bu:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      ck
-      bv
-  have bt:aa (0x1000000000000000000000000000000100000000000000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      co
-      bu
-  have bs:aa (0x1000000000000000000000000000000100040000820000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3e5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 7 8 10 0x43e0d3ea864b70c539c51c878629ce4d8df8749069f543262ad610cbeecd9bf0e95ac9b31c1ba818e70db3370c8af8fb90fbf2cd9f61f93a43cf0c9da1ba1ba898899cea3b7e3ea0f93ec3a51382cfcad63a22262be66d1f86423e7455f21943ecd9f634e1d13eaf39ab44d6b06ec32dfbe6579cf (by decide +kernel))
-      (ab 7 7 13 0x9b6ad476fc3f2f99ab5ac1ba3d87d5e736c28e4d83be2b1ec40a9c9b6efa661da8646e879cd5ad63ea34f02a66864d52192d43eaf3a191a714713e39d9b03e8ae7d56b6ac5ad0cb9e62a521112526e8a3840c40cef1ab39e64c9b51ced2d60ef0fa0c728e5a82ea6ac6939ea3a724d9ba999aa0b5a8e1aa998fa628998d560dd1 (by decide +kernel))
-  have bq:aa (0x1000000000000000000000000000000100040000820000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3c5e6787ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 7 10 0x16b1a73066fc64db91bf28c4d874e0b39eb59aa51418a9c83e61f5a73066d84327d5f31f537eef89cba2579de1d226df935533 (by decide +kernel))
-      bs
-  have bp:aa (0x1000000000000000000000000000000100040000820000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 6 10 11 0x1451d22526e83e4c1ba20949ba3a942638748ed02dc6dc7b1bf26d813a22524f9ba999aa09d9833b5d1304604cd98318169c1ecc1ba21293ecb598339cc5 (by decide +kernel))
-      bq
-  have tt:aa (0x1000000000000000000000000000004100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf67bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 7 12 0xad9473a621f43221943e310f2768e9a8e4da061d143e9990318126633281ab619928b0f87c918a1916b744ed231432949ba1ab3e44324390c93e9498a7da4e1ba3ed3b06fcc70b59334e4d58341baf98a3b561da0f274cc516b0bba23f220d31c7e4dd6ae1f088c1a0efab6d58fb94764c56c2b52728ef9836c40ced56ca3c2ee8b328986d9111da374226768744a14ccd50a113369c2dc69ce7ad651dd3314eb (by decide +kernel))
-      (ab 8 7 12 0x7c8e89aa3f218a4060d3ca818d39d615b0ed10e15dab23ee8be6080ba26a90c9f21aa1aa939463a275ba6b58d5875ba63a23ac3add369cfb106a4e2d6759333a628a2225aceb0fb2061368085a911101355130e7ba6103354638818fb08895a89b32f9ad61aa64c3e488be635664c355332221997cd6b27ceb835bf10305a90356d130cca2699889a8e44432674c49dab4a43544a457a26999b609cbe66e8c50fb2069382bd9944d6b1110dd1aa3153306fdf313e6e8c55aceb7455f (by decide +kernel))
-  have ts:aa (0x1000000000000000000000000000004100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 7 9 0x1ba8190f16b2222231598e1ab79caf19b20d10326cd549c9d84a4dd3add1 (by decide +kernel))
-      tt
-  have tr:aa (0x1000000000000000000000000100000100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c5e67d3cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 3 7 4 0x76a261da75945 (by decide +kernel))
-      (ab 8 8 14 0x24e4eca28336898eb6656b181087b7e1bf44d5f1cf0c135673d135ad450514b5933306638c53ec5acc18136818eb0af44d9966cdd744ed044d9b0898eb27676b7e0fa1a46ace78744ed18acca261ba3f2516451d628dd31d160d6b43c0ed6fd031d139eb5860d6b04d81a4e956cc19da23e3156b40d2707d0dd1e462a6632606928e4d8c0b9ecd98309399b3064d9476fc3a23a2e79836656b1df0b57e4375994cd130744a10f23a273d135acc18794e8942999d6af9aa1d10eb6fc28eccb368982d51360c3a21ba3a2768e88eb3159944c3ad835ace7 (by decide +kernel))
-  have tq:aa (0x1000000000000000000000000000000100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e1f33c5e67d3cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 7 7 0x222af857a661111da4ccdd18a758878375d13ed3b (by decide +kernel))
-      (ab 8 8 13 0xeb51c1011d656851d993759b6fc2527dba6043c75c0a89b363723ea81abe07b3b414766ced26c2be768dd49c1bacd84d8b51033755f44c374eb6fc49c6fd130332dfa050d58e8c0a93902b9e4fa2676b3615f44c49c49c40d1357dd10875d344c44e0566cdb3ed5b0899b92456fd0f102b366fc375d13ed3b1271d34ec665029cf0db13e758136639da9d874474502c626ea4ecd80fa6e9f640a27ced1d121f3a257902c1a6d8f29f9102b33069068779aa444332579b6e8a26118c16c0a050a136c31c664dd27ceb57d33 (by decide +kernel))
-  have tp:aa (0x1000000000000000000000000000000100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c5e67d3cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 248
-      tr
-      tq
-  have tn:aa (0x1000000000000000000000000000000100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      ts
-      tp
-  have tm:aa (0x1000000000000000000000000000000100040000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      bp
-      tn
-  have tl:aa (0x1000000000000000000000000000000100000000840000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf47bdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 7 7 13 0x26651c7447d83e27d58140c43e564fb49d5b0db14727c7448ac9f7cc72c6e4df9f5604e88e894727d933ac0445f16fe2b66466472d4511128ee8b2689835674e1f37ec088886a8c9a266d8889473add14cd5f1cb3a213610f0f9136fcd3856488b7e69c69dd13ed3b0ad8fb2263add113b2be3564ecfb56583 (by decide +kernel))
-      (ab 7 7 12 0x2762663ca9d9f63720dca2640d5b72c72c665b90d5911815d13ec226a286acdd5643266eba23cadcb7e60c79422628e444eb875d14cc40c44c664ef9363ad9303e4819113a55b0d3b96898eb6fc1f13566e8c5565831d130634e3a2cc98344c77c3bec09d14e46ada73ad337d55f (by decide +kernel))
-  have tk:aa (0x1000000000000000000000000000000100000000840000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 8 11 0x2665649d83ad471471b728e7593b1ce2763adf56fd4515f0e76fc57d3303ea4db7e4cdab39ea38738ed039c9b47c47c6ace789e4fa8e0c557c315474cceb0ed4edd11f50c19ba39c6d860cdd18a7dab2372356fa8fa8c51f9081ba262ab2c18dc86dbea3ea60dd14cd1307d5813a428a74874583314fb0dc9f5605334ec1ce6284e89f4447942ddf5372306629da0510750a21e5f5605333ada7 (by decide +kernel))
-      tl
-  have tj:aa (0x1000000000000000000000000000000100001000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf67ddf1fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 12 0x7691f06de2b44d5f11f11f23f13936e3ae2b7d51311f3a619b0dbabe1da28d0f1d621e63c5689c0ac09ba07da3e40c898eb74443c2263ad5f21efab026288644fa0621e51c43c758f9857e2b3adbf20b66c3e621ef8ba2818835f343a3a2a38e89f54321aa18a75856be706a1ed59ba43a865cf44d45 (by decide +kernel))
-      (ab 7 9 11 0xb51f639643ecda8a37e43ecda660eb8ac24e76911093c0a998c98814dd1932d62b0dd16af99cf51d9b12728ee5a261d106fcfab02818dba2715902851c6da8ae889cbeaf9869cdb04ec564f9d6af83b4a3a261930449b63b43b5476ad130f99da81a8a46287cfa851df321f28ee99118158166d5b (by decide +kernel))
-  have ti:aa (0x1000000000000000000000000000000100001000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf67ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 6 7 11 0xf636cfa8df9f527d0322608996adfa1e15f44cfb56c47c44c8f84e5f108fa73069f57cd0f5ac2b605b9123155b44d3902a88909f315ab02a8c54e5f308713ee9a4e09c96a8984d8769f544d0351d9b (by decide +kernel))
-      tj
-  have th:aa (0x1000000000000000000000000000000100001000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 6 9 0x3ea2b62267d56b0ed26c62a4e3ac9d821f158fa31559 (by decide +kernel))
-      ti
-  have tg:aa (0x1000000000000000000000000000004100002000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0f99e0f33c9e67d7ddf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 258
-      (ab 7 7 10 0x3ac4a488a264edab0b713e13e75876a76445330d30769a6898629d61d11d187c87cc744c75a66a3835443ef996a9c8266759aae98222df87d529222d5a2616b3541463acd54a488ba63be999d21aa444354871110fb2229cbe64cc2666aba60fb4ec9f31527 (by decide +kernel))
-      (ab 7 9 13 0x101514404d5075bbe628745150b70fa89f31c3b5d12b45aa8a3be13e34c18e34d472840552843ca8e4da026a824e4384d8871d6a389f77cc582c7c45148a8c57e61f6ac7450f8d58a2874a2adfc1a28a26628a698a29f5375d113311540c9d8514d316a8998e15e1ab44cfc9a63f28ac3e0e91428a8c53ad471e53ea1d24561f49df3 (by decide +kernel))
-  have tf:aa (0x1000000000000000000000000000004100002000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0f99e0f33c1e67d7ddf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 6 7 10 0xd556c4fa261da9d9470fb2221de3edd31189aa462949111f54e46fc9f44d2709d051314eb022a314fb21f15ab627618e89874d4522a8189d94534c314eb51d01 (by decide +kernel))
-      tg
-  have te:aa (0x1000000000000000000000000000004100002000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ddf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 267
-      (ab 7 7 11 0x24e24edf86a9152053147c4b556c5cc26c6e8c51cf22b26d7340c6fc62840cdd27d1303a48a9f56fcf88d5c0a8996aa383567e55f2228a86e4db13e0fb49d39815330e90e93544a44f98a37227d150ef11540c8153351dd3 (by decide +kernel))
-      tf
-  have td:aa (0x1000000000000000000000000000004100000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ddf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      te
-      (ab 6 9 10 0x13b08a8d54edbf05a85aba2514454629d6a391588aa226e53b5cc1297d4c51330b5396899aa1bf3a64a61722b73c8ac2666ac3e93a2a106a062b60ed2030693663b7e72d45133115b56456e7a2a3a27d4c53ad5f (by decide +kernel))
-  have tc:aa (0x1000000000000000000000000000000100000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7ddf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      td
-      (ab 7 8 13 0x6e8cd8749ce62ad60dd66dbf0acc0a2d662a8e0e91aa45413a13a4389f3ecb598a8159b56c3e6df8b588a8c53edab1138155f102b3640aafa66073cd5a26ac933814356af96b7d5f11a728a16b42ed58d5933814d51bf06aced51485c3b43b4999aa9cc0acd8fa8f99472666aceb69cdd15b0e76ac3ead5ad64cc4e44f9a715b6e60531573 (by decide +kernel))
-  have tb:aa (0x1000000000000000000000000000000100000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf47ddf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      th
-      tc
-  have ta:aa (0x1000000000000000000000000000000100000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d7cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      tk
-      tb
-  have sz:aa (0x1000000000000000000000000000000100000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      tm
-      ta
-  have sy:aa (0x1000000000000000000000000000000100000001020000400001800000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67dbcdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 7 10 0x7cd0bb4a026c7944c7596b51c31c75beed581d25649493ee6831c758e989b1d6ad8578eb7ddd16944a50f8e891fa52fbbeadb90c8d2a52744744995297d5cf (by decide +kernel))
-      (ab 8 9 14 0x3570b8dc9d1139775e70511cb1d6fb96b51c4e4a38738eb74dcf0eb15b85c43e619cb2d61f72d673c793ad4769413a618514949860510ae618f21d4514758f613a4f91581e50121e3e4695031d7198d29113ec695337455f1d134a9db6e063b563ad6b030d0f09b3adab2053e6afbee1a61ec4ae949863ac0e956cc30fba8e3d8749452dcaf13a0f27440f2d5a8a1a61a6638699862be99ab64d8744949a60a29293ec7b2bc64c9d27db713b1d67d469494a0209d3ac5153b9148649d8e99d67955b73d9b (by decide +kernel))
-  have sx:aa (0x1000000000000000000000000000000100000001020000400001800000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 8 7 13 0x4ec7b306274565228eb4a421e3ac871111d22b8768eb1ec1443d93ea2856427e193747d86983a89f13a8198621e20269a76081929284dd13a75840c751d618e1f9416ba9ab43c3a4c19d64383a93e1471b93eadb89f34c758948f29f53cea3a063da26fb90c8898eb276e883d87513e0ea1d20f6819b91e5137742263d8eb0e90799153b7d5331e739e4046e4758e99ab0eb73e0d0739291e5dd0814d59e718443c949f908792982de71e4e7a261ce7e4e7851a1e9d8309d6fa9d213a0eb745a510f1d6fa9cf60d6b (by decide +kernel))
-      sy
-  have sw:aa (0x1000000000000000000000000000000100000001020000400001800000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3edf6f9df0fb3c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 7 8 11 0x2766ac1d46ac7b1d34ed331e539e1da41689b560551ed335ac5aceb81474c3e6ac8f28f295ed58f38af35636e2454ae3cb57029d276a8a0f21ab1e5e501ec9d9aa74c0aba81ee0b0ed1b6818794af226d590ca1f0d582d3307460b1d1432f39cf44d6b2451461d31d182caf4cd3b1753ada506392c95e252699b606aa266da662ea03d9ab05a1b43289ad64167e4998ba93315e43d6b1751d35147e49d9153b1331da44413a5d4e7ad64ccef3adf5 (by decide +kernel))
-      (ab 6 8 15 0x1b70ee89d8cc945ab51c898eb1131d6b583ad45175087df930c9d8eb515b704b30b9d356cc32d63a69d8769753a675beadf8b5836e1f34e4af83442ed5bea8663315b87c7593b1e7252b58e8929432e79d36fda5 (by decide +kernel))
-  have sv:aa (0x1000000000000000000000000000000100000001020000400001800000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0fb3c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 8 15 0xe99e50735f9515f340a40a40a6986394509f0fca05734fa89f6fcd344c0808866293b4d31dd40d457dcaf07693e75b56a3837ef29a53ea24543ed295ef9922876bca3cad28fcbead5831c7d4514fb0308798c5132bc3ca5791334dab10f9f52bd330ac8db13e3b4d313a75c0ad39059591a60c207b03dc62d3c0a5087d518b4a3c89f1331d64e918a8a74b6e1d64523a718a8a12943275b4a1d640a4a422545914275a7795cf (by decide +kernel))
-      sw
-  have su:aa (0x1000000000000000000000000000000100000001020000400001800000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 7 10 0x274f921f73413b02aea1ab7dce788646dd7539e898769331331cf43cfcaea9d8768ef3ada77d436f0d85bc1685ce784f8fa9d1432db90fb563570b8e89f573cd508c50c9f56ac7dcfab9e898eb4a5a5 (by decide +kernel))
-      sv
-  have ss:aa (0x1000000000000000000000000000000100000001020000400001800000000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      (ab 7 7 14 0x1bf10fc0acd9830d31f95d4c1ba26a823151cc334d290a38c772ce9863b6e1da1a6a3ba20e99a618e43c74cd383475a8e1b7834ed6fc16edb876b7e35604fb7e69be621e3ac7ccd381413e69bf273d473a6cda8ae6896466cd59a73b50306dcd3cb26aa663ce23326715c2e638639d61d134ebaa1e13928a5b84e4d551cd3866ce98e98fcb3660d47915291a74cc336a284da7227c6e51f8eb69ced34df507457509cba285d8331da5 (by decide +kernel))
-      (ab 7 7 16 0x66c7761f075918a1f44dab39ea380d230d0f8eb8144d8814a39da3d89f66c0c21e4c327628e326768f627dbf6dc7d5832310eead61a676b723061472746e4610f322bea37240b189029830690f322bea77b4e6a851c6fcd589db4e1ab34f02902b9ecd81e42b702b3718b6e76b7240a7d4ad8619d688a8a16b69c06aa1e36e69c619a702843c30cd3815e58c59b2317d529 (by decide +kernel))
-  have sr:aa (0x1000000000000000000000000000000100000001020000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 86
-      ss
-      (ab 7 9 13 0x99a17051cd366c34dbf834fa91f8d2c2ee9879d0bba60dfb260618f6698c76ad4766c814fa91503dc0b19b6f158fab06509aa0965334e496499ab60b728edb818ea2c1a80b9a6a874d0134e1cd3f2c983f2a2b9a27db739ecd93a2d4e9 (by decide +kernel))
-  have sq:aa (0x1000000000000000000000000000000100000001020000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      su
-      sr
-  have sp:aa (0x1000000000000000000000000000000100000001020000400001800000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      sx
-      sq
-  have so:aa (0x1000000000000000000000000000000100000001020000480001020000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3cdf6f9df0fb3c5e6f87ccf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      (ab 6 10 11 0x77caf8790d27485a89d51407b3b6310e927415e40c2b4d31d6768878af1d63ce81448a57c3e698578d31d6afad6a2bca3ca1423e474c0aba875b4a3ca5d4af8964e92665acb70b73ac0e91f257caf1d6a289d915f5 (by decide +kernel))
-      (ab 7 9 14 0x6a9f54e5d15d45d4a2abe0c75d42027c83f30698e3adb751485df56fc1f342f0cb7ed282d61d24fc0a6947e5456dc5143a269c0a1e58a434cfc8ee88088973629515ab07696a694fa84f8b5219914d29f54a42193a287cd30e8901734c78a5457cc09f2195164534a40a452a28d59337d4d2a72fbc2edf80f913e3ad453a4b713a13331c28a5ba1e5a89c83f287934c3e08977442e82d0f913349f927dab514fa86ad45102a1f51539794d377d9b (by decide +kernel))
-  have sn:aa (0x1000000000000000000000000000000100000001020000480001020000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3cdf4f9df0fb3c5e6f87ccf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 6 7 0x735df34e1ab7dcd3bea2663ac5acefb56d2831c759f70c716aefba20ed13b029f569d75 (by decide +kernel))
-      so
-  have sm:aa (0x1000000000000000000000000000000100000001020000480001020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3cdf4f9df0fb3c5e6f87ccf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      sn
-      (ab 7 9 15 0x45637e13eefc1a13e4d9aa0d286aaea60cc743c6e4d32b44a4e58a2831d45835bf0df82230682d51185dbf51411528a28a4549f34cad13a3065abbee688c529106a052b42b53910f1d637e69c3ea2bcacd8949397d419b4a4ad0df9e787cfa919a1743e8a4af9df66cb56e422a37e7e5756e4fa8514ad0df9a64e9150df96e1bf2b5229a70f86a8d37d5e569ce9 (by decide +kernel))
-  have sl:aa (0x1000000000000000000000000000000100000001020000480001020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67d3cdf4f9df0fb3c5e6f87ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 7 13 0xe91a6cd98309c8355393e27d479306ba92904389f3a5455ac3ce27d6b69c33621940c75b6ea28db8e69e53ea695e74a44cc1f24a5b70f9252f3ad63ada757c0d36dd9b0eb69c66c40a08a15dab66c2d494b06e68758284d5146f399b10cbca0873a5450a15d4c1b56b5a1e2ea31c0b593b69d75374a307d0c26989d27ddf (by decide +kernel))
-      sm
-  have sk:aa (0x1000000000000000000000000000000100000001020000480001020000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6f87ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 5 8 11 0x1f534a34a60e45106b7e7d44526e813e69915834fa9aa2d59b73466c5d4c1ad6629a7 (by decide +kernel))
-      sl
-  have sj:aa (0x1000000000000000000000000000000100000001020000480001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6f87ccf8799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      sk
-      (ab 8 10 15 0xba8b59bf336a2bba37e42ecdbca0fca59515b739e37f0bbea0e7ad66fc18adb82bdab37e1421e42843c9cf34e051b75ade566d4543c7583553b1293ac1d643e0b3f273c72c7587d5ab22a8788a60d0e91a63adf922adf8d59f91df454454eb0b73ea40a7d4fc8fc9f54a4ad22a25262a1ecdc5635673d831f90eb7440c727e3f3f273df55d418e315ab2ea2525186a9159291aafb8df915bee355750c1bef0ba0637e37e57a661452b44e4a29293745d4c53ac514948a320628a4a4eb73da526d01 (by decide +kernel))
-  have si:aa (0x1000000000000000000000000000000100000001020000480001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 8 8 13 0x2665ac1aabab7e0815df31c75ba23a694b0621f3bef9840af293a13956c306f99296944e9ba15b13f0290293a62b6e3e240a99c2ecd8e68dcba63723cae89f579c79422ae68b52450dd3ad297cc22b1b99145abf2a28a2915794fac2edf8db827274cf8b9adbba23f2dfaeac987ccc19ba22942edf8748c5815e510c9d137436c9db721ba432744dc98a3724e9d648afaaead3837462b4a34a69ce99831f96fe451d32293a6df9830ad8eb74c81485dd30e9a17915f54a59b735cf (by decide +kernel))
-      sj
-  have sh:aa (0x1000000000000000000000000000000100000001020080400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fbbc7e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      (ab 7 7 12 0x39e34e73cd31d639d0110134a043e0b1bf7e4e92bc1aa748dd3adb756c774e685ae197d40a33b49f0698c543d6b814354864c51bad2866d930b58eb374d2b6e73dbf0758d3514794e69f53145a8dc9f5695e70808b587791166c404d33ea5687cddd34a7d4759ba73dbf69d291a519b73d83 (by decide +kernel))
-      (ab 7 8 11 0x1aa0ed3066a85a8e7b06949ba07c8ed3ee0b21973c105c0adb83ba6d8568fa8f276a730b9d2cd834cad19b0f2b370b856ad642e5a9d20ed6fcb58b590b9dacd9ba2d662936a286a8dd15a0e91ba452e7a8a0ea60d292dc66cc18189835ac3ba834faad660cb7314eb (by decide +kernel))
-  have sg:aa (0x1000000000000000000000000000000100000001020080400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fbbc5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 153
-      (ab 7 6 11 0x639a72313ea948814c70d28cdc0b189f54a5390c73360c726db70af087e453ea416d295ed38d28d293edba2640a274948cd8c54e427da73acdd0c722a1b969d75039cc520b3744d9aa3ac094c567460b79c3cf158629d6d398ed28374629ce0ef18a7582d664e2b26c5d4629d6f398e22625275b4e19331e177d501 (by decide +kernel))
-      sh
-  have sf:aa (0x1000000000000000000000000000000100000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fbbc5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      sg
-      (ab 4 6 6 0x1013a68a8694ba9ba1a53eab598a73d83 (by decide +kernel))
-  have se:aa (0x1000000000000000000000000000000100000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6f87ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      si
-      sf
-  have sd:aa (0x1000000000000000000000000000000100000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      sp
-      se
-  have sc:aa (0x1000000000000000000000000000000100000000060000440001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf7f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 7 9 12 0x1f70e9031d639c2be51c40c62831e1d44c758769ced3bcadc90f843ad3a264f84f89b4e5f51e53eae883551320618a758186a3a2648a9d8a39d6dc9f90af8d590f0d313680a8e4ec28e569d62224ec1aa808c551d134e5d17342b434c6093e3ea4047955b3f23721867484db567e51310f06989b86ced09f13673a7643a3a427c4d9da75a8e445bf (by decide +kernel))
-      (ab 8 8 15 0x3156b1f50768b543c43c3a4609d6dbab689abe09cc36818eb1f709b27cfc8fca1e3f273c87bea21e7e426c7349f7d4eb4046e4372ee8f889c98a69cfcbeab5815adc8b518ae89f973469c2b4628b51d6e687e5a71f52b462ad6af8f283728788098e15a274eb73439de58a43ac374404d309b39c75b570e86ae1d7d43ea808d39d2fcb7e1f54321cd0c29c8eb27cfbc3ae7a2621e3ac4e4878eb74440462bf23f23e2db8878eb3f221e3adf574c3ac864e9bf2e7ad621d07493a75bea20213a748eb7e5bf3bd47 (by decide +kernel))
-  have sb:aa (0x1000000000000000000000000000000100000000060000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf7f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      sc
-      (ab 6 9 9 0x8fab63bda73f211f2663153901aa3e8c54e4eb51c0ef51c629d69dba22be1d69981d689ba2a38628af851dd126cd5057cc5745f540559 (by decide +kernel))
-  have sa:aa (0x1000000000000000000000000000000100000000060000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf5f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 7 16 0x69c47c23e3ee73d4707d3acdd1cf3151307d51f1366a80eb39e8fc3a9c90c828ef99e70898eb815b78cc57c44c7593b05b89f44c4da66efc1673c4328ad477dc3ee82c77a2628e4dc3663b4a6e84cc7598e1e731d5f1331d63568fb4e11357c26c8993b034cc33eaad93b7dc75a3edb8a393973cc5565d1 (by decide +kernel))
-      sb
-  have rz:aa (0x1000000000000000000000000000000100000000020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf5f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      sa
-      (ab 7 8 14 0x44c7589b1de266e7880abe6e83acd5875c2eaf8fb91309b1ce44c75a8ee798a1820fa1ce4d9aa0dfc2e79c5adf543c3e7069f5356578eb1361d15acfbabe23e1e72d5130c726c31ceb08094779c57c3cee8a72fb88f8ef69caf4cc2bc31c57a6613e2bf0b9d13acadb9e6e8778998c757c69c4cdb7094beed5840c75bef0ba3e2174a44cc75ba256dcf31583 (by decide +kernel))
-  have ry:aa (0x1000000000000000000000000000000100000000020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      sd
-      rz
-  have rx:aa (0x1000000000000000000000000000000100040002000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4fbdf0fb3e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 7 7 12 0x18e3acad18adba3e332354ef9cd1df31475a1e1993e685c7595a3a2252e6885c9b07d95a75bbe638508793155f089abe37e74c7cdd12527d8cd8fa86387cbe6e886ac2e1e751c3eaefa72ccabe818639cd06a9cd1cd28db742ee984e5d137e735e71390dfc1689bbe8789c8aca1935443c136af94777d991cd4a42be6a9291e4eb37424e39a949f63a24a40f306a0641a314664e8a192b4eb57c24ecc9df0ac929835cd0cca192b4eb43dcf (by decide +kernel))
-      (ab 6 9 9 0x3ec6dce7a1743c336a38f8aea85c7c5cf40c206fb8f3c36139355f149c73409b47d397c4eb1bf39a73c1f66283a6db9cf734dd47d59 (by decide +kernel))
-  have rv:aa (0x1000000000000000000000000000000100040002000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 5 5 7 0x8343366e8c519b18ae7ba27d877ce9b9a3a2b581d6779aa31dbf1df332564835cd73d0f (by decide +kernel))
-      rx
-  have ru:aa (0x1000000000000000000000000000000100000002000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      rv
-      (ab 7 8 12 0x85c1f10c586df57457506ddf15d44e451df15641d6b588fa721031d6e89597c5f56647d415f31c2be26ced3743b4af98a1031d66ea8eefb02cd88a843efabf21017cd5920522b43efaa522b23ea94b9ecd8d3aea2d6252c09111811d30ed18a4fa4ecd834c88a263ac7d43149f40c41664ce7a263ac5650366d47040ae9886506ad705b6e206f38565f541ae7a261da5ac9489495922251dd33ad0f665cd (by decide +kernel))
-  have rt:aa (0x1000000000000000000000000000004100002001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fbdf0fb3c5e6787dcf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      (ab 6 9 11 0x2b41e4628578c71d63ba3150302ac1673c62b4a7d5028448c540a4db324f85089b1f50618144da8a1a610e3087931539 (by decide +kernel))
-      (ab 8 10 13 0x3caf983e43e4b70ed35488a728ae050e89f24a488c521de09b3b5391f548aacc2e1f213aac9111999161f0e99e50f29a687df3034cad13ef9c0a2057cd997dc089664949112b45144da720ad5146aba70babe1f37e4456df9df1df8c60b1df1f36fc7cc56ba626c6fcefbcb1481291daa2c52df8ef85c07593ed5b7e77c094a292d5136fc27c889d6f9843c69bee85c2b44e8c53add3814062a269cc0a112665f10f984e8c53ae051291df0bba70fa8e3e21f54a43ea0891db18a8a698fa8c53ad39815cf (by decide +kernel))
-  have rs:aa (0x1000000000000000000000000000004100002001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      (ab 7 8 12 0xc534d331453ac1d702a261450f90f262a1e0ef11577cc74cc9b034df387c34c5087928a22a1152b41e4d518a8998f0d90284f98a1aa8ac5605ba263acad18a1451e49492ca296fc9f0df98618a7693719a3edb8898f8a0622a758dd1150b5a261de519aa3150f04a49ca26b584e48fc664d86aa2a16b8142749493e6287cddf02762b43e2730bb260eb5ac4dc66df918a1b46609d0f24f939915cf514d310f42e0d35142b44a4c53adcf74d47 (by decide +kernel))
-      rt
-  have rr:aa (0x1000000000000000000000000000000100002001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      rs
-      (ab 8 9 15 0x7d415f1ed2728e0b50f2af90e16a3ac4a4889a64f8af98f0287d59969423e0ad6dc79774c51b748a23e1132b463abe11357c0d31e42aa268f93b27c664998d391447caf94713e75c0a3e685df50ed37e66473df512946209395e28c63a261f675b3302b4a6e80d54e442e8a95aeea053a40af1452dcb5a1eeea053143ba34c77469a723564f84f9f56fc86514ad6a29a503cc620f98354af95e2be51c7790d0fad7189a610f8f29383cabe99c0a6ebca0e7b4a6e834ae8a72102abe50ab26a81f322676849c63abe9987687cd030ed44c8951c7cdcf694dd665f1 (by decide +kernel))
-  have rq:aa (0x1000000000000000000000000000000100000001000080400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3edf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 201
-      (ab 8 8 13 0x5ac1d2315e579c90e171f974c101354e89cf076a8a37e2d4d585d3921b35673d0b86aa02ac84e4dd665f17d43ac3ad991bf1293ad4717507d13687d4517518a75a7274c15a3324f83b46da721994e56b1366389c9d6a283caee9f53e4456ee88f9f118ae89f50c53ad395d5b71b71b925251dd31131361d147d39118b7237237222626cf96fd470f974d450f384db7e74d454a4d304168f9b979c3eaba8dc9f9455b78ac3ce22a47df96dc36f19915266252dfc2e4d98e27213aba84398a454eb405cd (by decide +kernel))
-      (ab 7 8 14 0x2451cf7d41ab15915a0d6fc44c8160d3e4fa9ba39a272fa98a2263ac6fe0d199051933206664dd745f169474c41a0dd835a582dbf048b06a316960b1cb87d3320d21f062c8adb8759bafaad60d540c759010b5a064cc7586aa02e88f2a171e75ac85c80a6674df57c431447d3928e22b1aa0a38ed2bd390ed2b54518a8184a47c8eb51462ad6db9d3085ce5c6239642edf9f31cb74e0d40c6dd3309987c95a3162b3ad01735ab (by decide +kernel))
-  have rp:aa (0x1000000000000000000000000000000100000001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3edf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      rq
-      (ab 7 9 15 0x5ac4553b2b45ac4f98adb86e8c537ed2839e74d454ec28a4043b48883e4ed31d3b735bf1dd0e995a315f5034d391d61a6808c50d518afc81aa80b7f148f8b9ea28889f5127c52e88f906fcd33ea3ad451189f54e4d540427cc50eb7e575115bce1d705902ba62ea23174e0541a118ba7029f58adb7665cd06e83ac2d4e7a726e880913355d17c41011d6101744a3355f174da55ad0f (by decide +kernel))
-  have ro:aa (0x1000000000000000000000000000000100000001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      rr
-      rp
-  have rn:aa (0x1000000000000000000000000000000100000000000080400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf7fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      (ab 6 7 11 0x69c56447d6b28e2b251c8ac7c8eb28eb5bbe0db28ef98fa851d1f7356b86c86d110fbb266dc9c83ad6b1932d68990d9f32261391d66da0b43ab5a06a39117c5d1 (by decide +kernel))
-      (ab 8 9 15 0x1b92b226537427c7c50321b7343bf0c8eb1597c56b69c16b736196fc6dca39bf1b71476fc9f027e0b34c82c4f9d6d383ee51cc337e568c10c71ab37e618df9824f834c4570e8f24570587de1d22660a1f0dfa8e7595ad3be2dc828469837e56c3a818eb0e6874b6e4f90e86fc734df9a63ad1f20b40c794e4c386c6ac1059cf40c758ef4e6677c56b7d439adc8e6beafca8a06aa72f88938314793ac89b9a0dba06436939131d6e6a8e0d57c55911f062c36fa849c3151340c49d1f1d6e68564dd159159226809aaf8ad6445d1 (by decide +kernel))
-  have rm:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf7fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      rn
-      (ab 7 10 13 0x4ec15a4f9d6e894564c4449d8eb111514acba66dc744745b749c4ece68fa94539a34a7d43b488b9a9db7e3a26943a2f8bea08f91149c4526a8c54ec75ba23ea6e46dcdf84365b8eb40462c52e89f9515cd5ac3ea735bf276047e058ac37e8f91186dcd06aa4e3acdb8898349d6d2be27e56b6650f (by decide +kernel))
-  have rl:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ro
-      rm
-  have rk:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4fbdf0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      ru
-      rl
-  have rj:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      ry
-      rk
-  have ri:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0fb3c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      sz
-      rj
-  have rh:aa (0x1000000000000000000000000000000100000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      bt
-      ri
-  have rg:aa (0x1000000000000000000000000000004000001000800000c00001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 252
-      (ab 7 8 12 0xa39bf0eb28e3723ec4a4a39d615a1b63ad474cd5f6ac57c2bed59f611557c9145a98751d0372c444d58f98eb326a3840b0fbbe7d53366c1d666cfa9cb6ac51c3ec6490f9a6df8878d31467d5ab7cc72c4a50f74c3151115f0ed112314f9a1e1f5455bf28e81ad63967d4df9d328e26651d754ec49c3ec75b4a1a743c432df9f557d0319b0db16e75a224ed83 (by decide +kernel))
-      (ab 7 8 11 0x759931270f991518a699f60629d67cd6b0d572c28ef99cf66d136ac0fb1a613e62ad603d89f18b19ad6afb562d61b6e59ab51d030cda263ac8c47cda539e314fb0d51cf324864db0fa9bf1d6af93e8191160c336f99bf1bf094894a26af828d5f315cb79c72c57db98141daf99bf057dab3a664b96f8872cc97d581 (by decide +kernel))
-  have rf:aa (0x1000000000000000000000000000004000001000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      rg
-      (ab 7 9 13 0x1116fc74c445bf0e58fa1f534e8795ad5ad6356a38879059cf0df93e2d4f8abe8191160c3367d59319b1b772d13089b7e7d58347c39e60d0f4ec456f39d313322619251ceb2330325f940a518eb8ac7e61f5adbf08ad1383479e3143ecd857c8fc1a115a26afc0a3a61029922d5bf28f1588ad5f30e8fbf2e59199d37d581 (by decide +kernel))
-  have re:aa (0x1000000000000000000000000000004000000001800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7fdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 7 7 10 0x514948698ba98e3ad0112928a25251453cd5405ab57c5146ac5151f28e28edfc3e252a78a2813b8cc9b2e68f9aac3834c7594f57c3553b14f2e6a38206a793b35587405f904ed750a791f14740dd13eaafbce1451d129e49d2957c28ebabf210353c75b0ee986a9f5127081ba27d54f0a290e3a27d54f3ad5f6acc5 (by decide +kernel))
-      (ab 7 7 12 0x14f6fce78df8df8a29151f943e3cb189aa14774487d0bbea62a9e3f315851d150a3ba2629d680abed588a82e64cd016ac30e40a99a02e99aa0a33eae9836cfa8eb4a5ab31436c53c36d3335436cac98ae893b0809aa3a22e674df53156b0b593b16b2767485ac87c3266388091f2dc2025b9d715ae674a8a2023ac3a53b455f96fdb7 (by decide +kernel))
-  have rd:aa (0x1000000000000000000000000000004000000001800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7ddf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 7 12 0xf2b561aa455d38c428e4d94f1293ac04ea0322bcedc98aaf8e9b9e43e06a8c57d415c61c8713f0f8629d6d58778d30a349c3548a9d6dfa9e1de4ccc38df8314eb51c6ac99b0ea787590bb0e2064ec9996ee9a02fc88c60529e22a51444c79cd598740a1e49b29e6aa0243e22aa78e99470d553c29e6ab0e80bf21e7356af849dd315b61c6ac4ed8753df9315cb (by decide +kernel))
-      re
-  have rc:aa (0x1000000000000000000000000000004000000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7ddf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      rd
-      (ab 6 8 9 0xe9889b3629e2665cceb226afa020949b656453c898eb7442526d9591132b21f275ba262abe4edb70aca5222618a75864cdb1933ad4f74428e53d017e5cb (by decide +kernel))
-  have rb:aa (0x1000000000000000000000000000004000000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3ddf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 6 8 12 0xc94a44a4a31452520d54048ac56b989489d851a026a86a929375d37e5bf06a8db604b993b08997326612940c252a7ae64ccdb57c2b46e88a98e2e61bf40c99851ba6779aa14229e3c98ab585ccd518a9db6e60dd1 (by decide +kernel))
-      rc
-  have ra:aa (0x1000000000000000000000000000004000000000800000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      rf
-      rb
-  have qz:aa (0x1000000000000000000000000000004008000001020000400001000000000004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 6 9 0x2ba3e08fbf2a29293a2e98ad8dd1f62be898e79de1ba73d0f21f07d0a27d5291f95143e4d5ba28f8e89454ec9f (by decide +kernel))
-      (ab 8 10 14 0x13e8788880eb3bdd318727df951403e87943ca7ad62023ad5f4a457d456adb901e43e8ae226af94f1de47c88a52e5888873d6b2be4a4a2b56fa85143e494aeaaf9a5744136ad83acc707790e94a661ba26caf9cf09d27c4a444c7e5031d6a29d23bc88a8e16e15e4ec7584489d30c570e79d18fc31c31c75b2673e1b0c70fb41a57851c793ae331f90af2333be618eb57e2b1ec7443a54526c1543089d93a4fa3e1d6372ad888bba1422b23c9d10748aa1e52907491131c75a8ad59f153d9b (by decide +kernel))
-  have qy:aa (0x1000000000000000000000000000004008000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf8799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      (ab 7 9 12 0x1d2cd853ce91f543e8ad18a3ed58e8aea3e229e057a1f3a4db47c404a7853cdf95a4628cd1593e8fa0637e25247d9b3ec456a79d6fca8a2526fc1aae8be2d28d586ada54a42527483564fc5687d1f07d8eb57c44c9d90f23e2527596e73d457e583 (by decide +kernel))
-      (ab 8 9 13 0x13b47c37e1d61471a49b13e1e59b3068fb564a47c41293ec8895a14757c43c7599347c66c759f519b3566fc6fceb32715a9e64bf2a2827d2911f0ad43c0ad7e4af3243727e4ad1f13f260c9d2dc32479cc1918c0a7c48adf93ecc70569837e4eb5141931b98ccdb0c740d4f1f13ea85cfc9331f92663c94f26c0ee4625d5159f52dd4f1f927c31c698fc8f24da3e6a8cd8e9bea60c948354c1bf2a2b9e0ad14f0a347c28c9b355f909496e18e56860c2863343e26d1f355d169501 (by decide +kernel))
-  have qx:aa (0x1000000000000000000000000000004008000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 6 6 13 0x1aa22a1d2baa5228a37e74c1113a5e73a63ad295d48a8a2be2c9885dd33e22054a59b306e78326df98340448adf9f1514252444e90d51d322b6fce928e44593455f906fdf95143246ea52745a5 (by decide +kernel))
-      qy
-  have qw:aa (0x1000000000000000000000000000004008000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      qz
-      qx
-  have qv:aa (0x1000000000000000000000000000004000000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f6fd3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 7 8 12 0x94abe28a53d9b0efb361f96fd1112928ad5a8e34a252cd84459b51c252d2b0e77842f22ba60c551c2dc60c6395a3ce62abecd8a39bf61c4a479d0b874cad7e54507d14f79d0b8a7831c3c8d379d0ba3e4d9aa09f063aea5148717528a3acb779d0b98ad5879dab08f9aa09b35475a8e1aa28e568c531c1366a8c18793158707789b0573158728df969501 (by decide +kernel))
-      (ab 8 8 15 0x43ee9b4a080bf261d6b0e8869ba680abe027cd56fce8a02a3b561de2668981a623efcc56a2818a7e56b8acc7404326695bf1bf2668884cc9485ac8713e8aa2634a8084048713e62b56a78a78eb06ad4f7e4e7a261117e4e79de18a73c3ac7e4d30e923e26c34d452dc23efc828a4560b47c759a553cc739e0d321c21ca28a798e308638698c71cf3ac8716e3c98ad5a02a3b363ce61c12918aa7a1e51c66ca3a262d60c52de0b030ea29a60db2b41f2568f6638698c521c6fc9b1461d15146290f9aa7d4b753c3749f7e5016ad83 (by decide +kernel))
-  have qu:aa (0x1000000000000000000000000000004000000001020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      qw
-      qv
-  have qt:aa (0x1000000000000000000000000000004000000000020000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      qu
-      (ab 8 9 16 0x19b14f2be09f47c66c75a8e3560ae1ec4fa3e18e3accda8e62a8adb823e1d6a3b0e10fbe218a75b26dba8a778af862862b2673d450878fb2263acad043c21d8fca79b6638d31f656a8a3ad9308786a8eb2dd390b5b5628a7d8ac9a63adb70d32261a618ed5a9e14f6aceb64cc57441de53d937e5010dd0d553c314eb0d50a1314142a38638eb47cdd1e718e13628c74cb737413379cc39ab2843e8c39ab26cd51f31f37dc3e68f95f29e5093b31583565a5 (by decide +kernel))
-  have qs:aa (0x1000000000000000000000000000004000000001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d7cdf6fbdf0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 12 11 0x61cf38a29296dc2064ce1720542e36e8f93653c45414f21c55355df6ae310dba8a30e79c0f64fb6e9484f847db73be0f30b936115564fa87953dab31422a778c508a8c53bc45519a3edb8a28dfa2a3ce6ac26d8727ddf028ddf51c8ad0d8a289b85d8774c23e698d58e9b0ea28568d545428cc553df91ab0a3c8ae987e5754a424534df95141d64edd335606993e648a28f26adb7315cf (by decide +kernel))
-      (ab 7 9 14 0x4ecfb6dc36e85c9d9f6df828a3edd3087bf2dfb6ee78df8a2844cad09f31423e3a647d0da9e6a83ac3549b10e27dab315d11d17c5750dfbf28a84554f115131a1b53c8f9aa314949a622a314eb7d5b757c74c7d4fcb7217528a4ecd36fc1cb0ad74cd35141f256a2a13622b77c53c3eb15a3177c56426dcb85dd308f19327c82d0f8fac2e4da3e699aa45613e0a7c3e4389f16eacba209f10e69b967d4c56ad87 (by decide +kernel))
-  have qr:aa (0x1000000000000000000000000000004000000001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf6fbdf0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 210
-      (ab 7 8 16 0x1ba35462a064cc06e95e1e462a064cc75abe0fb8cc62a9eb5b560f8a064cc758818eb081c6685c75abe3ed6b6dc8f5876fc3143144d9aa18a355f93e2cd8878fb1032661aa878639f6fcb962b215a314c3bf210f43ee89aa4a475ba621e06aba272d0f74c374628ef9cf74c3bed586a8c56dc8f61739ea7b3661ca3 (by decide +kernel))
-      qs
-  have qq:aa (0x1000000000000000000000000000004000000001000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4fbdf0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 9 9 0x29e61df922939e0fb45473cc3a8afcb6e3ce7c45d43ec87894a9e518568c510da1f27653cc528d877e5a5 (by decide +kernel))
-      qr
-  have qp:aa (0x1000000000000000000000000000004000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4fbdf0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      qq
-      (ab 7 10 11 0x73caf81d6d5abe62ab211895a1d662a721f6db9cf514081a263ad5f515931f90eb31427269a8ac383ac86c75ba221b31c75a8aaf86a8565d1314e79f961d4f0dd0f8b0ea78568dd18a75837462a263ac43c4cc8cd1f1d351dab26c77d871e73e661d83565a5 (by decide +kernel))
-  have qo:aa (0x1000000000000000000000000000004000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      qt
-      qp
-  have qn:aa (0x1000000000000000000000000000004000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      ra
-      qo
-  have qm:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      qn
-      (ab 7 8 11 0x32618a36e898c39130d3a261a6e99ab266c0bbe40a3f23a66ae1745479c999d33266acc509986283ecc772d937440d518a99b56d3aeaa7abe2be16b2be89ba25141d137ee9a1e39d3b0c09d616e3b4515bf28e1d36e55f44c57c0949ba315d157ceb4cc9dbbe04eda71a728cd5252e982766ac324a5bf15f3a61ab10374c3541ec4a46393e62a66afbbedc861c1b681abe1da36d0f0c118a182314db3ed392523260db40d5f39dd153da5 (by decide +kernel))
-  have ql:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 224
-      rh
-      qm
-  have qk:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      cy
-      ql
-  have qj:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      jq
-      qk
-  have qi:aa (0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      ml
-      qj
-  exact qi
-theorem checked:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H2:=by
-  intro w c0 c348 support c154 c194 c134 c214 c144 c182 c166
-  change pt w
-  by_contra avoid
-  apply py w avoid
-  constructor
-  · intro x hx bit
-    have pv:∀ i:Fin 349,(0x1000000000000000000000000000000000000000000000400001000000000000000000000000000000000001:ℕ).testBit i.val=true->
-        i.val=0\/i.val=348\/i.val=144\/i.val=166:=by decide +kernel
-    rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using bit) with eq | eq | eq | eq
-    · simpa [show x=0 from eq] using c0
-    · simpa [show x=348 from eq] using c348
-    · simpa [show x=144 from eq] using c144
-    · simpa [show x=166 from eq] using c166
-  · intro x hx bit
-    have pv:∀ i:Fin 349,(0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f33c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0:ℕ).testBit i.val=true->
-        i.val=154\/i.val=194\/i.val=134\/i.val=214\/
-        i.val=182\/
-        (0 < i.val/\i.val < 348/\(52286:ℕ).testBit (i.val%19)=false):=by
-      decide +kernel
-    rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using bit) with eq | eq | eq | eq | eq | ⟨pos,lt,off⟩
-    · simpa [show x=154 from eq] using c154
-    · simpa [show x=194 from eq] using c194
-    · simpa [show x=134 from eq] using c134
-    · simpa [show x=214 from eq] using c214
-    · simpa [show x=182 from eq] using c182
-    · cases h:w x with
-      | false=>rfl
-      | true=>exact Bool.noConfusion ((support x pos lt h).symm.trans off)
-end OMA.Green14Board52286CaseH2
-theorem ay:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H2:=OMA.Green14Board52286CaseH2.checked
-end OMACombCase2
-namespace OMACombCase3
-namespace OMA.Green14Board52286CaseH3
-open OMACombCase2.OMA.Green14Board52286CaseH2
-set_option maxRecDepth 30000 in
+private theorem replayRR (P : List SearchState → Prop) (root : P (seedInitial base decisionsRR))
+    (keep : ∀ n code stack, P stack → P (run n code stack)) : P [] := by
+  let s0 := seedInitial base decisionsRR
+  let s1 := df 6 0x14c080204d40401037d0200a23e0100515ca08050cc8a33a6333491479d0d64330934b647b95f0fa6a29920cc309000
+  have h1 : P s1 := pe keep (by decide +kernel : rp 2048 0x15bb648d6948b5da35139f4f188e0418f1e21b059c4b90419336ece771f0a0a2086d524b589ead395038f10905eb20e8080cbb6511e0790373ea4228a2474f6cadc943020575f8a390003adc906008fe0d6708213a72d98b9d1568a77f66928981108985a840e342d26c5b3000f723ccd8837e79875292c85c784c59311f1a20baf6fda1f898a3168876e30ca40ba6c53baa3d14c45a12e48d672646ab9e472c2e02e4cc6860cea53c5b9c40c3e195b0e486c13c56acec46495bb33afde00f25d96d11241127286e430e3e5f8e23c3b6d5f03b2ece3b01e689666fb088927a72889b984346de5b9c0088a3a9e76689556d9c1a34f5606e17c63cb4225572667ea7c8419ce5790df368df4c9b222d0b361af3475d70470230ce06dc35e26d64f889494988cc7003508bbdb73b6aaa3f36939993a6e45591ab451c28892d11cb375bf4d767391c2d91114a280476ed0c3d6050d6bb747d6a1557b4dccbaba3c0d13da196d57ce4a0ad7617cae82da4fb23f3651286d8c731cd47ce48e6d4fb0d090575783f7a0038751dc6949addd13351cc07ab881e8ad51b71816929c2f2e2a2a5eb17d8f56a9108f46f8d4248f979de7739384551c8fb9aeb59b300f5b93215e39e749c610bb2666b161011a8f932b3e7247076b1c04392e5293269a9f46639686cbf4b430e49bbb006d1652d99dbd9c82adf2d2d981a16ec9a56d2196112a26b6d18fc5c6610448a568876447175581e5235cc5f68a31ce58bc8c72adb5c3e47738a3e5cdc58806b60456a694774aa3b8dcbf1927499376d644fa0237d5e39c4c76cab7c7394e16d6554777478073a20bb09ee24488e1a0eb560e2f9f5ddb70424546e0d93cb0a9ee8b802567a6f641d13609c1b42bdb4c35ea793bdb95905277e1d8ca2ec7d9cb378f23f88d3523134d0a2cebbac40030c5c62612afec4870e88bab6e22f508402a66e0ca386b351351c51c6ee269b1a34368c764e11efa1e22ee82222afd224400a98613822f59478843bab32d8a31688350ba62a4ce5d5a0031b1146c20c89de7642b0918906b50837aca3bb5c80b9c10c6a231d866d468a27776436cfd5b9693402ee210c147c8f559367a1491c8377a448f1c9ec0dcb6d472d3e44d9a73db3c34921f1d653cc7c4f8121cf1a6a3db18841ab20882368401690f731c187114e0b8b30078f7ef24220210043bb1e474c6dccb8744a894662045091479370dbc59252b1a89e47208096dc13aed18e5152d95b6361d78d482e989b962c0a4b14e49c2f8896dcd9b3666b8b22934d5bba3a37ef3807951cf3350d2799b589e704c3592021604671ac3b60743e8fe220c6829440a80e410229af1c0d87540edecbce7c40db6c063eccb9c420b3885a3134d65b881ccc7755359cacfad5d0f23a7a00036cd68996db5553496224577591222ce90ca5de5f4746ea3b1e7485a14e7306f2956454f86236c9d21be6fa652c5730921db0c6db78bd1c43ecdb6d8dd8169e05e722d5d0c009966c0144276e368424d596b126e206d0d4ef1fcb364c499c6822f30e5bc3f2389449cce31b8e51ebc9172778c12234e7e7070d02a66e46297224cc236e17398000510100bbb70e03913e235d370712004a716f1f23b06911d5982222f810c4e6cbe339099bc7f1442e3d564dc4930259d98ab39016b3241c8e1cce000042d02288aa163162c323f56144e579bcfc00184a370701b7245d816ad26049d8606ab98e4b3d9c73080039489000d88858d5147a99c370c9880c475e68e62d9b2330b129ab2bce7d880a476aad03caae836d63a251094d76ebb8b632776ce5ee5fd95d002409b971c62111f5b6c0117f5b685938572a11e0da30f23789047ca5def1e03b04431e277d88c664848a33d9b1c1db9075cfcd1b682dd9a05b497e5d136aab6c4239b543f16c3cdb1c847ab408bc9728c03c0e23e5f231bc50105a5c44ae4af5fa9346ed2463712539fae3c6646d59f9c89935e79d84348812620b7e3c628dbc7ac8bb68e89a47d89b13730c58f731e13ed9e5536c48d8f1bbdee6c031a203736377bd1b8e49ca3321be9d3653dad2b s0 = s1) root
+  let s2 := df 6 0x298100409a8080206ee040184538201a4ad8100f31cf0b60b9a1ec861b4944fa743590cc24d1a5bf069da75a6b62d23d4e6466c8914ee6a29920cc3d3000
+  have h2 : P s2 := pe keep (by decide +kernel : rp 2048 0x507ad06f1963104600cba81e75c51e3109a7b331b06f22d8db68c7d1b116201d584b1001d99016b80039ce559912cd8c4f5e4b2803c1171121a017cfe21f56b5d637f0265cb84e3c42575a27c6cf5c6e640112c78d3a039dc51a6c6a2e048da6bd731e2d7ed0ed768a8380b733de439a29ba388cd1735d1bdcace419b736d50775d084d56d672edb8e7ec66015d2f97a83806c960bc6e932e68c71d4a3635c4d0f3b31b5939a11aa8f17970978846d5e87023e0ca9784851b08ecc9c75cd00d5ed4df71066866db5d3300755e756bb3034a72219da1ba20bc73972dc6890c6d04ada06c0fab7d150d79efcd50b58b9afcd6e6e76db551fab7077eb6801b705a15ee18331262ec039cf71a6c42cd7eb95b759a3b06e346e6dca4d4a37e2948dca2464b0a381bb3b73c813c49b6da31e3226b8c36cf9e83c0dc5b3ce7276c2ba3b178e082eb30f70dc70d8ea7133ba2e8b62718bc005b86d51be36db463b8df381db331ac1390ee5558012e3523e9aebb003db63835b97e6ed3ba7823e8f28ec277545170e78d438d29ccb7d948806145041775d074525e28e566c88027c2f2113c851178b1a7bcd6da31cd0606dc61ea7446635e36d462f2e5dd146e240e0b1089b743d64d72380384e670982e0d401511ed973e04f4580e2a4c9984d075664c0341c7835b964ed07a812c5a25318cb047cb3a3104a3317ea6c24dae1c0039862a731371417c952e6eac2bb675f70b46cc658ecd40085cee9a98352d9984d2b3c423855bef22159f88046c408e83b2c12219089e691d4b55781d98094b8c1a18d6e4ace04100132684ce0171edd0f6a117268082a260203ba9648d37373a4b8bc6dc7198c8f4ee4d3430026b0d60053615f8734db87801ceb813d15da83bf7e76b17d5b25b568787ccad2690e444bb04a978a58866fb6b8bd1f14a1a9e039cab312243258f4f4a37ce73e873932890f00deb8ba90ce4a39ea27c6c13e179d001e0036f05eb5aed2d8149a84d3e84df4a1bbcb14afd4e7343c6f9bf50066229704c0a201dc4a3c1272fb2f38cc4a6933904b23f5b135a8879b27f547a804bb228df19a3e7787514077263bf729284b540e02bb202f01d694d6d0f5474857c00360fae9bf453e444858b30b4a5c6346c08bb093b50b4033d5a513ee2d380455ed99a035b5ac1a5dc7256c560263ab3add80a9732b64f79e7189af3aef021c10401944769649c0ebbab9f1b51827be820552ed6db593b17687223906c622552cc1765296703204d9828f53d02e6312a6f5f746079e73bb7182f514b8bc846096382762ef156c286c3315cdd660166c6d1f16ab6db92cb870a6c32448dc267ab5b394a1b734426e0037470c25bc9b6db99a328f108f98d424b5a6edb5aa3f8e2ba9e64127a36da491a47473100a9023b3898ef1c88d76a5aa0f64dc285447b5fb438dc76c2f1bc48d1565b99dc19e3c486b800aaa34512c6afaf5800f2a44239027b48356f9319d31c01b6752c88270a40e1b578c9e67410084afb411c8b4f19993c216a6226eb7d6a342c4508d7182e058ad538b3644507f16b2ea5b3ab0b3179029d002dc88a8f900056c4442c6098e440c518f929679fbd855dad62e352471fd66344a008b2154bde7aa3d4799a9486fae63ac7a8f88223b0126b66007a09d1e823495894db891a8c052317d5972cc113438e494b913dde054c7e8ef1d99112ce6acab04c293f92978f51d008987c59b008bd9f313dc8e169ac5e6c28f18073a23824e9d9d5c6e3ccc93b389282371f00a18a0f75036aec576be000936d5352d811a62feb02942c1056c94235c3629c9238ef8f919334a8c52696b50600b500a1cc4bbb8f59400c962538c584331e86c49e9b2a4a03059db4aa9fbc02dc57b78021bcc0087c969f003d809ca12812b7853e73689009dc2d0c88034bb488647071644448022d4891d1fd68734e519eb58f90ef0df426db6a384511abf8f9046de966ce4408b88211acbae0ad37c6c6832390652967ad0fbdb41192f2c93e47929a8ef1f03210a6e90adc834dbcbc7 s1 = s2) h1
+  let s3 := df 6 0x14c080204b00401435b0200c20d0100714e608040c8a4c9d958646a3590cc24d1cc68b65829920cc287000
+  have h3 : P s3 := pe keep (by decide +kernel : rp 2048 0x9383108dd1969eb5a2bcbe2c3398d40059a18a5766267a9985339cdb457561cd83c0d585ed46c9adc5ae5adb6a82a675d7768dd37159a5dc43d9149dc732c58ee37d8019c5045311bc8a412e1dc66614070e83318cdda371a6cf5c93cb344d82d36600036251b295a6e44cfa70300f0ec8a9b6d545e9841b9802fe2063d6765497342fb6da5a967a80b005742df22019abc42aab6d08646dd60911b18d157aa4d42672e18476295b632bab35c5d5fb6e3760d553cafc65991ecb23a08be80d10503131728d94cf3e882ead9da0849e567a196f7ab039f014a6f9018d7ed964552daec01424dce5dc08ad74231a16367e580bde488f11eddc9b98d47fed671ba4b7a952e34d04a0226d0f6590d7448f86d4d027223744889c2657af3097b98089c9046f8daf474c3d722361349856b6b23ae28eac66144ec4ba28244cc1a29ad1d90947ab4a35330d9a49dd04a3812d6cd9ef4c82d22ac8599c8ddc5b94c9d264e8a74dc88ec8725537b32311c71d9b8cccce4b36e0426e65b43947ac30721b4fdbb09ec82fe8d52472cff59b1984890d8e731c9365bfd218256f08e19d33d09d4d020b0da638b800eb3711eecf06e6dad42a5bebae19a5a815ac15d7dca8b37b993205b1f44b31289e4444bb2850baa917c85616d6b1f23715c6a079c2385e748779b6d8d974dc6b6458f34a21f833e02863ce11c675a63733192ed246f2caa81b2b9994dc6aab55f3fa9b3cd652df732973b1546deb3df5a5dd449789b91444017123920d4ec33921c72eb570199ea43a5714024738e8e8c56dcd55b2bac91b28b6b52b2c2449e479bcec796c52f1aecaa809c829bc28da31eae8a4ecb289da8fbdb564f68476a9c5cdc519ad452d22705b9c8022c84b6db2c8b32d221d2d67b19c97758961344c743089daee614717500110beda10b9f3d450d10b68129dc410d0cf17497799db3591e85741266ec1181c455ccd864e43dc3560098745360de5844a1d94cf5c7b3e10501c7849f4fc785f87c875b46d4427926dcd4c1e7400c4224b4016d06cf3970044ebc814423a44f0ad2f838030652263881f7f15005dc82606e635a22dc8470b02961b080c4b46f212229cb7af239bcae699828093f442837c62531e34118d719cbc8ca77266256da5198b8838bf98798b57459f146215d360041cb77e89f78e43b588237d9a997171d50472ec721bef68f032b970aa6dd7946735736b17203058a88cbac7d9a68ad23bd67592117a4ac056621510a79e825a2a794f931f1bb6b2ad2ca66246ebff06626137fd6c620930b615c5cb4396f5e472d5a35b461146b025ab44cf67ac63988f46b1a99cb30662617418a5cb397980894b9ca3f79b3aea39eccda02ad898ba99ab31265d49a0c2189b0d8158672f10b85a6b84139aada1ae8ac4c8b31f45d806893d665e35ce245f251373ec8f9522469cf6e2471227b75dd1f23db96db1ecfe8c5dc6eb54d99b77434c3cc4dfad94416bce918db533f2223531db9b0c8792d4cb70c12641c801206baba068996c0dcce2139517ee6a34ce40cf81b084a139035e314ba3225490a2cf81b4444634bc6c598870e27437e951771730902ed56d093018dcd6522615681d374e48721a8d2c977ef25460fd04b40d235e66028e9a94c720c98da3d846d89a739b67b0d0e09aaf3697d92dad981bbe3a183b71b51d4a57a8ea52630037331403625a32c7802b9b651049d3597527aadce250833a6629e498f838ce53c00c45140f57306c4d28117473a53e9e0e3b0d3918d94927f04565331cc6c449c82c99c5c7b61b36baec52b589a63e3a453c7ad44a6d74318b9c79a1a15d968e17e04e0da4d1b756b045596a8a37eac1b3ccd9b18b1040110a2722806b63e48aba2a189962667a91b91009c44f12200368fae0a34d82c34b334d2b40733c637d83598813e396f58a7c06dcebe26de911b3e3270099b9d7d1b88c9c129082ca28063a92a0b441533a58b34100ebc11a91ff300ed5d0e0112931a4a26da090ead1b49fd64d86415339b5f6850054d s2 = s3) h2
+  let s4 := df 4 0xa6040102580200a18a0100c116ac349ab5823e1d11068ac5b191a8d64330934885f878ac30513f0e8285829920cc44d000
+  have h4 : P s4 := pe keep (by decide +kernel : rp 2048 0xa050cb8c0d2d578211f388e274ae4764150ecb8a7782e5ac31961ab32b9963ab880955f34dcd99c186b39d25e250fef9886bcccc664cdbc1e2ca62410e2760e2235d222e8765946654f832716cb7367aeca72161a06d9a636a2e4644cc398a5b6e5ce2d337d336ad9ca1097901d371ab4a36932ca719252b65356af901c4848b26a676c191efcdc22c36a99ef99b4a6f3e5d7650c0b09b507004eefedb517158e05309960b1756fcd31bf83e282969cfda72447e61294b3123469a518e4a9caba9ed9b704db962e67a1db21c8e59d46442076a53e04a590b1950aca018dfad1ddcd2683016f4b34a58ad741d701b8ae0c1f9000676c43a852c4a61b64c80323ba6158d6d7309b10a787691068d36d743cc2935da872e2a6ad84da1e6f07294c0c66cda0ca5acd58399648cf4ed62e26ce5eaa9084ad18ff5d4c8d085c11656e23de2dabee6a7052964dc9a4810bb1101bb83b6e1c12018d0be76d1b0c15d4e330b2414b9d9cb8920ebe947a9b37904124fd376cdc686db58215c2776590c9dda7ec218e6d8218cc0b49e84d28daf492dc7431091f1041a6b891d7984ef3e6125ae87193c39c0c9f38a67418836d752d85711ae42d514a148cdec4837b3401d0e141b272162dd512086be8762ba99bb1c09e7749605e367b9431c6689c2e666cc4df30e30ea628ab3f835cd0dd976b3de8a667bcdbb2211c55d6d9d999426ce562d9cf652db562ccfbce8110ffa3320d4feb2cd07928a5068e167dfaaac3f3180725c781f5f311d7016184badc81bd5e4380ba1a7b252b8a3849ab9c75200e86cd503d6b00f3943cba6b14b23eb642f98e61df22f5c133d04f99f44d8751099dcfea6027c2ca2c00c366636de74385d6e18853f4edfcf8e9b11e0d0360cd8aad8e09f36999d80255ae79d37d1de0eb5c9984c13a53c5954fb93f021b9e8c58d8c636cd692f044dc7886a7c006c4d603da0d24d4237c8da024cda884722f78dc19e53bbb4d284e716ef252815f55393c3dc90b9b9f7946c5bbe0019ed4e92d9eba66d065832641a6c03a53194b8ade42bb19cf83849a39a0a2b584ee19d5ea337410b25376ab779c1a3d01eb428e841d54ca5767bf23315a18941156636e64518ef2fc891f6eb8ad2c4505619c4a2ed0766a8c3b0db56ed61d05d5b93d4d90291f6bfdabce2893d73b8a9d049cccf43c8e424042cf6480b544690cf5860edb79562c1b39013664199cd21b18ec33ef28e3b2e8e13bea4e2de6f85cc06234669bde8b9a528514176db9864840709c91852d6a8129506bccc8a5a8c0c039eff42846b3918a572048a8b7b9042e1d936357d0399e356c5a530305a836249414ec23227f9db6e602a882b0cce99cb5eb78b4af6722c9364a4b296b1ababf72b71027980ebb574e0ebb38a554b15a2dea131b654169b0da5aaf526a46ec26c41d13de964d0d73871452da0d7d019e4376185af197199e6340bbae8b6ca69acdd6b851057ed0782b8e45b5cc83e96a25cccf40d8db68473b3139c590e1db065c7dbce766634436f3936a9d88f11505dda5921fad089faa683073a09b1deb6dac60d565cd584736d5010cdfad8a94d7dbc80b77a2f1afe652d64092a540ee2d2a8f46e5b6e5a2906a17b9eb338cc14a7a59095905280c26096e67f38b3239053df96b6a264b5e7c21c1767cbab1c7c3762e709ed8f42598e7af2d594483ed97d6cda30ad070375a1c882ae62a16688aecf90da1766b69b19ee310aca242c2d8cd6e6cda01821be665b6606f3db07edfd84fb8d72ac202355b8e6ad3422c6d39c915a87b622d554e1c8b6a0f88d3c252e471798e873110345c45102c046da9c5bbdcd8021701665bfbaef4212a094b185f672a039891b98a02065c76da9a99e8066024388249816f9d5faecad14acc5c13cf9ef80e88440f2c571ab7e7434b2360c500055085899d9815ac6a67065b900291de80ca122662fde40a4073182184cd5267c35b36da89e09668388800ef53c44411090c9adac8631f4f4cb0de762e864cc908dc683dec2 s3 = s4) h3
+  let s5 := df 8 0x5302008138010060cdc080308b60401c57482014337c100a1d10080596b55fa64e6f858351ac86612689cba4451cc2ad6fba56c6e7029920cc2ce000
+  have h5 : P s5 := pe keep (by decide +kernel : rp 2048 0xb50de6e8cc803993cd3b4662c2f5457e8c8a47b2c15b6f325069e6e70cf01a9e75565d57c371bd70de6103444126cc28ce52210b65cba29cd70cadc6e7480635d4c4cd7d1c299147f4723c0e2d14cb1425911c8e5341b8ceb246f79331ca56b00573a33209b68c4cdc646f913927b69cc4d7038cc6cada86f5f82595114cf59448a312091a80b5d28b21b767596772e5d4b37e7e237239a204f03dd56598499645b7d448e10d79a0290bc52d30648b6bf4f49b21f478765c436d5e41d000cc96966085d075d2e656dacc9a879231acaecd35a4d993e426adaa032cf5c42d4e40a9622635736a4179156dea5246d30f030bcf9b686d51eb46a780d692ec76b0625ce488c59a2945ab365c81545c6abb2ec7166bafd83f2d002508ef831230e6c5592f2d98a12caadc76db048d5e57bee2fc66913626a12244f15152c5960a8d38b04f854c9c244889d5a524483dc656ac06da064e7176221cd28b84547c492698fd05b5144d62c42d90245ef6155580d0a4383320c17484527805811a414ee43d447c490a84bcbfe9001a8963c3493d10b390a58d5f586194a37c41b1a350ebd9811ab01b9c2e0cd1b7b0552b56403c545f065916b39128504319bbe209a938a24a3a755ba8bc480b24a3c44f71601e216ee9444084d5490c780968eb66f0dc9f12511d136cd0ca244a9c69876288c598a369fb248511b7db51c3c0c03af4a756725212244cb7394a52811f1a6a6213856c72285d32c089ecccd224c69b31c3881233c00ae89ca204923961a4a2d6d63e234d88e994cd222a6dc70368280224a40a2a344f71614ec8d444edd86c03c57598ccc8e1e16f56eaf14b35e720e66a888ecdc6c36fb14573b9f8b3fb93aee8a64bbd6747d9425e62d5dd2517856e7269a859470fa5b54f8e064400dcc65eb294a39547328a9b08f4e3d08999c948f2884fd71d2649c8bd2286ca85908c5ce724d59121d75404a42f2e03c96e4df789c8d08469b966aed87e81b037a2869401af7f4128b8ed923873de1f91a2d9cb0f10b8b72042163cf8179da87e251eb6b150d891c0c90dac82a6cd422bf6207dc499ed226fce20d2b691c394a22d424ef8bc1c48b8cc6c05a810b57d3c89e56122828e7296a144a1b2c34a4ab9cfadcad32ce4ab534595776846ae4aae54e29db40dea19d6de0d12253ece5a2249a282ad350570f2e381bd712c79e7dc5e263844921ea5b0d178c425c455c8cb4db3eb05570fbd1880720fbd6e56d6db9c8baf86ec1e6794bc5e649dc97e0d1256427cd494c52690d16ce7d836af989208b82f1a5e8b0dc6553dc6b87a3448990edccebc35046a0a2bcb8e07e2f643303e2deb6ac089003109ab5290f7a9be1b3572c15172425be8dac1da4d7014c322062d64bce4a6305260acf803c49be736fb2c5596f411442dbc75e687c3498487b60dec4e3553ddf1391bd54328b5783130a8e0f3ee2ca21bcab242b75058dc29b6a892f5c894e46135da52db736d4329836e6843ccb3689dae75a53acca6db5c3c6b329b6d50ec3400e51a22723a3410c14886d036b72b7067340def5b5236a198d1c48918b35432d8b35a118a5291ec195fb65d8f021669aed6f671ae0eb6dc75ccdb864a5cbd6adfb1300a4c35ca1dc9b2f18c0daeb40671430f3ef717e5f8d1b62feba2817b6dd15cf5104ab0a52f2721204a534c58529a284e7dc656731c01af16ecf9b6a6eb660faa7a614cb9a9c190b0f9c8af09338382d5cc724b2e9f6b989d18d97e0a742c4e12d92c5bad8d5889a5be536d539c851333b66e48697632f8b50c28bb521b9d564db9e641ac1ce8d2615d731ecf76c5c36bce19a0e5c81efa148dbadb3258b5f694904080020c406bbe2ae6a6d1064d35235840c2711dc4023df4098d80849db2d3fd02c079052831455a2ad7204ab6b25346221ae930704aa7573eff79fddec644426b8d0f670e6069866d2fec0684106ba97402702eafd4a3759991f68a12cfe88094174fbee7e28 s4 = s5) h4
+  let s6 := df 11 0x14c080204e0040183370200c22fc100815cc08040cc0040207810201041f4100a256a080596d50402cd6fb350eb67c2c1a8d643309347693959ab2c5aba0fb02603997e6e7029920cc2d1000
+  have h6 : P s6 := pe keep (by decide +kernel : rp 2048 0xd39c4eb39b8d3294876629435988d7335f49b7af0619cc884ce20437d2a278e56719cc07a2e86c34e80868bb5238c789b9c17217f6090e716681dd6e7383133539b580aa91a1b40c72c5c29fa0fb972ce5ed16e76358c8633099eb561092401b4e088728d8899ab83ea48c52000a58d6e5d35a4323c52ce12f31cc0b72be0fc3d2c092cb9f76cd18e8203e7babcde7998f94025e6dba335dd5694f1879ab8b11de886eca3b9fc1cc43add4851eb3213053d99bd4888cd92b7794d64be69f1690efab5fb67912e6bb6da8f63c879a57b3946da9c05ce31ced087e44cc8084929a2a0a472ddd26798456c6a703467cf00896dac9c8765959d58856e6824556cd216a204412398564702e2b4972fd28cf24d9807bc6daca6eebb1b0e321b6b5cb7ad0e25b3bcc5e7637ee0d7c0b6358b44b68286b10a3f927c371c73b44644cc84a5a97fccc126df101095a89705b6d44522f61e3dcaeb5ac86c4059f1dc691ecb084a3e2c620c796361a45360425119916361e64497f8f6b0f4c896ccec80be7073059b16bf2673d137ad2873007b1135a9dc25816d07b0b910d98eba29b7a0dcc6db5fb638d3b281ba3a4771f0c676d25b1da464245eacf1288c084bd14280da538a8842b40bb1b3555b6f4e2458918882472ab1a10e6bf163148f9f83331c971959d29a88348912a91c9ca8e531ade9915ce7c97447291aa6a8cd3505d6c3719176bb79f3e12e07e2cece4808946b5963cb0f20b14a4ab0ebb6d70f1cb50cc74cecf919a834116c4ccab5ed2c6ad409c3afb27bc25c56e5c66fcb17216f882174559e714f9b29c66676277ab446db4fde606dbfabf9e9796c4f9b233b1c0fccd9a1f99a26e601167369cea451e6c4b698f4a6e8cb06a9bf3550747aadc7c388a8c59b2a5914cc171360435678831fbf328f6db25d501200634421cd06e5ba0b18eb680dc3f7a003220879901ce5b363b421f3ada6661c0cb25f032164032c3b72bcc39eb7e4084a20b1b48796c0c0a816e5792ba22dc258fa5da87d221b2439b4e8c55b4c87666e8f77978c6076db25df5eb806a0aee736d248c632f584e23223e6a86cdafa73f3050a31a8739a9d7f3a2d53839fa7b8b3979114d1605d76770414586710a8e6aad102edb59c3b8d4bbde8e24344df47de0fab140cca28a9a0d6b095626db6fbce88f06269b0517ce031cb7185ad416e56cd437aea39d71662ced12215ea2ec62c4084a22d22c896eaa379f375b96ecc437a99057ed8f229bb9a63c09709f6b9e394e335c290d427a4b9c00d9f1353b219b842e7a2a6a993751c9d1015925b51446db53330db6cc76f4f78d56374f9d9d951e1bbc435ac3815b3fece77e725269557b739ad48909b648617a6dbe9a6b90adb6d50e0c334ebd4dce6d73c72a447aa5b626e3141b8deb9afd8322af6442048a27b8d4b20023cb96734156767d576253b247999eb82212288c9447197ecd2e04f337729ddb5b222db6b27e98532018f65492d9ad5a31337c5d817db4a610da990e6edcb8a3346b2a011333d400c94a2d899f4c9b210a46bb48ef3972c139bc7fc566a1bd6579b83452bb4db3559c582bb6866b126edb59396b95414d917b3562a98fc52e6b1ccdb238e9641569b794e0c30011b51f31b6d6cd639e998c8b59cfb3e7af8715d4c212066a2e44197689cdde2e72638ac1d16e40b075f11a8d66c8b7651aab2c8b71b5b65cdbaa5d9695facd97d09d3a1c16306798c7f658ad2958d22893750ebacd43089044052356d625be7f331c783ba8d02788a8db949984c0e61693339b209392dd1a0da529b518d7a91024c16c81e6d79a599c723634d00a0602dcd80966cfe7c3476b6c00de887186e66cb4877d48e338984245b336b56285cb77aa08d79b87a28a6b575b31fd8348cc8f2632de0bc96bfd419eb693e2da532da873350607a84d92a6e2905e8403d4c06ecb08693bb08db99e9bce63f9d6f5a148f9c371b92d8f99a25aefc1c02ceed21c575e0ece79e310ca4102daefd18dcd60cc090433d29ec3b38f39e631f2270155ea s5 = s6) h5
+  let s7 := df 5 0x298100409c00803066e040184870201a2ab5f8ac512e97eb67c2c1a8d64330934b53500854c847ba21c6e7029920cc38d000
+  have h7 : P s7 := pe keep (by decide +kernel : rp 2048 0x5a68511cc51aab43ef1fe34d2072001173a60161f0f35dd9a87e76d2d0a773acc61a6db2f3c84d440692e122400ad602a9823406784944e13f64667bd1cc2b366b166509084a568ecd74212006af4dd36c04e06d51128cfe816932ad58b1d30b41004ccf4016b31e36086d00048b351b72510186a39d94e61bd704d5c39cdd6858388dc06cd4cf0788b66706138b98f7e80a34deac9c91de470874b01aee48870437696b5683534d97df38eab5640f4cdadc962ec60bd5064b168755bcf6446dc94fbe2c7e9e84d8a5cde85d446fbdc36294bde21ff59aa803d935faab3802d76f67a9a656009717212182c8994d044f424b38436c54434b7826cae5fb0d4c40038298b0bc123f281cca8ee28f132a72940c4b3e40de1cd61c897210c44970973a06edce5ad64743a319cb5a923b550b9b1a28e8cdc17100d0a635a9b908a4306914dc4805f33640030ce812d2a350b6c69dd1ca3b0d19c0d936851dc7a6e344ee85e36e65331425d686c611d10e7ae28901924bb904fd386e22d8c21a16c5e796b24b226a5b3fd61c1137e0874b3d8cab3a05e28152891c664b81140665b337dc342af10ea52e729c0e8ca828a21e5aee54675b6b19466d96fa81d135df42a9222246fb87697a753ccc445df55aea95abdcf4ccc7981888b584e2b4f5ef5eb5cc8b40d097aa20a134d4a44061c04f939431eb68716c25ac8338051071c6649684b52402b6a13ae36ccdf5af3f163278ada1f149bbbcde9010c6f0d8b2ee437088c38c08d5bef122d7191a5cd6b7c56d666130ae4a59809c5c9e2a9790f63256c58f75c72db4d88c3b0af99797850ed0f00a23c71c67567252ec6ce3adc2be7158d7991961f801e88722079826e163917b12ba48986f0ec61f6edb75093ab3d44e3349956dc820da52d14b6eda6024702d8e52d76fb8790c46f78900613768649cc5640c934fa3525d222b13e413e595371110d31b5b8582b570e6811f18ed5ebfb61a47cb299d67b598b44be0628a478a4eac66cdba944c92e8925e8df5a51471852600ceeb4f83c98a2103b76c172898f9c39562c736dabd2db5748cc6533d0d475bac844276da9d5d341a1cb53395c4b71488b7c896cb6696b5ada63f38a669e2285cf0df4d9cedd4720899173d612c6d89a451f34cc901385e71348aa355065f0329c519b4869d7634b43dd96a3595365f2239eb98fd5e6760726941102128094acc0e4882e52170433304e05d8eab0576528591e5d5ccc2131d957ca2990cc67b8dd5685de9a3b2241ec0ab843913511b312a5244c3a76874e4020cb04c6653705679b1bc2a4881ce24d5014f3738224e04c21295010b258f5a01977c2594b54d98dcb746dca404a42d9d33929e5a91b387769383cb80a095a57d4cd78db73484d9a9b5c58db46907c1d75663c9b480ed0c6693c71fab2105f35e02e44de894b4091054ec4828fe4660dacd94fa14cd14308843a5c25a22586286b9c155c621091520a104aa87391899807420e21a1c30c4d46886d8c21248d0729d7892946a7c86e1a161f0d9a20c69a810a3b75319052b321fec1702c9d0bc58c84b029c21aecf90a8e358b073fda0ec349a49a7b80cc982567986249238e9907b71ef9896353353581659cf3af1078ad0c2b1470c9a936b590d76e7b4bc45a40193b8364aa802548325a227c410b362a3e721e1cd77dad16722595cd31890436eb60bc93b80f8f7718a8c3133733d2e34de3d68448a485856d0928da23e73f69174552fa0831d2c9c7159375afabd9be9102748d6735488cedf0e902a83dae3b519c6d3adf5f72e34dcc48f3e4214acc2353c1dd43b9c98675d79a2733d2edaacc37ec6ef3b8836a9ceb7d9cc4bd9d6eabd126fd56b8c2192271a13d84ebc8783e979f1a51ac8f6d6e7e48d436decc46aabc1e579a207004a20ac090122c8f53177ad88819f7f4dc0b1737d0861eb26f3730c0621b2717239c841384246c25212d0e72bb9ed71814f38112b6650ec7165cf94289b96a826 s6 = s7) h6
+  let s8 := df 9 0x298100409c0080306b60401c42d0201029d8100a18c608060ec90403c86f8202c4c19f90e579dcc47d85bce04d573afdf099399b960d46b219849a861f1bec9319d8b4b67029920cc5cc000
+  have h8 : P s8 := pe keep (by decide +kernel : rp 2048 0x84679c3a24de5ebac73495ab070f38dc5d29ac122a6c0230311238174e639b8e41405cdf225b6cc76b1b3ce221891625511b9b6d8bd7259055af3b48b86685fad1c228f39220b30b1e626f2f5db52b154c0ba627eb01b9400e0ad8605a43e0eb21887398b4768c79aeb947336321188ca4bad99d4cb91c2e7d9a0a5b56b042d5b6b3866e76db0227468327bc1769108996671c7d02a2c338c0cbd7052c4b1ac8f1b6d3ad0ba97222b528127b41b20c05b79fcce8b3043199126668904b4b71d39d0d35d11b5c8c4b91ca2d83342dab81a52e4e403e150a3de310091252944508c979c9b918f5b68c731a53408c75c8db28ecbd6bd8480a8c580fa5208c4198708de3793cce4cf44903cec36edd9e7bc4f307181c5da3e01d166b0531472e1c353c6be59c9f41f42351bce40e367365ebc89eada6186de5df499b863e487381022ad8361c668a769e348a03d8196f4e8b2a38f5e3966d4f3c770450314fe4f2005a9e42f8e940e4c78ccf2241f114b6da75c6353caae1adc48b316c43415687e3fb1cbc8f35e8d007a1f8914017f51463ea8fa929a306ceb0ad2db52c89e00661eb712271d25ab3292402e60b079a5d7d89d7b35b6d44af5b6d47cf464252e283ba3c431366c9621a122946b01d16f3f8b122471894beb680d0b61c70e458297985fb03425af100b7034596b9ad5bec6e26e62c67225cd7a3b5ce916b6b3645b66a463914412e6b6aa930068ab016b67922d9ac87537ed20f8b5a90c8d470b344d290602f8f48900c6e57a880dadaa2abf7de49b8fcd5f0f08b39002063b8c8f5eca5ce66cbb7a2082af6e582a3d33b0aaab9ae245a5d4c8b0030cb4e5abb9ccc33f7b06400809deaa546299d530e32e2cf146d00edb51825015fbc9348b23458c1e19c170ee6a9cd800eaa7a710d40849b62eaf4c321ab57afd91088fd8db536fa939ae25518819db14a5226390e84bd116cc0deb42ea33964eea0dc4e47a3f2ca920a23da3813e422cdd28acf63718956360473ec7efa2d0c4950d8a26ad70cc9352e8e1540d7a26fb1bb5d6d9d788f101f4554591ca5d940c72b7356e59bd1f9abe1c36d98c4160d7b8849d776117759d230c3b70b9a6af42500f6722743765285572962ad499c45451580799f4e33b8258a9b3ed599c6d786bc7340d4512fa0b68d657a7d49c0d1be2fc6598d05494e5eb8688a329908708b34cf3cf5a59d2d48f9a984e2df4cd37d2a00b4a109a6a3cc93e9c732d66f7a3536d28482326d47d0d98bd284cf41b39f78a6d8d1228d5b4365953bb82bab24804daaa8e522e17660d503bef14620092222a1e686268301efad911510f320032a6b4178cb60feed48d6eb0f040e059556da2a39f96000eab5c3b663800912ffb899875355ed066cd2649f8d0008482d0235928905aa62d00cd96079584541b5176e860ce9862651910f6e9c35e5a26bbafa5b1b0e13506b6898992df5543912548cdda65ed96e3d371ba1b6a82a749173acc5ada838ec581b0d2bb79b161bfda6258e44939b3b29c12d35c8a00e9f9e9444d459471c8d2f56433d0995d79b350cc6eccefd144002f6e3ae8736454f3c519b29598a5e9998db0633cc7c6a2032100672a9822c75ea4908529c8ce831972d86573f24d4cca0eb8303afe224843a5b165b7d0998d3948951fb3024083db060a4c16c6fa8a043851edcb65a81164ff6082858572d2629d834d11885bd9e2716e51b123e9513209f6cedaa6d0bacac5ede58b222028df646a452308d6f9134de194708c62d6b2dbaec48a5cee58d7fd71b36042e24ec20b853651db7dcc2c424686cb20065ac346c422eb88dc90f19c8ebe97ab318cf31369a14464f67b43ce40368294e2e8ec0011a4eacc6031dcc55e1826b2999e97033201c7ef227ad4b4400a0dca63eb4390ec8b1d15f5075919912dc7375b37e38e0579d00d09439c5e0096582da9ec626e4e5e696cc66dc596c863516361948df7b8635a4881310b987e0b62c7bd585800780407f564b598d9aa64dd073b s7 = s8) h7
+  let s9 := df 11 0xa6040102700200c1ad81007110e08050a6104028645020183a04100e214e0807126904038a2b0201c59d4eee9311f4b473372c1a8d64330934762b1a54e81451850eb67029920cc38d000
+  have h9 : P s9 := pe keep (by decide +kernel : rp 2048 0xf01645e8f4bc604c8961968e1f1d9ba95ac4edb4a4b32cd895d99101805c437e422b6252870ea579847d53848e337f6ed8c642e0af0e0611440ca1bf5c390f3200b103d41117fd58c1e9672935d3e65e6db694626e3463e844ad35766ecc01150f41a4451fd13e1e97069b5a940cad440001e572c53c21f7a1355f167e0c65c89056b6dab14bbb7c8e8fb5bcb3b5adb6c3278b1beb43901999713cc6288b1cf6a69edd7d169cc2e4b79189a31ece94c0f470815e548d4408ae1a1f7ad42f069e9042ccc450329b1482d5e8ee0c612b558a3ea6ea718b8eeb0a8fccb490318a585981919c154702cc689a036a442508d6da75b1147bc0b44d0b4d62818c3d6b50c1b6df8e9579958082198f53f783219192cc32345c6075b41cda7c56110351060b23d169d718d7db87f116da9c3ab35545bbda9cd75f0235160d9c88db6d8e0f56bb731ce2006a0f79910b395b46f30a9b0620f34f78251d6b88e158f6604b74590841b322d8c4e06aea5c01568f8b9094b55c3e603ad4a7807d8c10e63967448bc52d56e8f399358801be67b05b54b718a07de77e6e88e523568816493737704cc4de631a0f568e0064b51f67d01ecab5c1879f2bdf9e8d88b89f607053df3956a1ef4233a2d00cfa00d6a936928fe88a1d4f6265bd612267640429779a67c955cd614d9b8726cedaa6f322a3599a0d681c8a9b811a88004cea0643349fbcef46647765a7404aee651761cb779945dfadca59d4d91e66cb86f9c492605c16b2b102e27d84fb2a31a0f0336a51905b6acdb96950d3154e22b1a8db6d8c2ddc6ad88f5ed9bed84d20ac212886f450328383e90dfa469422218d6a69f63e696e10c276caa4732b54e644aaaa9b81c5b5b5fb358655623c6667b91c2dda47714eda005547022e137ef16775bcfe5c24418e42ae3dcb1a02e771c2667a0dc430821ad6801a1c599c8003e9b0538ba026e47c28b988da93f4a5674bb66d27ef44bb2cf55981d5af1ecc2c7352628e71de894b5eaa5d026e0071597a8384129c68c25abc3920ba0e493819fba9a40045db43b1ec348a19d5235eb4194732e32202cb97218b53ebfba9a50034a1ad4ccb7b041cf5077e9eb5606825e7741606644531779b17f39c91ea1800f7b99118107da22969cfedfac1e02e1840f0ef1001b6b820fb05fa2554efd9801e12c1b5cb1c5eac424fdefce28ecf8d4004aa8f11ec36398fa3d8db81b86d298cb000720bb187bba1ab324464cf350b1536001cfb016662085d096a924ebdbf4d2e425529af9e39080b6f51bc1b85bbcc5becdcd475e451562cdc30ace96890e73344053db38d114659b86170e509026f42e8245ea1755f1431ce96194ef22cc996a761142e53b2ca9b8404515c9ec4256e1453b96e1d0b22d07ef45a90b6a12235dbce12260c2f63afb706a666a5700c2630d6b192209681dce57a20d8da588ce4139ecce9ce4ae9ea35879125a153ae2786c69d4d5f9663dc882b23a9382714d5348aa34d529627ea9d683d1b9755bdbb746735a9156a75c14ccb37d5b69ce240f5635bd1ce8a0e758cfd4cd88e00c465decf099cc71820cde45d8b6db1961e43cdcc335acf7d4166bced94f30d39c54cf309d6c3c92f8d685316b5c4eb30441114b1cdcf016b272bb86515c5399bb8868d364685a59d8d46850b798c79acd7377034da088f63dc458a24e01c57a5e8ca06bbce21df1631620b5a25a6711453f4dc99dc7537524b3ade620a5d1b10c1d0adb6c3a188b8da5ce5b6c5d1562bb5ca0c1b686cb177aad4f10dd0924ef3458c5064e8ae51631829d6a58c8ed660cd5ac0eb316310966453cdce82926b0bbcec6cd46db4155a0e6b2dad6ba1c7c376ef234ad8968a635aea791e8bccac41aa807b711b9c80f7885c990e1b18742c232b73bce2ab3926b776a9723e71080a7a5d67354edce94c4edc0029620a5aaa60a7bd109e472ff74f79e651ca500e6b6cc7ab512ad98e5b6d48f4590e2cc16dcdf3900b6dae7042496b639069225b00dd9589e6e349b0198d0db9a5 s8 = s9) h8
+  let s10 := df 7 0x14c080204e0040183640201021cc1009154e08060e6204030873ad574e97723d6c6e58351ac8661268747d3b98d5e6253b48e6c87029920cc38e000
+  have h10 : P s10 := pe keep (by decide +kernel : rp 2048 0x537a211ee5e606c136bd7ce37ee8f03452d59a87384bc98160fb711994e9b4bbc54c4fbbad41eabcf517086d8b81f3830def1529724174da011eee23188c9efc519e4c0b596626f31f2e031ca1edc667e7e84d2a7c5a62332b5cc2d20499289dc4879f78dffb090d16214cd1a0008986665dec7cd575a18000ac08b846b94a10ead29756a194d267ca8441be7382d836883c2f6a6450c52d069b7405a8a587ceb527434505617a5e02c6a555d371591399cf9d14b18de653adb106776555d14bbd00e1e5c2b0435ac3e76c0cf67709aaca16884dc4eb63b1bed71075efc192843ead4271eef00a5091a56dce82d884c0c26d532c6b9ab758f77925c5b06ebce92c6ab5ed6a1e20af68c21a6f1cbad71d28817a94c3cd5d3715fe6fde18d74899f199d05d874eaadf027af36450e0b9fcf0a92e63119db9e880348a2d0d453e71094c16bd2fab7a94de1ad3eb55422103f0e10b392d0463509f4875b641bf066736d3051716fa201159a8979dad401c3d1b03cd314095ad5e36dfa8347bd6671848a20120d4afbc058b6aa216e8f28bc9b5c71a0eacc6b25cbc571c8ecc184b40a79e1734d7055fb03276692b9ae490001d8092b821d2fdf9e65beee35b9a79203c532801d2399f2f58795b9ae919c809645a165ce0f665454b90045bb2a7d96a84b2a998fba5c0e202311e7440cd89cd4a1242f4bf26305097aaa8b32dd89c68190796998cf04a128d29621c30b4bba47c45d391439f6879dce5eb583303bb2a8222560397744eb9c320406ae1e655336967d81b44b22bd054a5de2041f0f0cbcc6fcc716197689689723793a3208a279aa87e5da7be8084ad137c9054ade92e0d1a4bc10f0e205db693f502f3e22453ea48c488d4c51b0cbcd1c48922c971e9710e4469ae4945f968e8c4a127eb56034423623d890d01cc68a07e5c621b9fd196beda2239c73946273b35a5b31f606e735650ca5bd53ceae1cb388372591310b271f0e4b80295d991c6b424914ccad5a836c5ba3c6a787d81db6d53b8b3049157a2676c0e1a3e241d6478cbb6c7208dd54b380144bc2bce0a7914cf9a6be656cbb8cbd6c9ad89f682ab3b3bd1685776c0250085edab1f73693674b66c95529a32e060144c838981cc334196a1a37775aa924eacd944e3e181696036352d57a322e6648d2259790a635c116baf8605c7665b3c8f6dafd090044dac0056a994591c7c8d1ac4adfe60005557e906913bd39d85122f86d5b0ec799056d6b5860ace06e4445718f3b392e242451123d02c0111ad8ad72b59160d8094b9b20f5b043972536436d627bd60cc57c382af160cc48f397cb1375af0c01261235130d4f78d26285d0d6c771752e402c8b35d18e4ca0e4b42e06697658ac80c9a89ca490441879cdb160249a88ee42bad792d0bd2dd926886626a66742c2b81b16445d9c8097569366281237868d684a2fdca4baa2ccb2342eb4aa88c93eb52f256443ceaca1d6b72c258c8801d2289aac88f5e66320160259e2189b8e480b556803334153eaa95989b0082d4787e5eb7245a94f517568e06d50e45d96d0560071f0eaf5d2ac4d8024e28d165e0b943c4c589b094159dcad4189b35f342e0711ccc29ee82b0f5414d20079cf6cbd92920404eb711958d177ac1e26e095290a7cf59a910ac8b81842513ae1b03bf55a63097a0a6be75459960388aa25b5a8bbd3721525050e3322e40a32e1b2804240c2dfd1143ebac5840285f3a295cfeea10c6664025e4a46eea2caf9d2f681cfec6b09ae3fed0b731a03ec22547c25d4fd485e7243439d10e650fd41d23ec2e1097aa109158026348c6dac6369a1c3b41d4869d1089f6a7037ee645b105848996c87410138d02468559ab79e2df1567b9dce2b8b616b64115612cfa05f0e27bba2e395b16bce1911891170ccc23af2b7551d99caf43102c881b319689e205667626d2b5049f0d8703428712a822407d0ce4a4c019ef10c1a840cc45f0124d81a217c384350800ae80096178b40d102146 s9 = s10) h9
+  let s11 := df 6 0x5302008138010060d7e08058aa2040346830201e3b9dcc9d47b00e6ba56b216c6e58351ac8661269beaf9a18dded2832897e747029920cc44e000
+  have h11 : P s11 := pe keep (by decide +kernel : rp 2048 0xa08c432928aefd1ae0cda903785136e2851b6e679cd39d4b8449c2cff14ff6ffb78ee40bf2500b35c4945c6758a7009046fc9629251831270822d338814724a324b8e7a4d84b224932400ad365cdbe5b9cc4f4dc2404ce30f2e8f822751f17a641c38adce4884c53044535d21ab46a6d0d2a82a99105ac226b35364478bccb4d5c1b2755db76535c83989903756d286d101971a80127258a314e4da542312cbb7c9d4833182c746ee72b124a3bb1912f2ddae425c5c956b9300e94d116e75366438b94319a535a951db4b76534b0b73912064726cd0d7ce6e39eb2646425a5da0129ad366e1ee03c6c7cbaa779a7ad290e688b02e1cba775c3734410df4d2946c2752d6cd84d3441c4e72f8801c295860e5a49c6bf683e716d584bc8126ae23c091e35217570e798e97f04520916af10e2c408a30c69b1a49038b8ba7c4597d0371ba2c9cc4022ea7cd5c1163310c09c9eac86be27893c491cb59ae9ddc56f4c7a7a3cde7204f92314af59b2d0c6694a36492cf0591d3cee0c39313ea09cb510e44cd12a1f79d8e66b0c5c89cf71baad0294e0048aa5a77bd118134240d99e74a25e4bad2ba21d6872cca1a987833a0812d29a1ea2a21bfbfe817534b3698ad5359cb31493154f127ccd93627c04d8ce83a4e23f3c226a989365659d15745402d9001d31a9e5597c577c9827e9a528d84e832254a5310c7c98f54a821085c27930d50605fadbc4314a27c4e782d55e366c1b65f04308e711be0ee329ac49b2c1845781aacec45aac0359ea6d858f570aad4ecf20b1988564d7913b6a6175492613a259f88b373037a798ca1bf4c6e24b63d9477ceb707e066ac72ad123d800d9920069a02c328c6d4c255c4c0dc007710bb6bcf2a1738b9192d4c3b9940ccac75394cfa76a5035734620806e440a67f6eef9981d9800271e40187fdc4e4db7322dd9e6d5389a270bd4b9d6e738f997184b89787448e00039ca7e683cca1d4c9abd14a6a8da0ba8dbce72598e26206c9a4d555947c475273d1dc65c86725727f3098045b119707d9b50fda0ceb291a16f22400bce6982ae308633edd427f6c7199e4d53027da194c02409505d38c63105914063cab6465a81273b19aabc400c9485ab00246d03adb1d166d6c1bf4a3db56b53e584ea701cc018e9ef25072e2ac4b210dc4288a086bcd59691e6402532658c31906f92b1175f47cc8ad6b73e4a8da8e5de85d71334838c364265af2001b3e6b5fb853fb991dab6b639967510c0db9aafa6f18dace386f1339b196e51988d0ba9189477f71201a3a3002b66d12d951152999ee4c660ceac248c41ce9b078cc45ccaa0f2312af421a6cb321a344c07594a31aa13381b8cc8b14cfa68e2a7426703adb2538c6324fd7de6cab104157296d90b3c456ae35c6ef626133dc9b893cd929c63199259acf36884c5abdfdf0461b1996350f24545ab2a6e2bc2f9d1010e55a8b22ec8a8f68d549088c5ca302bfb0a73cc144884dde020ae3425514da56f92bbe990c221d2d5657ee8cf6838097c84e04c060488eba21c52edd0e94a1dcf0c1306d7b8de049391aa225d14060668ccf755aa4c0b652e9a0e116624bc74352e39ec61310d3618c72caa0851e6c8ee25a8242d8801055ddc1c5780584eb14f5a87d96da68385597e4db29c639915629660539de480b6a133af318e3902c0199906b559b1bb008c6c894766c279331e4ad02c4b300060ea692b900aea182e6a475fb7e46354128c60a5487d1e2329555400842d89aedbaa138981710636f21eb2d4bbb9b56c89413ddc585dd57390a71203872c80950ca2803686f54606e77aa36361dc73731186914eb8c5b06e34d5700e42f83a22c6d838c6b5ece05f271286a1d9e27e5d551269a90ee600aa3f47ca42c259631eacf4674d115926004f91998250281060c2842512d6638b87d08c722399328ed7b6a6925d9c90e9b384446c663618722edd38122584d925df56cd5326e25b6c3c88198adcfbdb7ec04dbe4a5d51 s10 = s11) h10
+  let s12 := df 7 0x14c080204b60401c37c0200e22b0100914ec08070ec304044839b54fa9c44168c46e1a111c0b06a3590cc24d398288734a28eec33b14158f85b29920cc44f000
+  have h12 : P s12 := pe keep (by decide +kernel : rp 2048 0xb6566c811fc591c5c572aa7595d1eda6560e07199238a0715a286174922a568beb8a3dda265b5939bb02b55686df1b6c16adc75f6cad118c4f861222a942db7cb261a046216090420ac11b9b919c59245a1b2b06fd6c08c716a44e887a2271156367db520117743f59d9f78ad3f67d62f2b868e6440792c54c122e3e4ee7c2887530697565989ab328445e39a02fa71ccf6c54dd6230cdd05d1aa2d136b6e66e520933ee4bc54de476269485d59058db6c4189b68bb7cc4a332f5547315838236967193859317c48d59a661acc22ac8b1c721c9533522d248e552b464b4288865aad89f4dd6c588a9b3efb26d9b7c83a94b4d32ef3a8d01f59afaeccd13798c412c806b544c126c381c173232a781b944ce79811e7165f9831d2e6c6de995a1da406c7e75167d05e54526510cd27bcb8faeb61c0ddc5d05a03db162cd9022f20502170e01c3aad032d50e71b8942d8ad08fe7cabeb44b29b525568b5715e62156aa62caee3e8c465a6346cc6293742dda33325a6c72136db950f55c4ecbacedfbb35529838c26d983b1f1276d5a721980bb8d67b4e618889a144339abfce808b85eb911890637b57269076a1fd41e2b3acbdddcf70beb0e07108503c51979b93211f503145a85630f4114a4d86591c9627b8703e2d21ab00e88c97a2c5319e59c67eb164ac8527e5b1601e20192ab6db4400491405054cf0cdbac221ca215b6c45b5f58d9a003239cbf78659dbb6dac63d2dc4e29402ad149e404994880bb293f6cb0a2352205c383c146faaecd5980cff3462e08be7764ce41d85112cc70737299a00b39a764571aaf6764fa5a5e7c3338c9ab96139cd5694848cb77c915a9539c0266442e000555a5fe7185514432f0b353bad58a929e736b9d169b1f222097604c9aec6c060f5102f864571cd33a328b64d04cc874a73458c73e8489313816e4689ad48521c1d0aa1d9cb16d18b5285e96e880489253b6bb8827c159d68814a61a927b242d12c61e5a5102d4a1c0a4b7eb9bbac97ace5d55eb4edb4e6b5d6602c2451622b364e69887462ea59baed769cf0929d5792cdb6db10cd107cc041aac8dbe4dd765970732c244edb6cd6e9bedbf78857474c4326a13d3aacce10abbacaed98992a2639c789ae4c94728ac86511f2ed1cc19bc588442d892d66e6706a2d52f5e6b12cd6273380955928b24addae38c5753089268bb1a5235c62278252158c76646d650a3e3a5567f462b43e166bbe4a60b3522ad517412cdc444181253ad4827bc6fa94d169361c0c13b4f8890dcec32981b070d1c950f2fc56c30f21598452d1b4ec4e0cbaa76d2ca6223dadde01c91af310dc43a582026ef089ecdb5a84b22d3aea36a33650b7ea43b24f5b57ae075334a239a46244036fc58b0fde0f14278d92eabbda904e663c5df6606403db9297ea1693e2d7a8df8c209528c53de224a20035ada9e5c2c41c91b6fd59108493122621eccf421210bccb12c6c75371c70c4208c47880c761d58a31f2e176403d7811f0461b2ca459c702e98f588e4067ab7a5105042459c2038cc059244c194699c697d0328ee3c8c97f2dd92e4fb623de54421b38ecda23b5c800f9322edccd18c64dbde58f1898b68dd9a5c51e2083f04258e6a8fa92d271474c63ef44988819b3a1a9c4043531366c393529735f6363b530c5816ba901886ce971290a27ead867a4e0739c6c25380cc88451d20120da5b19ee3be6368385b6da1c7efad2622c92ea3a3042d4a074c7cc9a6b50c271d106f1425dead9b49b7a31adf502c06c9b4a51b0f252500e426b5c0a08b3a2daaa8625fdfa2eb532ae06d9b80863b26ca1816e3620323da41685fa164978bf74c2754c6210676352c561289ffa109e15351ee932285b52af50c67d5600e6f538d94d6a10c41c4ca9aa73e3c69304410bafcb1e025526ae5806dd950c802f9306af5c8e9e37919108426614da63b1158d98c3e2932d43d957cc01a87922f06573a609d318a272085352362b1d04e57466466644964 s11 = s12) h11
+  let s13 := df 7 0xa60401025b0200e1ca0100811cc08048a9d040307498201a430d58d35fba5f0e058351ac86612695a934e945cd285b29920cc34a000
+  have h13 : P s13 := pe keep (by decide +kernel : rp 2048 0x1d65c487a7654155608e15e6ae3566d9198585b322a07815187242edd3d65687a2375805f7a1eead4608fbd2b721fa9cae993e6475824c5194b6db1dd6ebce1a22a8e4170848bc691141781d4ea349235fae741a6c589a839cc5b1a868ad8842d758311cd2a7a3e18424c69b10646acd42974445612040ec1a2d6baf8714c81049c0e3e35fa434a06244be74fb0b46b40c257d864e3032374c9ec8a8b23edb6a1751ceba460af9819150039c10924a0df4246bc5b327b34d27531894d2d38e824119ef664d175d7c3d1c0f2ac06c4d4b3a233dc57456ef682310aaea5c81c7456db63a8ef5c6007b449a79c8010a296da9751105b11275333e81c790bb03c3c4e8091399b6b24031b8c2e6dc3b4d02406cb73343cd24ea2ea66801005a31ccb8946510117cc41b12da9ea2891624d838eb368658c389d98676a5c6c48b2b9c10d66e1835a0865b04882ba3c6e67dcd895b79c33c342f418d94f66cd789b760619b048837ac5e71afd362384693e0926aaa65db6d14975492cd6741f22420bd51605aa1b0d2c6926bac816e70372394ddb9f0b29471e07529ef5ab241016245559b445e90cb2c8cf0b88545fbc5c14329ef5a9568b3edb6cc74a21ceb3c4001a52dc24eb4bb0c429dd449b2c98f91c0a02529447292da7b08f165e736460089c0707705780dedd512271edc0e5833844ccdc1b76d532364c823ad200b8f410955b2452f6fd936f2469ab1a55c6ee058cc8883b7c33ee98693ad5adb6b3360565d803d6e01aee1c728344ee3db0c1b64726e8b3b47cf4b338b557ed0e30d182d1e270baaea619ab4c7956764acf8075a420cb08480ad4003635667245616cc7cd7099b0b81d66b169fbaa12378e55757e842512d0497c681e6b7d0cd73258072e4ace01932d351ae6659ab6adb4a441e00c4ebe48c1ce4ecd8c432eb2c2a2290cdd604d8448bdb68c7aa07057120c2d98665743ac58c40b8c64e36635af2a5c039643606988000db13dd482afd373e63633d1bce6df6067d0c46a069f5072f07a983e072f173366430118ce42bbec870b6662bc878379dc6468f66d2ce31468cd47f258b031374613aeb122688f128e5cd9f002b0501e81b8a66996f5c3024667b351326bd6946be0113727dcf96d59e81e7009640527534301cbd70151c806601d6c5418a62a0c11ea641ac1b91fde0a915a001e0ee2730b4e668147ca621f55a034bae0ebc413198eba2b5a281bdcb403a9bcbb1ae162ea944a5c0a311cdaae7234b202a76950474e56cdddbbb77c666f12c5aeb9112a8716b7cef6e718e1224eccb0d20d98a087e34d09a545b8f874055085538ddb6cc7b6b7a1281bea8746b187003542411601cbc185a5739c4ef6cd7330cd4e215ad615c82cdd905008ada4271e74329d55385f331f35485b6d2d697127bd13dee7a8d106f5c60308e42b2d6f145ca099a72b7acf61b44f564aaf9c901406ad6d4e03bbf46e60190044efceb0792292e26eace5d08e2dfbe37de8e2e32075ed2d4948379831abd710eba9cd5765ecc664817798e5d48b6436f9adbaf24116ce5e412d878e2c2c650f6830dbe631681e40b2b6d8e4832fdd3055708c50f11b9d562ec0cccbcc4e7e46662f211c2cecd45937a3108e334971a398655b127101cc8071b85819afaddeda4958af9ab082e71665812d7480dac59fb3ec5ce1d752ebed1b880988b63b062207446900bacc24eef3b222e2e99c8b2913a84883a6dee383e641073edb9884a58282f562c9e0104b5d567a97621094b980911a9dba0a1b042ace55759ef4ddcc2543ef41288b083c716fdb673ba948916534cc110e40a5c712b685c817532ca8ab55c4d89312c91c3608f191a75269a004927521e39f99325290f79a484c0cfa0dd5d0586d27974021d819fe6c5526af155938322777a555e48889fba39ab31f1113340d24555f4e1fb9663136e773cb570dd819e48aacde5902b74a20c34621012f5bad4e244cce06938bee7c19a2f271fb41f0b271a57048b0d28c0d6981c656ac53402e37e2d322227b2b517ada9f0912b00463e6af86c5 s12 = s13) h12
+  let s14 := df 9 0x530200812d810070dcc08050918040385220201e316810121daa0809110b0404c94ea1cee6e5fba5f8748619250f8702c1a8d64330934d347d1e16d52d11230e65b29920cc4cd000
+  have h14 : P s14 := pe keep (by decide +kernel : rp 2048 0xd8f318f1959b9f609105675df430a81811f060336423034a78605966b1f555b5362e30004c7285dc0910b8197212602e4013102dc3bf51adb40b19b12df163215571801b7989606c30944045b09c7e0acdcd7394a844398ad29885b63f2793bd1b49cc712e4bb4c83204719b367004a71336804413c32b05f40db9c17adaa2c629b9a9f14f66c0653876a663dbc3eb48989da20ed91111b40ea9a394b943cc63dc74848bc159361a2c229145b97139d7e6619ad643a8c2d1138e2db631682362f5ddb42445adce210eb963e71966e6e4a4c8e04331c79d98a4393e63b9db934048a23bb2cd6c48823d97e372d8c6c66c637d92c8a136e55c6d9d7f3b20159048663d5710a89ae725209cb94a5d50936d20b5acb4197bb9eec11672dd02d8b5ea52c453632ae7445b05ed2d74e2879f230a25a0d822151322c0dcb4a5ab66eb99e7390d7741633238dd2d6f9231aa9b0d6e4ba7053593bc84a40bb600db8e4817a189ec9a65f0e80d3af95c5b9153631564e3821889c6d507d3a1a60f2a7385de7989935d9cb25b9e99735d84580b72cfb9044e95439b79dcee57ad9b72b4bd7ab50d8b66e1b727755c23e4b92c0c16913576bbcdcad72306ea0ca9c6d335d8bc1072597044135cb0a65a5d896d4665ced536bcf76ef290558c60b013f4dfdd0c6b2e04241264b49c188f5809c2889e52c14e38b99bc481349a9687c38df63c58ceace0f23b5b1f07c896c5d9158e8e1398c630cc5c90392512d4939097dcebb368d8b02d7b6e628b1e5b12e00498cbb2323c4dafa1092425252a460444b166a2cb4244e6b36989019239c7466741a31c1df14b3a3b0f36b51424252518c15a0f7c05a58c15ba3cd66d4dab3a313b0c876ad7012288ecd84c94696126270dadc525c6f396d6e26a4aea44927e99ae44c52b16c19d9709dd21a824f79c3e664dcd38d3f7a536ad71ced12101d48aaad5b3479c907d1e9c4d10fbee74a7deb56b21da25b99b2ae7a5c7ef4a5afb638c6f1f545d2b33b2a26b89da6e70675da0d46b9d8c6de771e09135b18fbd1ced12309f25a226f1c8691ca4ba474596970048823a424531c2b34adc878da8896aa4120f278df11d6813db2d64d9b81a2a8f4f36d3add619b9696ae81c96b462ee40b39c110ac0e24dd7d39aed424d242b0978d35121e6afcbc2a7176129a6b64492ebcd4ed76080d2a24219a96add8a4da11c81dba4a5ac5c36cd80d294a5cd888ce9b52c635ea7616d362d29d6cdc319e5923ec4ae195b696a9b6288644728f72ce0d905736c88696adb463915b545e8f055fa65856cd85e1a92f6d660422eecc62b22625af6a4d76dae7ec637f365b9366b8b4637d7136e5c2e788c5a2359008ae1b8245a0bcf180cc5244a3ec68c6203a02e06d18c6ab51c3b736e60e6b2be616dcc27b7066d34989a92d18ee600cb6a2f9c432ada3d79d2ed74027c88f41491ceb6b0a26df0daa2d061d605df6390f177b0e98f6f562954ec5c49de2401b57de1d6273ed7b99152e62d1248866b6b35c626bd2db69fb419204824507dfde3ac869ea2a125358b8dc5caa22b10e20044085e0b8dc74e06c56f3aa01830ad325d9b545166cfa1b0dcce445d6e481c535e6db4a02b018247b383b07132c878d3492ed512098395fad1b54b9b97add9028c015b86d6ba339c6c70e436cc07301616e3618eda8ed18d923c8841d0ed0d55c52e5a10d44027f340665b5a1c53565d018f9810904f71296e355258708bb6314b49a2d8bbdc321c455442d98f58e0d6b71fa27ded22a905e7d1e3192d563175d04786c6b999eb60178d7d98c44188de8d2c44e204592e1519ad3c6864a1b66d354e6303712b57d98cf5ee784a70b24a95433549b888d505354cb526b62b33cb9abc4dcc0356b9b6df8fef221bb38e5301ab548461ab5f2469d008910818078a1616e0f6c182381b68ef25c16cd6044d1eb8e7711f27db6d282e99916672252e362449ae120467b82e90e65eb21c407c090c35e267c9ac11c89cc7cb62365c742eaec5299914b643bc0835c897ac6b s13 = s14) h13
+  let s15 := df 10 0x5302008132010090d4408048894040285730201633e8100d1e30080690af0404493a8202253a5865a3498850ba222b16ce058351ac8661268a02a4e1d55f187d39928a26429920cc44e000
+  have h15 : P s15 := pe keep (by decide +kernel : rp 2048 0x230a25d8cd0d043792cc7644b2904700c340b3d60bc382d5f4a88b8b3b7208b66fa615b3af4728e1f01d18fd028e73251c2208b1f33d71730b200a910b2599a2904fbe7747e9c5d1455f25f61fb761b59e924e82900c331cdce9221c9914ab50c66700e403ae388eda4a392018164dc14dcd505615365a4e6721ec97033ec0a31c73481e8b32d67a332c6ce5df2eace150dfb28a57aeab72ddaf3a52c8f281ce888669d8a071424b333aa2c5deb1b0cae5cb3849890e188b1dd14dce071b60546f0438c527411959c68f6318fa4b81e72e8220c940122268f3e6266735e6d47a0538a7cc3c323b40f5414799c503212a6e53e448d6b56ba54ae0b3e98556b2d5c4cf7238448b94a60235e4bf8d75633780b0494e0b452b9cb7ac99bc30670d3488d80d4621ec88d4421c79a5515c6c49bc8a73dc8fd5a60210d6d1d2d965a8dd6b39b9d2d95b59f179b6c23770f83c5cf4ef9c85b486929c74703d2e83d9122738b14a4012b9c900226b79ab895296402c7268044de6519ce20cf0803d9e28c49b72ec70300ae006c573a3d10737161ce3d086e373a528daf62b1add95d71b960b995adb40996fbceadb8e94a03b7db5ed0682d77c8800fd20e67200d9d6e240aba6da51cbd31f3315ad1c42da1db191db1a9d152c6075b65b6ad8432ac725e61c62d64e91006487bde4b5cadc380303895a91cb49ceda3505e98e505ce5208c508a33387e52d828b513cd13cf078b426f5e65564444ebaaf6bb4319c5673917587d956e57bc909399c61672ced5bfd108a6b2103af39c868c1ae402e732024c043cc5d440648f53cd8600859ef445d62f8cd5cc2172cb7ef65333460654c328d42b79acd716b27e1fb325c2d7686f5ccedc8c8e0d956e60a975b04ebf73175d57182af9c86fcd239376a67ce9da582fa1d2fb20255ef37ec6dd41d9cd0cf7900abec855fc75fa5a86cf5b554de5767b9c41264183ed1c589b6b6b39e9833691e22ab7a3a2d029634338a8b5d77deabceaa3f371b5824b9a994adae77af3493f3b22211bea4729732339a7143adf44032b3f2502569283b8a8746575d17a5c723cc14e38854ba3670325db6fbd5910a3f5354eb65eb6d61d0db0b5581c430668671c82972f38d0fde4c1b9a88b2033f7902b41edbbb53eb5839005a9ef21d60594c53b838b9acdef22552c1a97006c475d87d6488ab3b47d69627400c11ce3835436963b39f511244b121273893c5494e56b41b2728fd3bad9b06ace5d0e80662119cb3b39e9c4772041e7f7ab3b89b18d3a54e1d0d9eb1ad23c0274e306a54e36de341cc9a2b6d084aebcb370e0ad977448bba25c77a2eb98178e5bb91105cf8956c6391cb31619b635588b1cc6185f333dc3a1e419b82e3ce21df555a18b62875f36ec4a354bc6d0b6d408c3b1602fe8e1e38e0aa2da56f28750f596231411c5394fc35c36e86ac3b3c16a3033f555439d1894aa5d66d904d8995e9a6b341526fa3102f239d6c111cc6a3f47b6b697b20a8b9ae8b607e0e6eb88d4b95a1a72bd10596b413e7444880d89953e48cce70640899ca563b2d696ad1200589564553e81c5a3e662d368278751427f9b4226a6db686e88f39c96268b96545c7320b39671a4db6ace3863670751e0206c7c94b364663108c4fb6b65dbe20a376ea63172e2b059a4b31a852611349265f364d9453e64464ab90f45a0bcc9556227ef1aaad81c65b40d8b545f1ceed754d491572d0592f9ece80e8c0d1136672d405ec34298ebd1a5077d408b40176b972388f2eedd5bb6ae362d3f67db4df56d8882c2bba6ac536e7798c8563a989b6fb30e4b662d155dab5d4e2a9a6c81ad1326fc5510c84f0d82b68c635922f1ca89b343b0314e5de95b41569b98dd61094a5e78c402306b6297db4e7a4741cb6f8f3c00487b8a416dc22008bcedbda054ca624952e0440d4c3dd4a4533ce741d8cd8a4a7d81f0e339c1214062b6201c3b4212408fa9d6b9c7d2c8703efef6625006786415e5b73a0c8c680b12da4a84a40b20a4a4c0f86690f7 s14 = s15) h14
+  let s16 := df 7 0x5302008132010090e0c080588ee0403055d0201831a810112a1a623a1cd4ed27e28958b6702c1a8d643309343e7434df650449a95ae62b2e9dd066429920cc451000
+  have h16 : P s16 := pe keep (by decide +kernel : rp 2048 0x967de4fee4b3c56331d12e0c733d924907174885316e604ead6d178c02ee5e564653c8caccd9d24089304930d90db509d6261485ce62cc88190b4306b8f3451b4a008bc20352012ca8f86199c3669b9e605a43286e6134a0adb6c6bda85cd399142f9628a7378a1f15b0fdf07e580055a9f201475ac2bab2617b946d10b3d1fd6e631488efd82e72e4f07325040c48f9c900c08b9a98ad05a1a04f8a29c001d5dd0b9f5b9344f16cc9cd44b49f652a95ee2270a5d19184186a5c95829fcea11cfe353905080e1298b2972c7a99adab4a951a00398aea3d7cd7b45aedc81850864a3090b82d81d62154928a729c6aa936fc7b4352d42ee414203c9e470f30f7729294921091c62d11dfb6b668d0b9d58c5ac15440d10705b0b1b26191a53e25ef5994cb6819941862191af2dc7c853803cf4e8d60cf453817a3aaea7e8cc513169b5ccc00b4d471a0cd862ac6d045d11a86d880761e8b56981af4ae72ca79082f10f606007ef26620167521444db6e0c2c718f803916d5f3c044258e6027db803aca0d1ae10940cd84d29ce409db04882b543235e257142e356656cf18a68e7984f8092257ebe7035ee96573965348f1aec200e747b0250eac3a50db18df5310fb60127cca703ac3b04b64b83058722866e4f895d88c7c1b38904b35bf0772888036da7465aa11c274ec2f6c5c12099d4ca18591025a0d3568e7083ec2e44280d75a50ccf1cb4c340a2107fdc8c9429f791de446ad0781019ed5adcce194c61cbd4a6acf9e868da4c9badb6e656fb395d4a20121b5608e0dfa0584390c94d54a584f38b2503ca5d60d0dce806a0ca64d0ba40eded2f8c6973a081ccc5d754e86e08971673b8304f1675289c0221ca27b9b4a3605e07c35c230ec45aa6454a6d48516356d425ea4ba1d47af9cced829529f8e9c2d07ab079b4d283570bac03678de8b57937279dc20f33aa127604493e6c21d13e7d38b5049c3ba0ccc5e02f7a06c1842ccc30ba545284250e2f7a0d59bd79bdccfbaae868f9eb2dc9040a9c27114b196fbc06a4a0a9de2973f6cb04a42eb26d297143ce924417496ced2c2d6cd3531eaca5cfd7ce0658d70c327a308eccad2927609c46ffa96966b8662daaf1d2a2978b00951b63f125293a0e0375386d421c6fcc8a2e84fada2b1314213d73e7452d60aa5d8af9e3d85c26e96bc6c55d285a43beba29764abd58a9080e7de1b67334df24056b46490a253e76d2a2d8ba10a04346dccf16daec9d70138a52e6e6d2c56965fba3c1800f0b4dbf444d3508bd9e290c0244421cc59c63213887d1af3690a2cbf607a3c373e374ba6cba8e4b82b40300e2adb1cb76534a7d198f4e804f9333e4c7d01ec04310baa027ee31c76a90879b730e29ede622bcdba185381706da8282e2baada57da34a8e218bd6db50b9689c6a90c3ad5b596c5817eb68ae04c5a981d14bc5f832450860199d196b6d075afd484c3e4df70ad23dfbd92842902fdf9855a59c95dc0484fd0ea0297a3110ec58aa9499526fbd6f8260e82dbc5d4d29a81a1b5679009169608ee800924e3d56f16e2c5a9021a4a703a0ee8f1e703727b51128ed2925b10f80cedf4052e29a843dbbe2b733b8780608856ab3580a1fa6a97f04187d1e1b8195991b18e402c302cf428304eed6ca01054a8e1c94a36bdc6c93b4c5310eba12c45560094a59a2440363a38826d2977b728ce124b16ae8e74f74c30002e316aeb1f1b2512e8611e37c40054e4a384360159640be43acbe43ab01a1a1e5f329099ea64558bb17ce014a2133394a7d485c4ee1158a5599c145ae36ac7d7ee4a40c5a228f677653d51e68cadbd821f86e558b233e420eed271ae2402c86294b8a21b6e7ec800c6586e3ae07a301e4564663a5a644d62958fa9728c9df5cc91b73b0d81755e4dd73c0280b69866f88813191822a1e355bf3ab14f31f7b73972302a35a8311065d12e58231769785368290436181a00eaf39452d440b4e2ce046dbc85221b4694c3e668802e880d720b68ba9cb4b2604 s15 = s16) h15
+  let s17 := df 6 0x298100409900804869404040553820203430101421dcd287488c07c221d20cfc512b16ce058351ac8661269d10c7329d28506429920cc50a000
+  have h17 : P s17 := pe keep (by decide +kernel : rp 2048 0x533c0703a1939700065bb2a3629485c815902e6452e99e4833218299ac3b2fcec4bb05770e07fd446f6c3f6a6edab329503441814ba2ade400d096fb5973cc3313f65803f1dd3f217d0e848e13c48cd14a619cbbe98f941284df76cf11e8dced0b116b9c9de17fa12999e9676588ac02b14a66eba83a4fd6e3828e673a6c18434dda5c073a1fb0409f46e5e7892eb5a0dce36644064867f1dfb15ab14174d5bdcadf67f757294301cc62952e048f246b8d7ac9a563f16793a3c40aae6ba9774c2401556c09bf6bde6625459f6cd60fac698184ba35e4ca5ac3de799dd0e1c72ae0c3aa6bb7e4bb6e27bd5a06ecbe40f4148b2ad4d4fa91ab431cb275712ee04cc751ab43c977098691cfdc53011dced5b19599bf61dcac9b4e066e2b50c79d7572d3f78c5d4d38500e3a12b3c3f7181374251a812e6f00bb8254de0157c6e104fe49d6db750f66c6ff13a0591722dabbc04947780a05e8a8023971f7496b9fd09b27c29717c14f157633e62b156df6696750a71bd7ae04ed077aa15e4a23e00b6d86d9b19d50283c32a6cdd9e409a8d42da332ae4ce2d6d73067d83d84a2c78da87529c37f32eb655ae3e683f6ce29ef664616957c46db7c894029689288df254d7613b6d590ef92ae00368d0c3a6f92ae0a76203520524601bb5fa9173a2a5b73c5c74bd66dab111675ca7b42754b38a0252e0ad19de86dc96fa6396190bf8cbc8d7b6dacf1ca52eb593d4e2df645a1f14a9714a954c59b9a81aee6be964a3122e1e7ecb10c26d8e7631724cb80cb9942b6751599c9647149dbe8b568009714b4cd99343d5923435956fc513a9b41be3431df452736d1a009cdf0253ce27f2024d37123bba349b16f5a46fce57897d4ef5b10bf4b19cdd65e08882f59755ba264e146b215a8960fc093c22eec42d4a60cb29fa1b19a1b73a0745bb38e15a2295eb69da9850797791218190776fa2aaa394a2dc704fa7898bada8c7cc936cdb705650869b717738538d746294585a005cd45ab0d6ce751b6c3d1be6b62e30b8192181949c16ce3351b9c6acd9658c5b6c66316ce4658db1b51b8d13f31605e437982f9468c5abce6738eb574cd470acee28145f375a5790321b219740f21eb8a24a6530281c63382ce4b18e59392570cc402279d38af36133df3b19e6894be75b7d0b4ae8dbe06e20ae674b691461fb069460660059eb365009d800dce278fb950551606a76eb4424c9b7c8141f070e4a51b5ee614e65f3936d501e9251d6f92498747aa3de44404926a72fecf7c6da54d07c835a90945d781b9807921b64ee49c402546228134a534b0123d5400d74f7881113db94f3772846f4700c20bb0aa3a5d692ef011c22088d5a5665178804367b1353e7044d35ce68ba0d5e4f63e8c08f119cf900c6c43cb310f4379319b36946c807ec8567aa4e44801b3b31b44b3ef158763cd2042cb5a7c8df25aead9889bc4a3c5084b580499ac62124baa9080d1baeb716db06d525e1d13b166841f04a94d9711440590e5390bafd493c8aa38cc1a210c42031978a114ecd8667d36c1e4605980354fa30396d41b1f642dde5d1de40a3d24d71853e74543903aa3f683ae645d1122e1fb725a22ea351024ec8d7aaa5c548641ebf49a34e99e413e623066e287bd1c9547aa43acc7fd02cfae5a435646c021c860ad60ece8fbd6a97625b49727aaac10a27a07f6bcd2811734cdc8d31d12d0a8f5592c6310b7861076d661f5b684e2c6fd2993b6a5c258019aa04012295cdedace0f355e36b2f38b1b82b07dc0ba94354c3299d6338a670915548b516acc247b10ccf210eed894af9ba5b73ab232128c40bcdd694c236bd8cf46664ac9226087035cb961dda256a5e1a338d8c7d9c98cd9b4a367a10194b4f5d56c115ce4d61fbd4c05cc770f3904d5b320046d382b10dca7bb3ae065ce470f1cb71e55bab711640302038e4294c4397f36426b0dfbef2391b2591eaf1cecc790e273d489f09608e18cf4c7c9b3617d9cc1a6a1476f3cd064463b0967d181b0ed6a s16 = s17) h16
+  let s18 := df 7 0x5b0200a12b010050cc00803086e0401c53b0201033c8100a1da6fa77250c488533590cc24d0853928704199aaf791d8dc60562d920cc2cf000
+  have h18 : P s18 := pe keep (by decide +kernel : rp 2048 0x321cc44f21bed9b795c6f559255a272806245401c339f46d4b048186b5b4c283052e50d74b6c8ebee9fb305adad10489768df79c6d4c6a6fbb616d3044c046abde5e5020a9ad5289ead556e4a5ad576e4d7ae5da72b969e64797214beab404f71ac2248021d4cbb6df0e6b567daf1f507aa55db56daea703ace5133ad4c41513d8dcd07afc1c14eea4be067127ab6e586e5d6eebb5a7c809ed6674529687aa94e7c96843b909d3c8714feb887576b32d32cde600df4a9cab4c206db52a61db4e522e0a4b736b8ab652e3459b65bed6d00b3f270a94997cdb96c5c39311386d8fcc418e05574d14543d8703bd2e641f489d4814b562c02a4b999cdaa4355bf2872864a23ed6e29b97b90762a15853d6d13335228763a1c6288f10a700a4bb3e41050bed6bd88742f9db11396209f7c72524e1ca858f395ccdd100719139f60716dcddaeb6155f013fe6fd82d0331bb743055c016d53297aa0032c28180eb49643c5ce045dd66af33003295bda4846200c995abb9cf9b2065c46705fe67d81b2b6052a6bec08bb07f9801df117aa48424ea67310391d2475bf520473238dbef2c1daf126d31a7d0d8cd1dc807a90891cec8eb6d4d8f5ad48c62305eaa3e04091a6824ae1dcbd1e21ceb3eb61b2b92c1005adc96c8f31a87e4fca4600f2f3311136a8b4b26c312a535d50611576e503e3d2e4a402940d4db233d4c3aaebf719fd6cdc17684238a9806acf01e36b55cb2469a9dcf050de8e0bcc42cc8bad6f0037ad5996c5b922a020a05a36cc888f391d7253975bb5848b327dc35abb0124bd14b505c25032ac8cd1b131decf4c0c3b1675d562205771f7a98b8d3d65b300e42521bfce0b0f3a90ce5a10fa331d72f6b7445a7ec3221fddb9aad40329d815a4f22221880992c1b12ecb61250b6380912d2967dc4225cb4fdfe6c5d4832efb1cb2aacca4283b11a201441c61da22dca2e2498061f220b50e55415dbb3f54387819f518ba404028a16c50f10f9a5d6e4471610604b57402cc7f75bdaf665077ed0f2bf1c5a314b017cc9a791bb9ee3ec92524d955898c639f0666b2cc9010f4b485d16f1b9023ad874ad91214368c09008ffd4b397e6cf668696e9904385cca2164dad579392d2e3144d42ea89af422cb59b40ec4bd591258b59f29c484e44c45224913a0852a844932d0eb9cdd0ee866d52d21b18ccd318b5a06925164de73175a5489560449b68b4136dc0f84b23943231c2fab420efea9e5962018e4ed6146809ba66ac02d7574335af2514a86e2547349631cd0d13a67b2cd6625b1228e2619a75b3b73e14624419f788698e49eb2cd47de4e117d5c7bbf652eacf12ee83be2e6c472e9cd7469b9ca124587ec1c7db9c9671cb8ca1b43af9de4a3a369468ba3ece62d792362696e99070f254c48936963121e720592005715b90a8d7530a94e146b2490b98afac42d14b2683e0d9335c0be066b35e52c944e27385c57b8da056dace635946730f799b55a84d7a8e40d2895b9c0649a8de27ff79cb152cd810012935ebd0fa37517cc5b2991e37340aad24dddac9b9cf0e264d84b50e5b30331757b9094a36915ddb73730e3718e731f799108ebfa312b40a1989b0f2d1a714b80693a1679f28f38dd74381635ca116d79e30c972f9b64bb9f001aecbb838c4665cc42159662a7317ceb3633ce78711cd895023a1b215f58c98b183b00e95c8c960f1379aa7393725ce269551a4071d3d309a39d05568ab6e02cc2b8245e99b3050221641115d80773de71a41940942858647b33fec5042cd0eb42fbd91f9b982e8848450d37de44874567a8768507f6439fb7e831570a092640a375e7923d9cc4466134a430fd81840f3731a68a231cf2863f64e0251ae99631898f10d91274cd005bb91cb950434de005739b92f3e8020aec32d3d08204f9008c764df050030a8a16d6496cc58165876b23c5a24a48827016ccd12601b1acf909f9d0e75b0653407c512a6e72652368fbd12f5633cd448331d9b8ecd98d34d2f3616ba3de7 s17 = s18) h17
+  let s19 := df 8 0x5b0200a122010060cdc08030894040185450200e332010071d38080390d256299ac8661269f422308c0a09c64229286e442d920cc1ce000
+  have h19 : P s19 := pe keep (by decide +kernel : rp 2048 0x12e4cc918d665ba0a2e9aeea6301df3361f5c4442294084ce50231b4763f144321d0a1da23eb4fdbb329c594badc6d64070f1b72154c44505736efcc1c10096d660327bdaee9d1a054807d7133ea4dcb62e87991956db33a5d0452d4426762e7ceb2368bd2cf98a91a1e2b00d2c0ee2cd9a5ad80d8d365797f991f68820cbf0f037202771844c80147245c3b076f8a9f3aa4a5a7c5592cd91b6101b9888da01ace9cb20565228d7a90d2e63a32695653210bb64de0e5cbac5c872ed8662ed1eb4d1b4a207613d929a5a9b967466150691d9c5cd7304b5d6b019043663af322a1937de5f175a94357945ea6e61db5eb373dd966254de7c9f7b6828d9d6d1876c38b742be0f25d12516bd91e6b495cabb83e114ae8c1d123803fb02a8200911c5d21639bce5c1810c88fb032d5580390e952656e6771608dc91941efa90e3a910d35188b380091c5c064a9aa05ec78aa6dc96c1c639455de2077876c8a0f90580d408e66f605612a164401512e615299ae79e28d84a924997ab9cfb7a3708dc270f35df48d484362993f7c5a33373502b5e8262a6e4463174a56b39063bb35029c0cc68674bae7877dfad7a541d533c57314b253f98d17220b8391c0dfa4169125251723392b816b621fa987438d285603b0ba4414c67f5fe76b3a6e5702e9b998fd2096c23098aa57ad341bb09721964dbb003c518459e9d64f97a539f28ee4279dc1e13db3c28903c58c54bbe36b56c6ef9a075c85486da79c782e76db1b13633b48b8722d2a4feb2773954f44e752d64d3498d636dab9ad1a97d6e1b946ea939cc8c490b30eb5b4d7b7dac004e04b4b2cb9333b5bcd5d285da65ac689634c811b8e40f76b90044f7978fd81da59a842c966a062c84abc2b4668975b09d1c5c427755d801893b48e6a4b03f654ada8f57227aa8a2e6c6a344dda9b849969e70782846e818fd81a37e4ee6bde7284d71b695a50a7e653f74e31be39c894c11b9cbeb355dc97a70342b339075a291aeaadc89b48d49f69c8ee1a8b32fb595eda7eed62900148bcef797a58017d43c8eb722757c84e453bc8829493a5539228e4d4c611370234abab43976d3eb4c7124e31d1b2c4492472e1d7b0382817c4d4d086b727539114f1a3d95618b5dcc7ea1f513a0da753cc07451abef2525c530fccb044e967200498e5286f8b303cbb6016e2d4bc9b90066ca998c50be024013df57a9c2cd4a08b68baba1576db40cd08932daba9f5cb91b16ec80cc6a006baed024c83367de2660ce966fb35ec6d12ab0af281ef0ce3280cb81905ac5916f5c45525d19b8a3451a11832fd88962ed38b4295ce897605c00390181012f3601b7ecc34d674a12cf01eb63614de812cde7e3731b24683ca00b43d7f1b5eb6cb8c6345ad56775d36ab46576617376bf3346dc2e6dd755c499ab4c8074d66753814139d4d8a548cb6eb3b30cc1d12e77431c359b0ba0e5d6c029a4bc50e1b4dc96a5c82d03b56362486824c9b0f90d2b54f0a091af796519c426d15a6e843453ad13c5f721d5a9a10e4a4199f31ac7de0349da3d4f853a2f54cdb60b85325caf4cd61f48059eb723a65d0b76746b2117166c38685d52f3315d510990f0cea889d9bf0ff9c0cfa9f004456a1668e588bd59e2d2df536d7685f6b49b8ad7af89ab4f210c2f9f57735d25aac999d714be1ea9f7b9b4c29a58c58b73e0c2b6a3c249b83582db8814f90972c54997cde53e717310e44754b15d0e5f3510bbef0f5297eb66cfb035ebbc6c55b22a97403be400937bd27cec8ea0f8c0117557156c4ce402cc4598cd759e59ce3c351b2bdaaf35ccf1b5bd0d69cd686e5eb29e656a89c3f594d4ced150e3654adf614ebb0b4b39670cb397559f5df5d3d909288f92d7a70352ca29b4f3952cd6a674c4a433894a3bea9fbcb32dc8441eccaec2ec00c506ad0cf5a52d246684589d85be19803b0ee478f6d082a66af2126ca90039c889ad9b2260c821ee1281d78dc737176721076576b64b35b9044a4aceb79df5c2425014ecde6a94cf9aad061f8a65e37d9 s18 = s19) h18
+  let s20 := df 7 0x5b0200a122010060cc4080388300402c53b0201830f4100c1da643140e87c6e56299ac8661268569d1e9d86062442d920cc30a000
+  have h20 : P s20 := pe keep (by decide +kernel : rp 2048 0x4f883c0ca1d369129cbb440aa38e9eca915bcc0387a985fb5adfd8237891723c09c46f6e1f623160f86db813b44499e15cd420004b874e54e2130009a75cc0146826525d16aa4016256d8c2316af5835a6a6936d42c0d1b2700d4bb2e341a5c980d1f94ed4c01cb671267314872114e68cb53e2d2992f7a19880e16a2206f9859a8b2b8cd4416d365d921c88122ec46b5f3674ef0bfaa21087770c35c6631e6f6b3ac2f9dbba17cc583a0e06465ed79b11639ab1a3e64181873407ef78858ad6b487c42011c5d96cc60be66320e45b3cb2cccee8d566007032971b191d32c3ec42c50be705b9689111e0c61f30bfcd034e2c8fa8bc6401d22d299ca426a618a0011ee20d7200a5315be7ef52203ccd40c52225341e7976dc741cda5319187f146df790831002a2d581c98c2b84fbd954c1c0987c6da4ba4b22dc3e20262e608673534ca0f178183d1db4060fbc09f6000583c5c1652b9ce9cc13a652018a5325f4eb30ba0efd0721b17ad2eaa23303a024c238d13b986af640392b51a0ea2663129a67f4b370089fe685811b85956330cd9775b9a8ed5ab045a8a54d35c7c6a164594ee4ea53114d1aa0ed5aa7f3c059ba0322d3f695d9a1073ee2b641ae2eacc35987cc621199a360b2c1c956c12f2f3ca3100a4403434603352f3c9780a3988d19a12a021c4c08a5e2ea0c6c4d2264a40d8b8c676d477301a979e6bb29e1665839b20335b8dac59612c3c057507d67db43adba000605822f798019abb57c845279d8a9ad04d801f874ec8d63a7d91c16e60368b18967c82f202590439edb05b6b38baec8070752979e73859965349bbe8880880caf102144870faff37226d37219146a4da9a198444f3b30bb0dab3417f994d29b4d2de84d35d6da630d9e4a2010b20aaaf09a34c91277ad961807719e2e2596752c4ddb6d4edd0efdf01b12ec1cc11dc673059cdaad0982595533b13ec8dc89160c1b994162a8ca4cb8807c8643fb713a1881f4a606fa25db9037be2b72d416dd6114c50712b6a3b93bba79d41bae423c729a36db59ad12b003397247311a0822b0bf37cedb743b5497c391a00b0b3fead429c8801f28de20268b64b2a8cb42aec76da7ec8bf3e405be3ec5fda393b946d880787009002160805ddbe00dee6655806b8822632f288e1a1811adb638007eb2edb743b13504262e30e50091962e00846dd79602edb4fd848802df18c37ba371c601b35dc4e6e376b6dace4ef9876db6b1fcd91bba06a211c49d8a3e7395b69fb2cbcd01c381e7c372494a5bb30a71e5b063e9e8c32bdb601accb7aea6c1f088a9ce48cc8cf7491a340c3951712cb15b6e873aca576112387a8c538490d80043855948c238330034cead55060e0b6f03b1020fec1e7d3a5b9d2d85b8ff32680c3347c280d7a39812c139098b939092c362e0897569f6a795985adaf4f4611332d29ced4296260671d740c8efcc49638f113b6ba8fa65d07b4222c59fd000e26eedf99044f3d98a1e8386b3c1407b73c12f1697168f901c3bf5c0d199372ebe55a033873f05b1ce783b479cd5e08867f300ec0cce4a024155d758e83c170391b93c6db40d4524aaca6af1608c68b2f15d6da8e1c474d4035b93bab400226d4ee5a94b9c9804079c335088db33b2e3d6dbeb6804baa6f1e4d1e55452db6261d2a1dad03cea233b6d470f5b5d0ded4eabc399224580c3e449722e2912a602fc09048e9616dbd331ad6451c88a03e80024139940851cf10d1134ded0ad6038b9a67ce7bb64c1713e839d69a9493bf82ef6a26899aa898797a34b921bdb4c6cc51cc476022cd83a1292f646a504824f4aa0753cc98dc112db7476d5653ba249be9b1f5d0edb798d1310002714e1adf76489a491d6507252530880fb5cd094cce01dc66c20c4567b7d69a4d94d030311185eebace8f4d813c4c31c00cdae1f6bf466d8c200a4889144c0836da45461c3e6048b59398c32b83a004b0b4a9d00e2dd706db501c3fd7952e53cdcd8edb716db92c6b4d668e63a5871a93302adc63300 s19 = s20) h19
+  let s21 := df 5 0x5b0200a12c010070cec08048cdf0402478c3e8e89d3719110ac533590cc24d4842aaf6f9d9dc7c582d920cc34b000
+  have h21 : P s21 := pe keep (by decide +kernel : rp 2048 0x1e82dae865aa8a5b4eb11b3769b6d74e0369a680ed448950f02dbeacf5ce22436cd43eb5db6473ce21d6d8ca5a0d587978a5093cc27940adb10190d6b76076b94beacb5c6d367cda13ce63b9d38bf44d8391c91047bbc60f90bc84e3dd755c46984615bd703a34d75b169055814bd14630e717306a11f4ab4f1673609c3917d7a2dec5696b16073accc860b446ea56ca5b2f3908aed519186b61a332c4573e2c699af5d31334db38e7ec1ae0dc72d94a48f54834d42ca547bae3149819103733e633832950b22ab17b5abd16f422fd8f4651308279e2e89d3d1c4d2f9cb913919b22e2ca85908d96ce482b22421d501290211e03d73b50df789c8d057dd0d349f38766fbd99cad7e3d66f07d1b5d201579a60985a2352a3c0e27e468b672b5962436e40843596a523142ea5b58a86c04cf490dac82deba3b297ba6eb6e395cf6b11027360a30bd2547ce5a591bd21b7ae2585663602d40842b7ee70f0b73bc3857775290188f652e0843a504c1ed4e205dd7880a175cb824f5cd682621d146c25306f0b82c81ad0aa1325bb30310e4a9745d0bb496da816da992c89c7d3a3ee904a5cb2aa6f4de0a97004525cde341b7170065426a531c832639ef47869ce4221d8c7d68c7dacc6ea2536300ccdae801216dc8ce8d294c1641f5191294f92fef3ec89e0149768fdf9a6112934e7e6cb451bf668db50f6312ccb80aa62e0ac2b3152452458e5926c5dc81b0d95a330aea694d74c202e82731d14113981a085a70fd9f6a92e74138f98979720125deaa4f4e4bc418160e0e6644e60eb99a0b22761be409357606f983173a01b013e042f2cd53c03511b2e6641e0fd57124df3cf663110896e7ca4030033123087cc50c35e1178fedcd52945c1032cd6f067864011318633bb6bb895a06b4cf81a325d6366335d01a310b9faa83296dbd9dd20f56f5becb023732e260c838bce25e5b1a77b3d58126dddc030702d323102af5b5931c5d1584726ba56b5180bc8543bb92d2a219cf0e2230c8dec9200b7c18972506261c0d28e4f3e8d26c348db0950135c734019bae00d45f97179e874c3eec720445b55967a5c720815c620d39fb393b4790ac53ce3c12e0bfccfb036b5d5cc060ba12eba42be8e1e7bee18b174c39661adf3760159eb9a50d6abb65cbdcd3a755eedd464eda33b5ac3355e89dab387602e245d15bb73b5a67bcb7276e2181ab0c8f659e2201954638c48b2aa372485dc02434e2c032ddce8c5419d1cec8c5915f9d17d308d8e8d296e748d4005830d7548011cc6200e48ad88b50f88c85aa48b98005c9e6ae05489d332dbc39f62df0f681ab02434899e1825442992d26c663e28a4b9bccc2e83a45c973a0007dc2bbccb36d53878cc4bb26dbd3712164d48867f741c4a722036e7c9559ccc028f52c4771de40d5ad291c6bccd03f63300e59f642db52224dc3390ae8283d78d04f0011651286d8c739005aee7213b76d26a2b5966d37398e16e1f4697f75332d214981694414d898595471c063a7688b497302249765d534c0c64bb92887d74225b6d4b8336d54eb8b48b9d8150f135d4849b36df791b02b4ba9d004c9af5154117105012d86f06158780bb2f2cadf45d4a58cb18cc94c8736db0598f823ed1c5a2108ae2dceca86615a2783da9c732b90b2632d50a7216dccbe28c6e7dcdb7310cad67b2de53455827722706f0b32f7b411f08dd67005bb3a70f90ee542e4a220887f74d6b908bc65cd738129cd53c181a948091073b35ce00a521b12f2c9aa7838ab926858463ada246d2884e99b1420fecbe7f2cc2b3970f033edf278735d98b5d898844c23144b1fa2e4b6ad0fec0030915a8722ccb02dd35c5c209027ab95e02279c08688e748851f25a8dd82279120e5696b23ea08b0748a046fc59f724b30c08543917bd8180dcc9ade22160044908cb0c2f2300d8a65c15300c3ec566808111f1100b881e41078f677ca48b55809dc7003ce4436e7111a20f1828928701c0177889b2e8902ccb2801f49291cb447308142d291d1a52a1d0694c9694809 s20 = s21) h20
+  let s22 := df 5 0xb60401423b020101ba01008112808048aba39a75608856299ac866126928e83b2d920cc2c6000
+  have h22 : P s22 := pe keep (by decide +kernel : rp 2048 0x5c92664462254a4db51c001d6ed6f4701888a1297d11b6313ead67aa58116a3b5d96e3088c8429800404f8088311dc25dcbe69829b941af125a1aec0d10e80e44480bb2f2cedae4b36e2a7797e920973ae0da136b598dd05b4b39b5c8e33de5bef3a2e7670700059109abf0108017977d909ce683e5ad8e4b8607d4e73859650b197dcb8a36830f26b3be0b4fb921cc76bd6edcf033cba72f8098549624e02c8cb4cfb9dac0460d5d576b17a39996f97191f79bf3ace42d8c64395c892c0072752524e4b05a0716e5bb3171cd033984efc698ca7b4d1c8661a546e56474d1a971015644e5636e688598e3b1343d5ec8c6265c70b28ec375a325c77698e7cbd4bf692c599ae52a5a37498a04d74efd98a97173011078eb8b38bd111b357882631c191b562cbba691d1dd743d85b00df03072bbc598a31a0601aecb98fb5904204498c51d9bcf137d18b46299cdac9855aca83f0dc529ad3744a54341b2d2e0114e2e26a71a3259f5a3e22b27ce34770bf37ed47d14cfbcec7146373523ec963e2f1b92ee3461f298f91db44ed34f919243955bb4e714b2fdb389b8d192cfb85945b32d39fb11339d88e31baca5a4a647c2ad59b38694a444388939581273295c33a0910239f39cd9b11833914dcf2a75d1e0eb136ed8c3026049739f1d6d892e72633988c88be22b9b8720cf0eeb0941100424539d221b8f589d652870dc6435af120a6f8d746dc4420b2ee48e41c6dac9b0b439a046f340d9b52edb2c54de78f891d9805c248164624c153dcb137a3c1c7c15924046e739ae51aad5912541d95ce27a50c4ee3e1d6145818791ed23ec2d3054c7c8ecc64e8f3071886b3d67e1dcd88b8f92a5cc629760e36d6a5cf0d92321ecb0040cece14e3f25239c1e731890030d0b5dc73ed188deb02cd8e5b9ce6326929948a63e763e66ecbd2fd1dc735997dca6286f0f3911835702a6930ac1dfa411389127d164b9c73926e27592035755b929d732208592934b45b36bcc368bdd9e988214d965c080f662014586e4329b2c0c7104a74601e0bc7f6ecd4365d132e0075ab4a70b428864aaf9cab046848794c17b7909a495e93ad703304212c55b4577b5be694e1694bae1e4c411b72cebb68e508b409ef315bb0d8a0ca5d5e9b9cc4f8605a424e875a16a53313d890c60e86e0dbb3973033c38c4379f39cc4c0b4a70b08d64d66ce628de022972a29e8005a622e638638920017ab47134e7171156b5df64b49b934132908f6769f44f5842961ae0d48492690a51b6c1e35ce6bc4fa9529c2dceac8343419445eb1533577a2c85681432b5f0ee605494e59011bd38a5756398e60b5aea31ea2450c19572991e4b4849d17ee8384359a0847901dc5c3cf80904061702525efe69144a372cc64b4c92683922124d4d2ed0a610033f3cc1e5721289d0a202b1d9a1070dc4bd4bfb4a70b2a0551a41c1d28dbf63302394ec022d35c8b85ee5ce275435c9790dc8ed3c2c16e084839564f055872413072a7b1fdd386b06722139fce5859cc7e8c622cc0596408f1649cd400963166c08b27be8149a935aa274a36a5c8c2b29c0f2058a3be6cc9a55d6d8a0c670138659c688ed66d9deb6a0db41d29f686a006f5a02a802cb006184929df26d7ea6441345df15b4489e8b6722b380b2269164a853196f50db2ab5fb3eec6cdc56690b72c4b4b1dd1f933960342d60fe802aa084a5c9a1942880e567aa486be8496b4d6f11091b1304888c945613350b01866a1601f602d5aa084a580b8b444c540e19f4460180187ce5cbee73230971792903921c6842d634831c5e00eb413dc00b6c08606eb297198a5b467e11858a5a6ed094a5e699d685199488e2a671d79ce1a99988086375a7068ed9630ec7939a786b83740e75d788856f8b9084a52ca6c2345e689c14ba7459c7b968d00b0d76e8ca82bc9410b14a06dd561f66b11a1aa5edcd072f9ca5f35a94e71b684c675ad8433adc1ea33a241969c563c6e69ea06f2ddbb72085aeb62969047c3b6ab3c5856899801 s21 = s22) h21
+  let s23 := df 6 0x2d8100508ec080407180402c470020162a74100e20acbf4e2ea50f8742c110ac533590cc24d4310e9d991d1c1183b2d920cc3cb000
+  have h23 : P s23 := pe keep (by decide +kernel : rp 2048 0x2d521a8972ee732374b54c0d37c40e72c7899792bc91bad90318b678adc605857008e34231cc5a9d9a48f4dc612a667acb18e8dcd58421f6cda0c020cc42d363928bbe28f5a9eba0398ad6a6ecd5bb8a0dc560d50b64ad5a198c39b3b45a818cb9d46ace39872dfa5cd5316350ab250b59cf36da6e620e3ad53bce9690ef1715b89be9b8e655dbb2b8b315a8351a6c614724698f2491288e91c9b8202ba26e4997b7e5dd2ecabbbccd8f61b043a62dc9ea745070410b9dc38ad61c6a478215ae310b5d62dcb2c1665c366ad873adca745636bce4be3160cd1c49ea1e6c9ea65c086a718053ccda3dce735869a6b8aaba3f3b7014f38342638c5c6f67a3719b236b35543b112e6e70ed68836aa32ddb90d47277d1c74bce123ae37876dac9c126a3847159a40a5fcba99377d9184690d4adb880c050842b296088a4168542ec280a8c1442adb1c7233adbebdd8597d2b503d7d73964f2309c55b3103e9a9448c4a2b44800aa8ada45cc8ca635adceaafeb66f36a5a44e865a1a40ad759851ac21d8d788911f59b2e4b535bada15659b46c6b0696beb40a9776142a4cce3d9b1886b76219e44d1d759b10d6c439370244b1ccbfac2b2ad7202446804fb9b89688800cb52202b2c40d4c09df4f43db88f9c98e21578b931fae9b91b4fd936eeda227ae717383220fa51bcf5095b13d2d1e47bc043e7605f42455ad7510b6cf24118852be71e962225a3bac00d34913de4744aa222486a236739e5599b0a5e71ab50ac335ae00b3d4c410d42f648a1093a122ed6e488b9b98e9690c594a1cbbab96464244135afeb222bb10ef653f9f175ae40d723034dcd03cdc8014bcf2e6d1de68996c71a69ad7206b40c6f3a1255a5113b943c3ce40329047391db69dd66e769c5856b5c4eab49aefbd9c911a8eecf4b5f8100331ac88083ea46a000803df6b28edd3a0381487d80c200eb5a872c43f5d222b987d2c8c7c69b97ad323e2ca1ad3c2ec603f1cd30bc8806a651db7ae4382242b8888896b754bbf391b7b22408907af9ab1b6d715b9c89dc8d9b00ea972127300e10852481d18fbc983c290020b1c8e0e5885a5a8634b49a387275706a08f7ab9001224731608983a8e7288a017d00e1f6d2181337f3c41c125a169c2ed22f80d47edab95c2c55201c4780cd40165ff3cf74343a5c44343816b5c792518fbdeab9c9129215809aad403f710d4e20849ab121da4c09a35a26334ad11b87bea70b889ce21c5c6ad18c27de44a2208e48c3c7d645a0444343ad6bd0b70b4d5400e712521615a1fdb87e0ee2e4ae2242c0f7c6013528647f47cfdcae423656b9b5c3fba87cc400d556f3504b861b4c65b50aac4013f42e7288e5695652ed1ad0903921a8eb700491a9d0a1e9cd145e1115b180e2d7aa58629577a2182a045c8b00b0c537ac41694e1625d1364eb860351d65d5a8a9b0881e41145005055d787095888cc7ef4879186f71bb884207d4d4bb5a65120781c01e0ab3915cec9a08656f846ef5444513de2a2e1385c5222e11f9fb5ca782314b36bd2a95d0ee41f621ca862e00f145ca1b68abc1defa43c1715a23a028a9424ada1204d33a31c9ca9a134a90d753d52177866e2ae85498a72acfb911a72522364cecc001af313930067875ed798800079789aaae1ea7ac34b2086121cc3482ada67de89af5b332e8cb91cc0809222d3ef38d7b98adc5ab53611ed39de74d32dc380badaed252e72cd0c9e277e69883b6d77b5a137905a70b8836305c0cee1a0b13739668636215dc6d054d79914531c016b4bcc4d891685a13649e3e44c029a40bda4cc84b440b4cb6dad460b989f0f312d12bb9b5bb96e6647d783a2e35dc7299ee59440d03878c5068511851d7b4b00b8e48d1d77e5df4b1bd3ad484240d4969130d753c4e17050b477e1a6e6465d1c34d4e0720295ef4c93a13799094c350bcdbf4a8bd57a002798070e21df57283da976780812da8ed1280cf9d79b031689a862a900197364a8d58a2957db6d31932556db63a364ff5b3723 s22 = s23) h22
+  let s24 := df 6 0xb60401423a020121bb8100a116a08050a8f0402878c190ecb0442b14cd643309346e47a516aee3a2d920cc2c9000
+  have h24 : P s24 := pe keep (by decide +kernel : rp 2048 0x5b45f0b94e6196666f386e71d4ca32b564a1ef0bc80695252625a388d3f1a414f2473bcc2ca6cc689d1c514472158e18d49ea70ab28b375634a9355a11317115668b36bd28c629e4086ca273f237c8c8a8b2226415fdb17bbcb3712ce88684cc6fd0acab23646b69f1a6a3552e484b736a0cc82d04b65ab63fef4689d6b4c9121b10d042b5a5c8995db3b80d4c7201f14621a37613053236a219a4f429c1d9b6db51ec7081f6043411699a5a665f0dce02b6d649b71195ab3001b9c40c9ed54091c10d6885216e7de86b536e8d039b7ae04ba59bb713bb4db886cf95ab34dcbc2c0610af554a54680d54fb0e4e667c35c0f8517f8a573aac112904601028a8db6c0dd982ce257594733d92295014b69b9c10c2e52e625764bc5a883e9020f39292cf8ba9f813b8dce981ced1d38be5c1b1ac3069239f3b80bd781f3920162747605766f11ee5507154c24dd5802a81cefac359ca139a201a6914ae7221ac5c754c2394600aa088ee32b880163db96aaa0eed2180472f4a351a9513c0aed3518af342ea9c8936aaa8008e058ea9ed9cd446a295d1375d6032e2ed4502e0d8d716c76176592d1cea6eb6af5b27ac9fe734398a50cb882d0b82bac3055ceb7232d1986bb39b6019d0098e669a2e75a91d8335452b3ca46e64e3870057cb4737de1cb6ce0a8b4772dd39da239b35e96710acf582d034122e724d3488b3e22e32110923f41c9010b583a98b0428c4424bb5d19e1e75bacf000cd10c0cb31d77db19a81eae6b8ad5af8b72da711236aa2c6a0f0079ecdb8600d38b9d135edbe2a27d51fd9cb9fd9271ac9b9184241b5c92738d0a6031b98063eb72d166b3b6a0329fa610816c3a09c93a9446ae60e768c24598591690634dce272cd12dab660ad240b426d052628e72de5ba2cbe874713e1dbede3d696da10a205799259a21a6328a23889c753c1eee6b6bb8f67449da99a0af008a22eb613c74d7b231ad9dc087111978dac2733a95def6fd5b3282caeeaccd32b57ac9b0b98df2170d67809b8b58561f1116860065c1594cdce1ae31bf0d7873b30ae676c289bad59cc0d530869b3b16ab8c6c5396e756d10a1d156a251d137124f6b5c24a367ad70205b2648d824c89937a3e4a15cf935359721d7236dcf010cd1468066e1b01e18e80cc50808ec3b4a4d3624d9f3403a98fb269a45c1e5ec9d6fd6aa62bacfb94eda1598c6a2314bbed8f281696dcd58cb8bcc88915d652f96d388e033a2e6a10f5b9ceb6b56c97d84452d32f627ee6901b694cb0d01b9295567d69848afd75b5ab3d6ce019d4f1aaadc90cd02c46b85620fa4e76363595628ae4e3417cd866a396cc5c5a38803b58f832e2ba52d38d07ec5e19db703ccef069d6585683c8367d59c58ce1db76d40a9b518856ed1bd75ddddb4a35c0b9cb9c6c106585cc03695c502f5d373a1bc1f1247c35c0812373a636c7c3a9674bb4a2a5576e2d9c1c419a83e5eb8b9c5aa866070142d3dc332068406b938eb102aed918ced2d554414016e9361270d780aa26ae42c54e19ba4ddf6ae5c0df3b412185753c22a37db88da5109b9e8e91343246c47f45d5d34a41b29282260dd9503ce323ee788fab1d6ad432d5558dd1c67680c3d480d13c0b5fb90d305796c673105ac40b6a008f532e1631681a94ce7356252955e701991934b028b8bec8ea8b528e63e07441d841d3e71b5d0425b54e8a33991a359b10d28a04f0cc7860ec6a26691fa3e7355e5c058b346acb30ee5e410d4806673b3a5b8b309168e5aa03993788127728f4f8e5eb628eeb6b3a72ce66a9c734de3af33de7798e508fa385792b5d051c8f63dfa269a851dd75c6374ee96c2046a8bc10aeb39673a264dd45774ce4960b1ad29c2f12a821d17356b53be95245884608a36a631501839cc16b46d8843173106bc1016c72958d13468b23e8fa7cdd5634e89b243c38c3242131fae6cc0c15695cd1a4db6ba2715d971aadcb02d29c2cfa7ae02e5123b37679eb662ee5eca431883f4da8c6920b4b1dcb71b511cb6da1580703f625 s23 = s24) h23
+  let s25 := df 7 0x2d8100509dc080506730403444e0201a2abc100e18dc08078e9b4a204c43e4ca756a743b2c110ac533590cc24d1691e7c372bd3873772d920cc48b000
+  have h25 : P s25 := pe keep (by decide +kernel : rp 2048 0x67d535c4648decadb11ebcfe76605d145597803e40138bd72c934b62e1e69cc08802309744ec08e05118344270f7ebee217e6fdb1a7c941e47c5ba4b8531763de15719e463e817a09385a79649741679d8059546e78211d082170253837eb1177e352306a27075e68e2378c5dc4e1645bd744a44d21ca87bce2014b8980906dbcccfd763082a0a43484bc02d1dbc0425e9537322b6b8bb9d36281901f1a2ce6c60df81b299020cad6949616d9ca525ef44f3871cced8cc6801694f8b34642341856c54bbe085d493405504f7ae1824b9be847b19a3b0b9faa055608006b7081b51ec1a6b0edc41c1a1afc865db0b3262e4581d5698777815b5d0fd3ec8e09c0bd8261f5ec75b0214e16e71d4d2e890789b202a1835ccd256a2e654fb0e8d6570daca0565a9f7bc9f38e2796c6df43d7e0ceea598172cd846e5df793e8ae233cc0d6ad8d827cc528b01090e1a09c35acd7c14f5c8099a5458ad5b3dcdb61272cc53128056b91c97ad8877a843252ead943ece4ba5e5ebc6341f25a760979a2d58b18a0f0b732c08d2262d6870fce3471669301b6d5af2ab94b289f357160480784651a6b6dd4d1560b30f960f38942f331b166d43a31a8d57c98292044b9481629fc65c0070bc6be0f38c82b5c95a50b4662eb5323f031675a4776d782a3e71905d686a52d8c4d0fadaa8f13f509720efc56d45c6d43dc121efaf18996f5e6a21a34da69be0f51662e3286b591c47220495c592b9365f23da498bcad0afc409ab58a8dd2e2b46ccdb69b7d4fe76afdcddb150ba9de2c6298a2952e486a11982789db85a12ce3ad6498d530f0ac4cd4e72503dacd234c9c1ef0387ea0b6b298b8eeba6ae3736c0f2e9d54e7397daacf59bac7383cb006cf04068cb51124b5e77af322bd44e680065921761815da41a0a8863ba3f3b15fb8be9b998b1215446f220057a0891a6f903bbe670f554d2aaa0926393bb43d10d88f3b9e62efaa2bc67d6e5c8ca2e4d663892181007cc35aec6d5ebe2ea43d7a7aab69e52051ae94a577db5912257a20098a871ab50a74b001c016c510ea1569fbcb43e2ba136fd726ae088b1c81187bccd0d472a0b56bcb59d8ea0630f23b420508cc8f4bbed42446db6a4376943bd2e5cc0d4bb2ab66dcb8aedc34dc74a005b56b295c06db813cf911bd4f3293169248094a8eddd184128b6fadcdb79f44cae85e7b5b973ec9b3254d12015fd85d20b6fe5f2d09bb35f511623dc46549802e5467ebcae344b9b6d66dce891e017637eb809cf5c4da8c6b2f35afc88081a020a70eaa2511240e56b74a1eaae6a440733a7ce3d84e1c8cae8801ac931d98984083206b888f0610a5142024199cdf5228db3508723318472b4015a5948171c807cc571b6d527b1422c0a0eeb34b2a1121c3a8bc51b6db51debaae17ceca2ac1de2ec665f918332eae74d1a59c02c22950cc7d1332d3cb0b66a99b094a35a0144d352ad44da573a0c1778ba9ad513bb86b5d039321cef152e02f39cf1b7739adb46618dcdc0516a5b39bed1a56778b91d440392405bbce4cc6ae584375d8f0aee503d5492097c6c629f50215643769d4e41906732187eb48e2bcd1857e2ace2d86c432e98f1beb6c6ae5637029b58ed38fad3340f3f1e3eee0274d3631b4f58b66fc99011ab6e7ef1a1034f42b82eb6450fdcd88270daf21f46615745996ec71b871ab58b6b5cf3b0b5edf4797d28a42b66a5d32e9d0fd8d6c345d96ab7acdc561456d4b98896fad5a0c873655652b60d610824146ba32e9fb1ac8b536e7deb4db52d001041cd1b86b080e15b94400d11324b6db51fc33fae8b3683b6a79bb4d4dae60c43b8ce284a500ff5dd71300b6e6506cabccac5e75000ba30f38e6fb405db32d955c602e6e4b80bc996590c2d07cbf59b09855b6fbd10acd8f76d85c8c70d660886d262eae6b7d44f9b60d7e26d08616ec33960d6a8104ccf0f7ccd40b8e7910d4e043459961222c4b59cdf62cde46bcf971ef508732cbd2f346e467be4318d5ae43a5764614602bcc49c6b s24 = s25) h24
+  let s26 := df 7 0xac040182370200c1ae8100611dc08030afa040208a30201451da7d0e792c16ca66b219849a2851972faa3b81dcba372b120cc2cc000
+  have h26 : P s26 := pe keep (by decide +kernel : rp 2048 0x8a0170cf8471a81e7d3f9353e6aa9a6d3a76a33576537de492f506dd5baa2943069a8dc8e0cfe4a58bb99f2f25052a0eaaee608d2aa469f4aa2909722544db5294ce52ecfb258e2469669f56bb533d6631a82db921a38e0a089158f936bc52bb0467ad99730ef2b1599d20a414e3a6fa6d3739336a5c33a9154d8d021a5eca115c9e2df7ab3adc6b8aeb8a144a29d58c67385a717a9b213bea0508ceb8a296b437acf4d24bb2a5f9b2645011453f4f2c3d3e3512a2959a07f111f58deb724ea31006661f9c837d655e00c6e9bb6df0f53aad8bcadab387690c5310ea764153536205990a8f10d385848b32a5c891c0425c2e2b745e0b2f0294849da2f4fde2b89b3eb2626e55baee52d078f507dbdcdbe0bb457af0db6607eb82c2fb8a5b91025088e3ec66439246d9cf0dbc63add54a774a14d89b4da02f6a7b2cf59ee67d5c7df782a17462046aec89f4a8bbea43be05b59f25dc6c75849357af4ce7e2af45085e6874b938593a1c9e3ee479fb90584272b9c360d9a62570781a318b830bc74befcf9e8ac25bd227448210d786333529c6ed921b6e9853421526cd76b08d37d8852c1a5c94ed1381642243cbbc1c28d60013ef37f9b80e749da0529c180535ac8c8dc75d2a631e6c1cbc02d0785c5f3c52a6be363082385ef4171e6ccb6a2cf2378819612de903116156e7663a75cbd168c295d8e97a6c488d9e91a975c28b136190f8b7b850e8f5212f43d0014e1665b97c5804a212510f23b03d8177eb1f88a936aae6edd66422f4449de447a8299d0405faf1b6bd45475d493b4f2be88bf6a5b8de6b3ad744b11134a7b78c89dcf3a9623ceb3d64dfe7e6874db7417ebae615b18c72099bb43d3a799065d169d72a6379c8bbf7a88b7ceb260db699361090074a70b91b93d3de2054a61d8116a6a8a54c41e610d014a040ce8d5043a6d956d3d4ff994c821752588b47827e4a5cd18ed722debb2c25cf33d66e8a549a39f322be08a6b56c445cea273fada40c8ab4e66516a5cc11a4d5b0efad9b09c524eca5d8b62127ac54c3fc902432c1315e6d8bad4c68f336bab4c13b9daa4ce9985a848a7698fa69c2e460d175050421149265294cf70af96a21b12e7ce6eb3af30b9d3b3cb597509b72d930e4e8600c0488da29dfcb0776b0d374b4c718e7d6e41bcd6e7a7d445b56087a7c30db5b868238dc3365b4bcf01d6ed298d6b718431198ab68da1db2dcb79a143f8395cb5d7e6690ed1eb2d0b3c3796a5c5bb7ee65627d85cee12e4694b4605800a3eaf026312a5426e7421d0709aceb2f0439d9dce3427387a8b2024186208cd6bb4421bb6f926c0eb7939bad2238420ca7c56584adb6a3d017bd89c1393e12106c93b4d32ebb6b9194fde399356ba6545da672e098c08bfb6c12a6e32336c59a819b47663c5456b5d10530fd70e0a084931ab7bd8eb828ae888ce0266df360a7fadd0f3646bc875b4745c8debfcc2444e8e73811040e44654b91f938b091264785936e5a236c5c1b680456a78d7042d66c3631cc849a43032fde44082b750817c92357b61751255a5b63e14a9a490db9408fe754141119230115052599e68d15646f82635ae32addb6fc700ac439c4bb682472b00f483719f5b6b547ca9f69717f3847e89b96d3bee4270121c95ae424244ef6cbbbceb52ad9df512bdad72106bce3e78fa9255816830a112409665e257d6c40f72401b6901cbccdbe963b35f5b144ecc24ce5732d4bb56d63a5dba1f309fdb87ac84b21134c7e2dacf366e3a362e8b04b41bf7c940912216258cbb73393632a3a59ea5283c2ec723cc0adb6f932902e8159916e4ac7904de0b9d4fa5535ea6c6da9668c2fa5e824e1691a90f7e76217a02ec5a145a247b20b069a089a51fcdfb812b4d9efc87d1186d1caed46da9122468c647c5a38cb965142cf0783488047e08e6279b644985c1b9ad044211ed8b73eade890de6dac47bdbe43e88c37435be1ee99f13d78ebdd7e7c87c89255b1645cf13416838ae923ef3f7af00115b16871345b97efbc8811347bc76df4059d884145e s25 = s26) h25
+  let s27 := df 11 0x2b0100608dc080306a20401c44e020122bb8100a19a6080690b9040349870201e5408100f32500807a118912d5bed460ac0d4ba5b299ac8661269f3288351d87022d43972d3703b938a2372b120cc3d2000
+  have h27 : P s27 := pe keep (by decide +kernel : rp 2048 0x7227af38675a6c2eb6dcb5acddb9ab9209cab5aeb85e1ad747310bd829d2be89225b8dd6759ae63b6e7038362514e7ec5efcd513134bc2778b71c10553f0ecf2110da81d5c735ed47adc940052e64d0965a0eb714b4deae5a1a5a9556b28e94437d5a9f4abdaea658deb052e3b96c7236eeae46918a79b3611ac3c2d1119a61ba8dc6736815b18ec38dd879e5c33a11a35cfd052a5abc479a3c591b37db3066aa2960ba0f78d74fb1d9db6a60374562497a38523ce63ccd2e0f021250629ebf17eba9246bc72ea37979a533974fa94cd5da99a17a1bb7314af90b4be99ea51463e48fa2913079a805514a4174135662a3f1e84d91b892e52ed77d88170efdec26d2e3884e32efa6e479a6722c797ac15511d69849aab58640522d18d913d6299ba6838d4d24b813855782429b1eaf2b85db6d4fc3a3b02aed58b90c7d72c93d548197bdab94a24df55b23d9853b0f937bb4ce12d56f70d735640a7755b01b2af1d81ee11e20b99813c297c8ecc5292ad11b7186ce9b20a5cd04a28186e7ed1712aa6c8b2e21cc7c06bb75de31630e27a8d76ca8ba9166bb33d452d27b30d8fab174fb8dd463f74b6acf5c4e56c0ad51051800eee6567d59ebc1e8cd242d4d6a64741f31d760aba94b4439fd8869104b273f18d0753ec39880c4090e52389a895449f43601c2955edbc8c4a24d55b1685fba9f43380401c2e59efd75098c3361a94738f6655515920bf50517921b74a49eeafc8d86587a24ece531082bbaa88d7624fb3909e43c75914bd5b0dd3ea67a3307a507f2978fd3df0ffd8ad0ae4688cca7793ea40e96546901a910e9ef660879d2e436355cdf9935108a11d6e9fb52e01fb0eba69970eba55e57b77ce22a4d5933bb2539f83d541455a5d9085233a8bb1bad6bcbbecab93a3a08a3aeb6d3d5ef403a59002a3231cebb9f1b8cbe23102cfb9ddc4c75ae98dc3e55978e2b8eac5caeaeae31f4e2e3ad3f79b5da6866a511c3ebd9c93b2e66c2dc6c0b2e7466d5e0dcee1a39dc92333416d4cf8bc5a5c41f50b8e8c51d8a658a0dbebd60937640b6d94fda2740355b76bc0ee50abc9b4306d2e3ce698ee266d2a8a58d473935d5f18dd5a1e36de2c2e59c52baeb1a7ea37333d8b9baad2c31477988670a5ce672ec648d1b723bd9ac8c4ccd9844b23a7c85a4e442e3d2156c511f89296add9dc12630ce4a200e3e4cdb20d6bb96d2391a9b96dc932523b2555b98fab2d88dccf2ee71c92ae2fc1e4cb91935559995a75a3b33a663c5bce626ae9bcab7695314e4770cce204db5b3f536ec6d21519935da79cdba426a029eb93abfaf31b49d8746403f78ca0a8860a16f996db7113afcea4977aef9b99bf38b1d58cdb00b9cfd1edc3e5acb5496e647d1cf82df796bacc29a879f17a5d3e957a9f2b0dab7bbb49d6c2b5c519b99b46c256ab7eacf2378dd37ed98727b83692bce5c84cf559cc3731448b6d5ea4c3de82be6e7655230356414dbefadb527b5f3653f2554a54486a0c6111d484c8ebb455c1bf5d365c624d5647b3f92994acb57e71d601f53f8a29e2714ab0ccf17447726b6244bcbd2afebf5bea08b5791949b6973131a060d774d24424cedc5596a2653682e67b2455ebbd11753defacd75dcb8ab4368a67a8db04d6b69c0e8a5602855b6767a8a6e880f0fe2a5a514aec9890a5c801a9dda7bd1909111c7600ecaa3f57a5a1a98a7a87992a9685a7ebf5767dcc1f904af9a6cd52c47a8bd9a28c2d030f237d13af324518a36514f005c5f01396a911f5c44a0f5d8dc6e26706cdbdf11765051e7086a19aa8badd88dcfbc95d87419759765d3e97de772e2f56cddaec8879dc4ab54e78a94bc9e2ead311bf2252910373f47744fc1e48f5758ed19337544f17569900dcceb8573b18a954bcc655787cd59d11d6db73a92afde4e04278d9ef4e2da94b91af16c48eac59155694a86d038acd909e2ca3b901ca8fd6c33169256115655edf6ad099ccb87ee662684811eb0957b6ad3f6ecdbf9dd588418b4fb238a28b4a5dec7b7eefdb32242b6ab92ad3f98cd3497663a8135 s26 = s27) h26
+  let s28 := df 9 0xac0401823b020101b98100a108808060a5a040306580201a3b00100d223c080692d5300f8a062453b8dcb6533590cc24d03a3cc05816888e63b2b120cc38b000
+  have h28 : P s28 := pe keep (by decide +kernel : rp 2048 0x136dcdd350275a79b09f8704c7d96aef12415af41591c456e2c177d5e96339773b2b5b5ae405735dad5392968d08b4ab05e5233f314a93a3497c66a02755bd68e62ef3b2e34533e3f612e17c3d141602172bb0208c4a36716d1e45816b95dab2f73c912c56c3c62f8782e3cc52e60720bfea9741eb5a490438e97d189b0d9a386c6ece58888f26a6f967734c4457e35c55c26524e17d8b9de09413cd97b0b4d541cbc06b463be8e42fb82e13389755c798ad01facb9582f331674b089eb1f6f3904ec3e76b083feb83094546ca508b9c635c2b9fbe424f0b766adb8767b2a7252e369cd95a321a2b37d347efef44a5c97cc06e8c1b00b1b0fa5a73369501c6056404f637ef7ab2011ea2979cb3ef6796eccdd714e78529727e1cfa7b9885c385a9aec8ebab5faeab73b01a8a7f268a1c475d1ccee22c67d78e2ced5ac1689e8a5aa6c9b623aee6d3d58694317cd2b3d92f7b20b8c41e729cf66597507808de3ec48aeb07d80d6e31c0aca022fb991233d7260a1a76009b8673032e00a768b4b8d57f9b02253b4ec1ea1372d25d29d65aae5439cafecb018a84a33bce13aa279cc8c841a7619bcba50aef3531ee872f384f0b773e5f1b27e1f1d9ec26c904913b28646e94b1ace4b0ad8ec17989a2ba144e592c916242ce88cc11b983ac26cf45394e08210e61454a9aae3cadbb1ab39b8a126b1309be9e655d9e1e03180d1a4e449b614b859ea7d7667b5e45d05ac2f3ab312ee38a49dd220523a2d4df4986e0f120787c93847d3aa764882e12eab5ea36fd22b5d12967388d94b5519bb385766701801081782dcee56bb25e6039e2f594b0941c0979a018c2b3b326574face32e07050852d055ca122004836347704ea86445f607433d8486dbf348f10302cc65b9c5aaf642ced4a19688cc190ecf7e2973415ec2c11b87874117cba5aec41db694b2eae1a0ef3d7cdb95e953385bda5b9a647aafde2296abd79d86ee56bd8788af008c2bccaead2d6aaf20777199e05eb9014686b279f67690da3ec97d89388895d659665ed57684f70cd54f296fac3363d0bdabed65f3eb8555a79d99a4522d50a62e7a96987433b6d032dd16f5189a962fe2afc96daa1cfa975e7ef155b87cd66a2514bec1c7b32920da29531b406f78a5a2f237e46c49d24214494cce52b953d95b85593932d89ed606623c4a911a273ebb334cf637cc4e6fd93ce9b4e06079d2d9189176aab2ec8e5dae041dcc566bd0937630143f597c1a5ea252b446bd2c4928d5f397667232cd542e709a4d49cf9c87c8057f757546935da2d60bf31672c2f6aeeed7038e23338cb4c8faad437ef87a9c23b8e243d7048ab26a43b6a62a4d34a83a904eeda897add68448d4322d035292dc82772ff6ea44ee95f7574faec402b32ba95e853bf42700a67b2375a0a33e3ea250feb80ed1ce3754f3c80ebb0d0ae7f5b9444e1428d6068c0a614a47711d38ca00cb06db4333dae8d1ee052814478133e2838668554f8266c9576414b18f8a1ddfbcc99c0fbbd783751a9c2cf1433daa6833db5db6d4d9cdd3f0f99144b42b2e6ae94a23b305ab482e75c8e93ec0ed73bc6dce36ed655f99c8e32dccd9043805d8b129b73b8ba05723a109641ec04d269429e56e9c39290080483c985711b9ce65218b3ae75cf9c1f902d62e816f92438cc9b81bb10d195c0eae1cbb2cdd2529e4aa02859db8cd9956c4acecd0dae25c1a3acfd95661f39f546abd5536261cb9ce4440388c236ab6cd48e8a25b6a62a8d3b702e7153ecabcdb92086b6e35606c5d489954da02555be9b8c330190bee545b18c869877af281dc51be7d19f431603d989ac9cf388eb26efba5a608d2d53a2989262a90e7838697935c0d7bf5fa3db400ba94e501d4d223cf29ca6add5e99f6d76e0d190dd94a9acb9e437652e57a7b5d367094b16c39d94ecc2311919906d3b60bda642f487079e4315469b1c1efaefaf11b2d557715b5258846eaae8daf9b6ad69b4d0704a287240454ab0b6a3a22057314d6e59a31934d88f4146289cb59cc493d8da6552e68dc86 s27 = s28) h27
+  let s29 := df 7 0x580200e122810080d10080408e60402c67d020183ba4100f29be50863b9a4ba6a1b958b6533590cc24d074506a51ba4e8567d3994488452c120cc3cf000
+  have h29 : P s29 := pe keep (by decide +kernel : rp 2048 0x1e75215e1bc46b4d2d63d78693391d3e96aeccc428448e88749df549f3482751d63d6032e571d3eccfa7994d9a5554a5c4ec311e4edf8eb7d6df72ef5514a384d8b72d90f1f6daa7bfb3eea67b8e607647bc014b328480ed6118612ecefe4b4575349a59c91452c050214e295de289a0591290c2533a0e7b55bb674eb4411632413b38dc374bc2501be4ba8a3668d9d561bade440f1d86c8a04d00d3c11aae189fcfc938e2333679fb1a87d0c9835d4eda084b39aba72044259d25ed74332ca22ea644c267297679a8809b45b6eca3f7299dea667b5a4ca5813d613bb62bd514b562b42557f6406b2aba5d59692252b38a33d2b3633ccc4d090260ca2dab593ba5b63a79c738834d16ccc276c6cd0a5a6e028e7ea22428b6b3551a413df6d6372537c940e1efe1ee4d052860d370b09a15ce25cbb811f2a7e0bedfebaabb99d5a554d299954512ecf9c198294b9cbaaa312f253f59a91cb8a6e73c1d879a36dc99136b3c1c1333e8f4b8acd06512321fd59402f9d5c0db3232958a4cc1482b47bd7eff72277d2e24408c9722b6dce4310200bb9b3a64b599ce63988a3ac80b277b7a3389b1288e38aeb2497ae644cd43dc1b921a3465d5cd8c267bf5a8d86906e52b92b9ca38c39373aa499965a3e979228ab07b3551925bc5a5a5586a771099a2b030ed4c1e43b0240ab67cb900b19aae8c4eae79fae0475e4313f98cd1465e5d643b244891acf98a8ce587f8ab64c5c44875813107744326b530633b2edc8a295bdb32c9bd9d3e2ad0fa454dbb32e2a2665cc81d69cf2adecd8a52c814b48049ce378864c7d1d6198184cf4ab9b6aee2d8705cb8ad6a060f1bb7db68b638d958a013931476bcf1f30a15d56b5b9c855b855ca500bf5dd564116643b99914fa1b5a2488d180813d476b58edce426759ee722210aeb4a510b730aa0eadd5d3b70ab94a41aa6d323d1ad9621b52286f4755b9c6c6bd86db9e898500e74ece038c310d8cb6d4f7827dcc82842968828424400906b618255c088199eed7030c24be609b823550c6d51f82120cd5424010e0a52483b2b3335c490e4377aec2ebeaa7f309d4eaba1b17e1d2dbcb09c89e76709bb9246db70d2d56366b8bd4473138db8d98fceccc8e83aadd9c5cb9accdad2987ee694389eb738bd159c1c43ab911b0228c95ccde62111b1cf390b4bbe85c19c0d6bc39648b15dad394ead4ce0daa8e0965ad38265c4bd59e67204b5769de1ccb82e2b75d8890110cc7ea687d3a28463541aaf068ab4bbee3a9dae529726ef1141010795c7e850771a924caf8ab0b445d74fa81142cd707a871a22eba7d51bb8941f30b3b8c5b2b30b2d53a1aa24e6b10b38238ccbaae797cf0f56e5646a5aa72f1dac59282fbecca61eea6b5a74fb046d578d651a6dfcc934a3e04930dc66a3a091f387abfb41c447312bceaabb53ea602cd41fbdc1715a97fd6674398516e5d942ece4daa3ebae0e6c0d2e6b5ce9d40bbb2755b3931f1003663a25f14245e34d248cb2314a96fad264910594db92a52ee41ac9237d3f56d3cf859567636645a46f27934d2ac40204e8d932e3aadde75171df23b65052e6694c28073652c6b9d36f0f41d24158d9188f04bdeaaa67ad43c0581c3cc8d5c15fde82efa1a9733dfd29b810f8b85a1663ead6c35cac4bb83c39d1e266c4598365c5cb2fa8865c01f0821849042e74b852743babacdf87ca6ec73dcdd452c539451f66a0d9e7713749de7321300c94f3bacbf26abc2cfdc5b205f57cea84d35057634ed539ca29720de28f6371593713ae56cf820ba8c291bb547d142da11e96122f0b7a0f157350bce14e750aa0912402ecc873419d5f790640e05af4bc0ab6b503ae2b6ece06e7c5a83710d5cd004ef4049b1c1b500a2e6bfef0fbb80da2c53530f23ca9a6913b232334036696d487b62596e45cdb6aceb57e4f36ea29403815b928eba3999a7d55e6f22b3e2a62b024a44b977a745cd6a5762ad0ce6b5c0a4d466e44eee63c5edc7356e37e0 s28 = s29) h28
+  let s30 := df 7 0x160080384dc0402833b020142288100c15cc08080cfc040407301f1f4e0693b980f244228dcac5b299ac866126850d37e39944766e2c120cc48a000
+  have h30 : P s30 := pe keep (by decide +kernel : rp 2048 0x15b1d39fbd059034159079c6cf4ad4a4a5b0ac55594cd8dc45568a2de2667b18f4ebd51220277bc9f6dce27148f086bfb692fcfd36c8fb205e8c8441732ab22840d52631f7ac7100e32a37d0233af0b4974417c69aef6dd99a0d465c2fb35088dec002eb950d79d5bec8ca30bedd71b75cf7e22b33498e39a2276b11d33dfac9c8845a8aa6b3943690b113b2a9f526302feb649d62105428d44b12d04b238aa1431eab923a5345ec960866e416a1a67ef3a22be360a570739a8059c6d739090e0ba0f233d68f538aedc288f6eaec4a60b1957160b3b57a8d6fd68cbb85a237385ce431117150462d009b90aefaed6e78bb8f9963c3c03318a8edc2edcb3a1d10adb88d0d118f35bec8c1d014d253d1175e74798b9d3918e6d2a5d11238ac668382d7331cde6474cf59c930993169c12f4417313379f6655e3b32e11587a45ada56caadb0d6588b555065d236f3baa36612d939719a46f985bc94ad9bb0d0512bbcd80784a692383ac95ab9c03ac801d82745990915344dc3aeb5a763eb99c6233213b66edde56a166cad63c546c03da7c6f18b199005af90a88b1da834eb7454160c6f9a5461d56dd82e1d75471e5e08a2dd14bf1605bb0d7819e2baf55332b13b89701c3dc429324ac019d56d104cc71b03ad9e24295aa1838835196a8f4ab5c81667ceb411a49dcfbb18f4c5054d0d7b3591db9c1194e18f1c619f51663ec181614a75d99c546d1f243918b57115418648b5115c89d375fac93b4e07934b4355a212d101ad713c5585a2948d295d286d0715ef52e75c12ce558a524982f52c0e1d1f3279b339b6e60b5549e6af924ab61e6ca8c8b0b6b724deaabe8567cb4b143b0ea752c25ce373565cb6d98b0ef9111b02f9ebc594517322d023563dee38b3ebeb0ea7d38acfb8e84b973cdacae649c439cf9d63b5668888512819c2b557911290b6a9a988d2c5f21242cc90eb808bbf2e4a2e325e5314e0d07092a0ae645064fca52e266eee492a8d8098d3d3ca7281538763394e0f0b7cf37afd3d64a2962ad95366013a5510e95a068811274ad994034d406bcb9b79959f3a254d56d8c185d3f7a719452e0ca50abcf7da0fe4cc4d52df9a4939a295c5944cd8eb6363b10868075adba8a5c2f2039f6d226609ca47ea3672a261acf7a7805d0dce42836083c99dfeb50c38aa01d2a3cab3616929abab95a66e962b360399b456ce884f90a5748214ca7c8ec41b4934abf56446a38ae669158ea6d6cce90426dcf3b292383c95aa24d222c160438674e922492cd90d478546a63b6a513397f6a089f3bf9bb6a7c983752613c776b02ea6838fa22a92842982d59ab1094963129e678d9414dca86001c51835d22d4610109de3700584f2ab9fcf34c5072e423569a6924c610de2c48671b00cfa928dc450b540441b36c8795bc4c7e2966351cfb07146d8b0019c6f3e3aec71cf9a88a531c8d36d18f8569f3641ece5d8a94199b00c6e6715b3a8d0b5d880e4383b49a5389c2e15f6382120224373522edb7311cb93fa8052c56c75888287a1c046e2e70e079cbc40d76d51c388b02c6658ad79bc0d1be476b28c38943c12772246e4984cf51b2396b720375a10908cd00abb524cda00580dd42ec966572635c45640178207446657d16ae97584e9db9e35708ed1a96156685b3eb7118851019f1228d26e5ec4d2970d6486a7de6d330b3e5da88cce3a3cdd564e46ddc65e4b5ca1a2cc06517058e13c2722769bac5c903b7638e9e68ec44a879e77f00f0a5b7212a26690f446644311f4445d8eaa7501cc86501a3ac9f033b4fce5ce1e0c5072a453ba39ce6e6e4f1566232d451ad938e33c4b7d541a3228daf34884f414ac309d3576528636987631ef11be0cc875d4c8b4a5116c6b93753639998e1d771261919d34072f8818db4d074173414aeeae2ba9c720d71a330e2439db5c0d2d85ab1a581248ca525c6c29620bc41f7accf7b8698771d16de79bc8170301b8b24e9e7aaf06e70664491 s29 = s30) h29
+  let s31 := df 10 0x2e8100809dc080486c80402444a020122958100918f808048e8904028860020164b4c100b28c67d372c158b6533590cc24d34d80893e15928c8772e920cc2cb000
+  have h31 : P s31 := pe keep (by decide +kernel : rp 2048 0x5ac27458085b0dd4eec5c4ca7d9919aec80d44c8716bca448e078341816e58d7532a5c974a01ca354589e9b386bfa2d1c2a124fa52760a94a37efae2e4971b3d70f72c4d00f3bbcc132959a89254d99cd3588ad85199eccdd5362f9235c45426a4bde424475b819da249aa54db58d5567c0c8f5e0c3ce6bb650318075ac8309fccab428294dcb4788dc8b4d2ad2946c84658d2795b4e9914ad8033cd4f2f791243b153e92c2241e6adceba20b33394d20f3922d89a120f790d0d11b446946285f0efad332a586b4bb9bf7672a54b42096db2da0c946fdb5b31035398b218254da7ebeae468e7398793a52ae1d519486a8b232b31a1e2a739470d72475255963efadc619dd14b45c0987294d8cb381ea74a55ad2abd9c94b3e60b557720fb098bfbb1d545708bcab65aadf5d1081094becec7ba340b9569599a5d11552febfec1620a17614b08458f835b5129f1cd7ae66d2944e336c2e2e511714b33919ee0b76efbbb43894f98b9035b824599f33b9c5dae5e2e881696b5ce48a01ad4b5dafa901096b2acb390ab2147c88e628431e40613199a57ce4efa2026515e9b4ec75c9148834dfd68998a239d132be7c20a84db8333501330506a21b9acd150627c5058f20edc03870b67bcb759f793383b0e0db3b7249ca22c731c457bd5b9761f48ab2ed84b3354fcc2635d3a0b804073973064a2a89f5a248708493220223c1caf5d576ce8205c4d8ffe73e24eccab6ece48eabfb4061b514a10a239d911aba88035d1bbb6945772dc5172e4ca4a5d7d028f40b5c3cfdb7ad8835019a8c766da09568335e9525bac5aec70fa35e8ea08a2d2f01235b459becc0248740d512547b9fab8413e5a26c491b11c9337104ecf4456c92d680cc04926622e64d3ad2021eb72d9d5c0e02257ef87b913125d7a3473998910198911d882b513249988a84cc450eb3d8c12250ab44cf8a00b919956b882977a6382af452d3763fae2ba9a0fc59a997cc2ab0403961a819caa7d1165979082ea67cc09bab51ad296b41358ecbb199a00c8b7f3f24d9d5e74f5c09cd47ba798a61d0e5d6381ed6ceb827d8a1b1755d54a5a84248e8b62b9908f91bbf130f3ba44e7ba9c212085c014ec13211d100b5b83a66f39f6729283379e697465cddf37821e63545111ce8751a479cecdd605b0cf63c6e6822e2e7c811f79397afebaefd32beeef2d715b529e6fd915dda75942e1aca5ccdbb33cc8cc5d188e36b2f30a38dacbcefa816a672e7214799e0505a809060ac666a15b4b5c6daccfb5ec1546bc4a36e61d07d0355b4aae15e7ef4c15d713f98d613a629421235d9f9eb2449a8e092b9c4fcaf40da52f5a0059a8320a575af3c80ce6318d2e74a97dcf05e802c79c8507babd0ec1546e044f0605d5a52a79b3d09e37988e8b6d2c5430e8d2158f216772126bdd4f401294913a1051acd855954fa94b40e72296aa2559a4827ac94a0eed6eb4269ae1984db12dce525eaafe72114a85f23ae857adaa14f9cc4d88b431876d5a947253ce2d8e804a31728a3be9f74bb0e96a48dcb7ce3de415e5d8cba0bb5dc62e96e5e6563f3a683114a29fc901c7c79ed062944703f255cd07a7de29636f932159f2d712f667cce9b2f30b0e6729e7a1ce694ccbd03dcb9fee69a94895d1822f355445b14d8dfde63885a96fa69f606c3fe9ee67d6a24a29e96dd294d34b030bc88d98d644f64bc9dd7eb42c5299ebce48352810a213c95ee0fc1381a2b65952f9b8b7ec56e73339028a5202d159d8757ab1aa785f4d910d8b8aa4b0f34174cea5d5945c2d4b47237772672d10ed6eb4cbd31265ebdd093fd1996173135ce73d15aa1a91ce032c61b540d36e4b0ab788bfb3335c6e6338509d59b091259a7667bd2eb52b4cd4b6419ee662d664a25c94d8fd5852a73222853c7a65ad52dcdcd6c5f23278b2087101a9b807895bf4b737340938f550c9ccd4f47c84a4a314cfa3dbdd8c9a38e546cb1a59a960864d0c889944a5b409dc6e01c21d5496838330170b4b29e674557525888998365985 s30 = s31) h30
+  let s32 := df 7 0xba0402028c020161b20100b11cc08060a9c04030622020184188ace0771b960ac5b299ac86612695e0e2d250e8443b271ccc88c2e920cc34e000
+  have h32 : P s32 := pe keep (by decide +kernel : rp 2048 0x8ba61ce895c4e0b42314babc91125980277280b97ad6066589b96188dea02425b7b8fa92ed1bf57ad233d22952e7472154850949217c44983a288c4f592e0e3b05c0c14b5904eb5588d4966007505c57151566c29861dac4a8fd59882b41f72703c745c94b605d9103c9c20d2ec1392cd0ade4f3fa31725390e868ada22e5b65f9285b9e90da0061a1206667f00571cc442e0270380f2162e8a57b5ec22c63d3822c83649e896b280bb40800f24266c6e0c9f7a829af62b3d02ed6fe531d0d1624402cec694baa93c918e41731f3c99e904529722d613c8aeced4128d203478f52c71894b5938ae35a2c11936e581635b37013d9d892cbb1a27070869c12d2ccec80c6b69c4f357db0c382b42c1b1849f58b0be473b6771461252d36946d2568eadc01dce60f5b73aefc5aaa4f9db50bc726bf2482833ece6d3ae0b4b603d89a44af162266111b3a0fb31b8eecc888d23168e2323fc7884a29a48f1c8d68f39dc47a085cf5a5c7cb1dd42e9a22bae3480cd514d9c26bf2975c5b4d469dcec5dfaab66afeb2e0d9920525cce673f18ce6e30acb5aa6b1297ad8b9b6bd559f39220f3c4667e61a1b1a62c2b3735d1e80d31058c5d15ada9765445d7542f029d4b41c5aa7cb1ac09f5b48af9b06b222b91cad42df9c7b2189485ad84faad3631c62e00f55442961ab24d9f1a96ab6d24779bb75740af2966e0b03533e84f175f5b857ea683d6243d55aa0e2182723c9c0c9bba52ce2a097707231098596440ad341f27036832e3c39dc95cfb757392e8829baad1911ea8559256a60c6ea6b50d36e8cad4a723accd92ee6e96a0e684089ab51bd752c01ac4062202922a83a02b994448eab504575c1a55a621c56553d92b309a0f03a96fc5b80748416c22a9f1964d31a5a8a83cc3c9284a17e9c8d070373803ff725dba2e6752642598a6b8a1a25494637b47a038c885d5ceedc9a6331cd2362e384b73419743fafc1c867564a5cd78b2384a424559e33b34ce52eba74b54ebaa32c47aab9cd7c51cf3351c8eaa2b991eab9ebbf78b5a19b4fcedbaee6021832e0612a62a1376388a1c868d9a37b4d34888ab95650a6222ec88db2dc5d899d50b8493509fa1bb02f27014c406cb4c447b8b880f407ab71b9aa174c37701bad8326b8daa174fa1bb8085748edf17a9b707d8191a116e9c5ea6db46f5070414a5eba2762425a286e75b3b6744a0baa15ac02480e7238db3c418a85ce11c27a9d99f24b1619652aa06e82db61aa1923a551958b9db1177a8883da5d2a0f791ce7dd5d2272e49d84d16f5385d4dc8aa24e287691957e41c565e62a563291b4da00604c4dcc6c7e08cc80baae9672cf5c8118f903992f68c0c6c8e725b4898f382116f9b02b475d479c85b110a6e84c7cee8cfda0dd9edd5a9262f5e381b708db3c183629213050d07b394c1635be9e674b2c2862fa6375badba2b3940868311986a2552cdc746184184573f8df3b210be6915c9b5817459c534e736f82e88a6daae42134d092c15e42c15a4714e2824b843e77e6834a5016711e40956bb7da3a7ef929d4320aaf498f2717830ce7ce28e55c5328cc4b83692507d1966ca40931a61743909c0fda3f61c02af3bf341af52151c77232e085cf9f0d129841b4292cf850bb29e0766474b0bb0946d311c0e0a1ec6f9c8490a6566c7600a8a5cc41ab806220bd41e479cc41604b2228017a813287166d5b79ca3924f5951403bced674052d938dc2e86f94753eca490113725c0a79bad34b9e89a81f45a91d14612b446e91e65a01e290533c1f5c538184d0a2663198063c0037c3df301c886248a109be59e416798f9380059e6052202160198f048470389b59885a80adcc78927adc59819699aeb8b1cb578258f9e0f398034a73ece3dc39cc066c2e73016363126d1474ebd75808c4a23c6cc002ce4bb845c52add06cf6526dc588a59b5186a839f60653c44e6428810c1b9c841031d99c8ac2774357be01e86e3e663c8e03ae6140 s31 = s32) h31
+  let s33 := df 4 0x174080404a20403853e0201e3200e87d3b15a30e0771b960ac5b299ac86612682cd4311f144e6272e920cc44a000
+  have h33 : P s33 := pe keep (by decide +kernel : rp 2048 0x25ce735177a6cfb39b689c955e0362325abaea8aa2adf2054ab645a5d8e23531cc76c2cfd89a44f515bb83e8446ce83ecc583bb32227ba4671c411681e8b314d5171c8d38f3e92e8222aeb8fa43bb54d116971acf354382acbf64ea1bfe956eab2634add03faaaf0f65c96a9cbdd7f5271b8c746d594ed53e59c9292c882eeb3814edc390a283308bf068d89f727fd7038a30ebe800f36cb311b008b882286fd89580a366e5a5e409c94d5974be49ebc2f8db5e9662b33292e0e1352e039566722701a0d3589e5ad5363755c54b807894e0e2b660b84b95d56a42e452f1214b38a7452db891c79a114f3e22440c48e948713b926ac68010d0548736ce7600662330cbd4db10e11045f61928bde0c2c18bd012ff600fa533d724ab9cc02120034b41e3196683b600c350c325cecc68f235c9c935d2c8eb9d9328cc4b97aecc23693cecd813ce64a38ae03ce9ec0713166b47100078c64451ecc51ba89f173575e2a5a5875f4752e2335c3eaaa6e384e3ee148975b3a38e22667ae87757dae02a79456ac8055945e02436ab9c9fa289ba63189990f0847131cc6537054f286ad59a6eaeed082ad5b6b7276705ab00dcbc6cbcba53e2b62be8c51289eaef31f252946c25b86a3a3d80d61928591b9c89c173c259a229a839eb9c149555d1c1d3e31644f1463083a3d7545e72fb676d6bea8f7b30a9ae89be2e961ae3e8e476eadae1206c3ad89341d52c289aeacce8a9cbaa106d06ec2d34e83525dd5c8ca70ddb3b03181bca6589677791000aa1dc71bb291402b63bc98f128d12e80ded64ecd203560e7538b3ab682d466614da34b3295bd4f0f10caa31a0f642e12eab59f9ba168a3a5c01791d451e67094401c5af5083323238d64dd162cf9cd28c439d88459f023979dd289843951582042416b6358da7f99f5a1c81571964215dcc22ae155e7224dc4c35f2d002c3bb5af6664d84e29a1d73834eb9c9474a35e602bb112276b49e1767046d1e937829e3819c42406afce2b99c579e0278db965e0a85debf47535d91d738b6baa2ec569d35920b10be9b72c067191eb2a923e46868c6c6b2aafe2cee6c7037eae635ec042648d1d33a3186bf0652a6b861075985891faa00758b9c267b8ea0b690902c65ef4554a688900e2e31ab36d4761c00f400e0b46f26fd819a4eb6338292b295b59a0242d9a3832c068ce726218b50737650a1448af79d15d2e5418a924dc84d3861fe2af786b52d464c518d3a1fa4db4f61e42c2e60bb5b263079c91d1a3d48727cbd46d785b803bb3db71735d2f18dc3332a98a1acb54fedfa5cfbc12c14f44ce2972e00f15e8b3b228a57390acee420779449d912b671333d7ec564322636e8cccab78a5d9e553a5ccf7a4a4616a8b54951f1930f05d8ea3fb3192a3daf673497ac02866031ae080bd239c01e2bc9c0dd5c0b9cc04eac428fdd525ca35cfd493a988e9c382a4d5afe653c6dcee00ee62869b0bab2c799b5c20f288cdeb33bacbb344651d74d5334312728a53533955f9d2a32b2636c2d6559b20763736765449eab36658f6b35334d8e11bf49b24ee723a1cdaea9a939547a58d0688a94861b73a3d8db5375601e56acc09f21bbd9e392e0eca33a6ec61ceb6784db515ebcf7a7646604b13eee5eece35b70379859ef45324f0329712d9511829c6b72c0b4d14a962c2e1ce4c4158d4e575bf2506ad5c0c3058e972a40c566baa1fa058697aeca14a0e89d94b1bdf12042234f90a146dbbb7152199ba54c637930664f620477055864bdb0d0cd18a84c79ea8a9099624d5351552365a578a48199ae0b2ae830a08f590582b3a58045b9be4ba3c98322c28652250c26312965257268466865ff4ab6f3b17257a1302cbd84234b96e72473414d4258f5569b3c52d9d7a1364d0434de24265d81b8a8a16ae208718e2d376608538ac22180b94dce5a52d490b3a0a52c4b9892ce13eb8a298a974351246d28295d12e9b96e7238b54501c573322a0ba019c91b6d2c2bf6239573 s32 = s33) h32
+  let s34 := df 8 0x300100909a4080506560403043b020182a70100d194408068ef20404cb960d0c87d6e37d82d435221ccba582b16ca66b219849a790a1d10651270ec566930120cc50c000
+  have h34 : P s34 := pe keep (by decide +kernel : rp 2048 0x420ecd7004d4f0d649da696af3b1c01dd85b9298371139d0d5f14bc9a0761e725ebf252eeada2b91c63b6b818164ed21cc2ce70178e632d1ceaace98671503de092e4855e3aef446604a6c5bb3035852f1739264529ddcec09c925c4673913fd7046da39d57eed859d4b7391b62c0c88cc8865b61cf5b6922e400feb741ce339af1a6858b0a7835b663b80ecd538032aee7a9f721d53fec56252cd8e7660d7909725a2ba9bb3218ba1a4cd0af13eb3e2293bc9d90269121bc8a7095b1d075cd343905cae5722299d8b915636b2c5b1e415a3455c6dcb7f629c2573ae44fef7b6786bb5cf14b56e50787236176bce722786f211ab4bde08d270021b0e17a6a5b9246e52ce2b65b24b46bc42d5d47cec79c6fbd90f9f98b7154eb560fd657ceef39c1da14aa6173803c72e766a17ee6bbc9be73883c30bad4d97428cad50d88f741f790ae4a12cc21b2cab73e44bae825fad9b7641b685195ac57826a420503295290045097eb66f26e88020495c76d0511eb49059ce11b925a9e53928325cf95aed61f7fffe440053b345c30db7470e5959bb48bbe6e6996cb41eb75137e412ca8bda5873ae5e8486bf27136b5a9a44d2e2b986b8a9b4245513ea7b40ad9853c771a764e54e16cda7093bb0d4e511ba378d568dac04ccd68c587eb4c34ab4855962eb632b5cc24ea5b98bc144bc97772656a9c2c9b73571137d10eaae96b6911997e8d025c69936ecce8896b59b2a6c81a15a1146205447ae0e69d5939c89c070973b3028895cb61c8ee628f3e15b16c3a8810db586c2f7018c038cefa0cea4ac6d88f156cdbadac23b3300cdd00d224e6a63faf106cea71d9805d4eae491339d4ec842b62eb72c5faa2d0c4d35716e4935698eaa36c5f691d194b057114b8dc899c8325209f13849dcbce9e24f7296e8e74c771db9d0e0836cdb76357c74a6dee7c75a1e1f56a624221d9119ab51c9091068b843698e21cb744048893a0e18220e84a5d805fd715b17911185c36d7aa594d2e2cba1ca2043adb1a5abb6643b220ae65d9a197452cda7369a8154ce62552d13f0e29db63a9b4569b9e9b9261abe30570dda50092d5f1a23b7b73b2aba79a3317dbf40223333889ea52eece7273d17010b0744c8b336600d99069ae6ae9ace71ce71818d3c8169437045d26d577607976e109665b367d71620db3280018b493a93129d5e4aeeda266640c6c5f9320bb886bb1b3695454b89c7853c7101797bdd91181bdc7d52dc18d5d131c1536a8644455cfedfbfdcc4bb19235f309352e48f3061de8a78079530738dbc29e66644141bef015574aaf1071e506886eaaae7c7793853866e2b62dd41e012a8d264c44e39c972dd858623de4763bccc42ee727bd6d6b3948aa23101457649d76c791d9a362e2b73a322d5d234687912e40dccaa2a88e37522278079f5c24b0dacc1add19e446aaf0149997aeb28ede6eb739013489cca92e1480b7de8c68d444fb479486920abfec56038864445d77cbd4c1ae233283936459764b22de93bcc0358b402a44956668c07114b8dd9d366dcb8aeee52c2b9cabf9ce40409f1956c314bb86818c64dc1b9c7991410942176edd4eda1ad6399b73a3e2faf3a9eb73c2e7f5573919a78da88071552061b5c1a399bf46350e72ea82ced3ae42ee453b9ba0ad5de44ee33733a442f4ab8d2399371386e754e2b29c0e1a08b39ea93bf5817988505016ca7ab80706afb75f267c963e971d5ce9e63e6976169744320f327234d2403119989772ec8e9e4616e7660d60d9dd0c9a997ad208b0749726505f004b88373cb8061201d1d284b05ce00e502d30db77aa65f507c85c92e7d61c20b9d16161250d97023b5d27766c4a83bea56615e1d6c4e17d3801bb3218ba19e84c2a2949411032d9515ab3b1b2295d6361e43846e2e317212cd8d80d29c1e4339c85a01a39c581f5ab64616a823919188cd50596ec6eb1d112ca6014d594a29b96b306bc2cec5a998642f432d9ebcd05baaaa0372dce4d1d7976726aa5727a6e4bb96d967a280e8744dcab088269 s33 = s34) h33
+  have h35 : P [] := pe keep (by decide +kernel : rp 1683 0x301314c872b15998a058019b0df74b8d672833c0f565854b9c048ecb93308b9637d2b3615b031812b14a819046fe2d793bb5aabcd9c856e04e1099e8b6a764992076402d3aebda9cab726b7d59f499b73a145c81a992a01a68c7ae9e960586d8255dda2f470914a67b059f2a2946b141417abedccdb76647d0304239b4673c92aec748118e70bab4860b199e627d6bc458c61fa522726646e85ce25e06aa1d0cd71716f630b1271f40a738caac8680977a25e4ae2886ecf5961e683ecc843432479ce647768664423900834ecd317308a91861c8f425bfb42acc007af0b559d580d8bac0683480ab0a88c7cffb8059c9136e7294b381d5814888ec4cf8e8a2b7d7bb76e7323c24e1eb19721deae00bcec4d4d2cb2a38f5145fb151b9e4d84cf8e342016022eee47472f9464f8513e94637c9097038cc73b7de0ad9019ce532d9b400bb3acf2b3221a18790455c10768f9019aef2a38c822f6e4487f7178c944b62e3fa517130254b4cf7ce7f349936e5b25ce82e201c5890c625c51900296a2dc2f5df932151860b33c87390b5acdd4b819200afd043db81b2ae074ce70960347ae12852a894b677d050b161a5220cd00e07885a9eda1dc22fc945a0d622c505ac0349b1be6ea1899949bf43263d804c48086b0f6461cbc4feca0cdd43446eba207a92088d36a06480158178f9ff60d0ab56633ecb2fd0129ee0fa4012b7ab42000adc0382f32798b5263594a40b6cc80115b79e86c048828ccfa56a1252d8d956e00c26b53facec29979a0092fd2bcdd09767bc822cb59ce4b33329db26960598e4734754481176240496e8c3cf59ed8c5c052bfb6c31e15c0ea017042596670ceccd4272496d8ddc8c31d6c822fa70d1e4f93d3408e6731cd1c5cbbb9cbb0605d247b40b0978f984a1d703bea9570d059ed0e20b116a40d89775b42bd4a5d569f8b1979b931085c89d9c10921797aad214350d01beb646e81f0c39849a5184a52475493a0412511ceb4b5ae724454e4406642ca4294656dc6d808f13f5a96b520adf25eb91df4da946321228bebbfd744f1ee5096f5071a24ca4479d362692c3a6fb2d9f266952c82772f1abbae6171037e2e8834458e632742144a39ccd95248b6a55ba39859cd6dc14e5a042f0d1b7266eb96e3a2434091adb0fe403df455b846c5b8a2455ab1b4de0303756ae5ed799cdd296a1e63873bb312035ab0076b38cf239d825c8a58e70438312c0384bfcddc84acf94a62b72d2ee79c7f59068bc47e7763937a6fd1b91b4b9fe773b06b4c273b0bcc4e46d64db79ad0da98124c3b22323945dc590571842ec888b931888db4e675f5ccdc673a61d73893b827307646294c27782e686a18b7454b8c4c5fa35c8c931723605edb17cba0225c56d5e8c622f385d63c7405d0ea52cdc643aa6e6af018dae069f057928abcfa23d8ea9a3b226e62970ec2dc9c7e85ce44ee408484200190129b791c892cec967633a3000e704a2d3606ec606c2d39c677797795b7af22b8e738fb983e101ab9f9bb3a6c584315c82e3807016f6420c6bf2554bc378960c39d85e05d0ed957006d9b5f378e06edcea5d177f3746b6c874622263eb66ce182c4bbc06db98b67202b6970623b6eee6888941b0d69eae80e46d34ba25cce71e79c9449167 s34 = []) h34
+  exact h35
+
+theorem closedRR {w : ℕ → Bool}
+    (first : w 0 = true) (last : w 348 = true)
+    (support : ∀ x : ℕ, 0 < x → x < 348 → w x = true →
+      (52286 : ℕ).testBit (x % 19) = true)
+    (no3 : ∀ a d : ℕ, 0 < d → a + 2 * d < 349 →
+      ¬ (w a = true ∧ w (a + d) = true ∧ w (a + 2 * d) = true))
+    (hit19 : ∀ a d : ℕ, 0 < d → a + 18 * d < 349 →
+      ∃ t : Fin 19, w (a + t.val * d) = true)
+    (color0 : w 154 = false)
+    (color1 : w 194 = false)
+    (color2 : w 134 = false)
+    (color3 : w 214 = false)
+    (color4 : w 204 = true)
+    (color5 : w 144 = true) : False :=
+  board_of_seeded_replay no3 hit19 first last 52286 base support (by decide +kernel)
+    decisionsRR (by
+      intro t ht
+      simp only [decisionsRR, List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact ⟨by decide, color0⟩
+      · exact ⟨by decide, color1⟩
+      · exact ⟨by decide, color2⟩
+      · exact ⟨by decide, color3⟩
+      · exact ⟨by decide, color4⟩
+      · exact ⟨by decide, color5⟩) replayRR
+
+private def decisionsRB : List (ℕ × Bool) := [(154, false), (194, false), (134, false), (214, false), (204, true), (144, false)]
+
+set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem py:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-  have pq:aa (0x1000000000000000000000000000400000000000040110000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 5 9 0x3be73d5f30e39a8790e93b74c1476644edb77342768788795f1ab61d4770451c9d95f15b28e86d8774d130d38a38c56adcd53c39c8882bc61c9f21ee0887b9ad38e68ed6dc21d704ed0ed0ed27dcd6ad37 (by decide +kernel))
-      (ab 8 6 14 0x2662294e4d28c3a4e2e63824458769d5b1131ab30e74cdb864c6958760449d7320674d3956c09b3e47449f1b639d731cd356695d34cd5f1a50ccb9a20543cdfb82b98d287595b3a6d399357c39adb8dbb5634e444d5ba61156ad0eb82c3a8e00f974d5f6dd8118734e88ab60e9abe22ac38c3879315cd6ad4f0db987326758df84fb269981d6b9b7e1b743632661c1e5b727d0369c186315b70c369d1156c18a888758ef95e0c136c63b7e40a206a78af2264f9da0e09dac99ced5a6e3266953b (by decide +kernel))
-  have pp:aa (0x1000000000000000000000000000400000000000040010000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 8 8 14 0xd583e55b69c9d81d3815ab3e4c183bf059e769cc757c39a1d664c9f0db0e6b6e81b4eaf864c818eb69c0b73b5456adbf51c6ac0b72be1827d4c3ad6d59daa281b75ad5b57ca3b3216e27c8a86d87360b40d4769c28ecc882d0dbce27701b4ec1a1e28a2d60f3a1b36c4f93b34c8a8c51131134369c91127627639c7c89f49c1d4c5875871391ab49c3b50dab6c1b4e3ce18e18e44cb53eea38769031d624313e74d05b5624ef99e74e40a143e2aa0b7350f69c3ea27227e1f3b5b76651f (by decide +kernel))
-      (ab 6 8 11 0xdb91130602d68fb32f386190351dab19319330c4ed6b6dc11f2064461d86c6ddf10c9a263ac1113e2db9ab8750351da714760d5f087d476ac6ac226d5be2a284ec8991f5141031f24461d44cf887c51386d4769d87 (by decide +kernel))
-  have po:aa (0x1000000000000000000000000000400000000000040010000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 7 10 13 0xd3a061935ac9da1e2763ac69cd59cd30e81a8e10351c61cc99b730c7349f44430e0e76ac226d593ec98df80c127d938c5a743c0630db1d6279422bda71a72d661cc993edb83564f8d5936df82ddab436462d396b43d393b428e6dc9c89f3b4284af93b0a12764f98a88ae61f13b421ee6a22093a1e34e27db70c54e4ed5cd83 (by decide +kernel))
-      pp
-  have pn:aa (0x1000000000000000000000000000400000000000040010000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      pq
-      po
-  have pm:aa (0x1000000000000000000000000000400000000000040000000001000010004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df1ff3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 9 12 0x21f69c44c44d8718757c31cc3a7660dd1191102b2203ac0adf8816317359951c1d2d5991336026c693b5c16dce886fc31c90d274cdf511f19b14726626dbf8159104ce0547c28f059b740c4db9accabe04db32af98760d810226dfa8e0af4ed8719928e0e6b0263b6e0735811cd86db764c4ec6dd0369c2062bd73082da736e87dcd3edab4e460451dab61d5f70545 (by decide +kernel))
-      (ab 6 9 12 0x1b7306a2823edbb32c08e88df8c19f61f33ce6dcaf18e40a314814fab4e1da314fabce40adb9aa6db024ec6fcd38b5515c106190323143687dcd073e19665736040ed64c6061f77c7461b4ed91 (by decide +kernel))
-  have pl:aa (0x1000000000000000000000000000400000000000040000000001000010004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1ff3c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      (ab 8 7 14 0x4cc0c536cc1a4eadb0211360c49c34ecc8c0b6e8986acdb8db9da61d0f7055b514322c0864c61dab7043be61dab60c49cdb8dbb0639e4068799b08916ac1b5619330e6dd05b4e0ed16a4787693e40687847b0ed5b82a28705871c157c326df9871cd21974db756c1dac88c8b0ed5902919816ed5bbe6dc6de1b8c48ce297359b077df96ac8c50cb82c1b0289a8e0648e0b02afa662e67e4c890f0d39b7192e89f91c136ec0abead8c886ddcd604226af90f089c52c0b82a3887947076a1e7358160d3b (by decide +kernel))
-      pm
-  have pk:aa (0x1000000000000000000000000000400000000000040000000001000010004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 8 8 16 0x10f98728e6dc7e443640686cdb514fcae6147266b9879da70f2c36db8735b76055b0ad85cc99b4e2e64cde74169c9b708918a47cada8e2e62b6db81f582cfca064495b23e31547605cd6ad5f6645cc21f0d88790d89b44c7e5036ad470cc91f18a11e912cc91f199315476ad8160c20b17386c82d3369d8103a8d398a0ea1121d5993b5816ac6053b04ed8169c2195842c23d8aa1d43c886c1a62a8c543681857ae60630c50aa6d857a3ead8df8316031bf86da71df40686dcf40d5f2245cc3150da2626686c36c8fab6af89b1d599605ab51d91 (by decide +kernel))
-      pl
-  have pj:aa (0x1000000000000000000000000000400000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      pk
-      (ab 7 13 13 0x27c27ddf04fa1ed3ae658460c51440cc1a4ec3881849c75ad624e04fb5693ad660d034e57315b1275cc34cb9c36c8a3e43660c08fad626e0b1bf13624ef99cf40d996454f00f989f5cd0f64d6b10302bc4fc627d5735ad39705370c898311e1877050f18358419330628e60d0f0c561d5b1835cd6b47c6454f4e53b (by decide +kernel))
-  have pi:aa (0x1000000000000000000000000000400000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 7 8 13 0x1d68f95f049d6b276b989d8eb57c5cd8311361c61cc18f2ad849c62ad657c0f2adb069b99105aabe0c557cc1ab64dcc8b0229e35666ca783a64d8eb2b6a7bf2081936a79370e9a9e758df889b0e40c75ab603c9d2898eb66d8151c24e6dc99abe29e64547063abe51d9b1a733621e3161960426651da57e53b1471cd60413b1a71a786d4f0794dd0f735f960d61 (by decide +kernel))
-      pj
-  have ph:aa (0x1000000000000000000000000000400000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      pn
-      pi
-  have ow:aa (0x1000000000000000000000000400000000000000040080000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf679de0f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 7 13 0x1f1077c77c62ae65849bb6ecd84dd9b2d623351c39e5ad1f5ccbf94f26ed588191f19b2d70db7eccb9a1930e696186cf8b0ead81b764e1b6fd731bf2663a287d871bf5cc6fc745875fdab1d306dd99735390c99994cc874cca72b9ad61736fc37eccad620639d931bf0df9cf40439a75a8e9982bcdb1a63ad6b6ad377046dc61c5adb76fc37e37f0dae63be3330db36f39d303b4ef23ea29990ed4ddab05acd5b32df9b77c5a9 (by decide +kernel))
-      (ab 6 10 12 0x11f074d02a8f198382b9bce6a4e99b787d5b0d491eb32ad8d4a670d83326054709b5ccbfa0247c51cc388f8c549d330cca023154f6ac6659b0d4b8226979c349ab26609c9a93161f23d86d5b0c553c53d1f6656b (by decide +kernel))
-  have ov:aa (0x1000000000000000000000000400000000000000040080000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf679de0f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 6 8 10 0x382ac8e889cb021bf1732664ddab1395ad99336acb9a3562722b69b96b356e08ad9ab1473ac44c9bad6db8cd8c5735a9 (by decide +kernel))
-      ow
-  have ou:aa (0x1000000000000000000000000400000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf679de0f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      ov
-      (ab 8 9 14 0x2b68fa9e18756cb98ef9991393330db366ac77ce088797386c4c686dab2b64166dce7ae6cc8ccb36f89a940c436d590d8eb5fc44c272579d6e09a94dc081c36c8a9e173664c8b560d31d349c34c74d2739e81ae63a640d8756c49c644b09a98759b3e4644734c8b321131de3ad7326e069b0ead90e8eb5cc9ba72e088757326ed4820520527dc1322939135cc3828a4314e78cca3e3bd7349d5b1871de0cca263bd0eb82b9a8a21d5cda91733226a54f3e56b1610b5ba2a78fcb9a33639a7596b6a511 (by decide +kernel))
-  have ot:aa (0x1000000000000000000000000400000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf679de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 7 9 12 0x1b7745911590f91d1444acb6ee68b988798756cbf89ca1d3e47e42fe9cba2888a384f97361cbf8c997f2053e2c38c9b7e6ad393a628e1dad59d34dd5970470462818756c8fad62d69bb82768af937018ad5b0e5fdd12c234a9bb6e2fe21d745870ed4ddc15640bfab25ad1f29e2d653d157443b5370e68eb69ccd8a7ab61f369c3bed394f79d3337e74d61445a9 (by decide +kernel))
-      ou
-  have os:aa (0x1000000000000000000000000400000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 8 7 14 0x3323f30d961061d1f26e9cb820a7874e1b49c9bb322be5fc436cca9e4ddab0b728e4ec21940cc521b47c9d93e74c74c62a6edbb9a39a4e4878e68691cd1e49c8879df2729db0e39abf90e83bec39b72fe4e5ab7443a63adcd2723ee73d33665731cd2724ec999875845fc77d01a7213b6adcd4ddc156486c23ec394f21d47aa38d39bf36e1876fc3bdb73bead94f1c14dd6b3b436e6ac6961b744f886390d9ab2664edcd1bf3a621e9dac20f8c56914ed4ddc1565a9 (by decide +kernel))
-      ot
-  have or:aa (0x1000000000000000000000000000010000000002040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 8 7 14 0x40a3566050dc7a34a706191b75ac32462a223823e224e3e28191f87420306979d736961909994f26e56da586d010ef2fe0f2ad94f27629e33669cdbab70da2a2664dca787d14f1e4c55644ec58477d5b1735fd471994dc6654f0d292769c69d0f1c161c24e40c88b7e9b877c9bb56a38b9861c93b7ead893a6ecd849df1356bf9028c3be23e2445376dc86ca38ad97323d86d0f11eab626651c93ae644451c87a76778d593b031b8227d735fc28e86da553c2bc6953b2229bbceac8f3a056a4ed (by decide +kernel))
-      (ab 6 8 10 0xb0b0e27228e3bc6fc4e5cf36e8fab2b9851c9d89cab2b9afe0b9b7e5fd594ddc1061cef23e5fc5fd470a3bbea78db9df23d79d37695a9 (by decide +kernel))
-  have oq:aa (0x1000000000000000000000000000010000000000040000002001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      (ab 7 8 14 0xefb4ebf94726e2fef8b4a0f889b6dd5b34a73c66cf96445fc51c2b4ef2fe61d5b087ab65fc47c356e6afec38c9ae6ac8a3873d3928e37e6dd0f0df9cf36eb981a69ca8e15a1a6a3b4e6ddcd1597c4ef56c10f734c3ab61f36fcf39cf5cc61c87ab28fad618751c64d7f4ddc116b2e661ccd8d3a050dfab6b59370db9cf5ac39ead8ac881a8ebf91f61c30e5ad474de1d70451cbf94f2222d6f89610a3c3a8f537695a9 (by decide +kernel))
-      (ab 6 9 12 0x5655b23edb8c891f16b1732b647cb593374da72b2e08206ad93729e34e6acdbad6336998aa16129e7c8c22b23e816b3bcbf94f2b64ccd33e4793147040f2c397f56515 (by decide +kernel))
-  have op:aa (0x1000000000000000000000000000010000000000040080000001000010004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 6 8 9 0x1848f9ab5cc36ee986ddd335681ab653c69ccd8e0ba66ad3311f0c31a626d5b29e1b7604d582aae6644a78f6b588191f1b756c1de26d5b23eb594f14f4cc79 (by decide +kernel))
-      (ab 7 9 15 0x938b5b6e74d7320606458144db70b5b3293ab617f3a6e0a660c320329e3365ad272031b753c36ee996b49d8134d5b04d8cca9e69ae647a33674c6650d9c11c16dd4734c2b66fc664432b5b82f39b734d7344c22956ca7973436df8436a3bca41686c24eb595902d461704cca8f0191e0796dcc393653dab0c0bf2875d340c0f2b994f17f17f7045fca7b5647a66808332332b5a06938665015651f (by decide +kernel))
-  have oo:aa (0x1000000000000000000000000000010000000000040080000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      op
-      (ab 6 8 8 0xf39b730ead9ab0aa38235670470533404690eb1a736e34e6dd8756c186ad93314f0c356d1518ad584cd0117f2b68a8c566c79 (by decide +kernel))
-  have on:aa (0x1000000000000000000000000000010000000000040080000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 4 6 6 0xef08f94f1e4eb4541f4c5 (by decide +kernel))
-      oo
-  have om:aa (0x1000000000000000000000000000010000000000040010000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de8f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 7 8 12 0x382c38bf874d61074d471deadb6e2662b61da89a8ee0b0e1bf3be86c2bc51a1b79c28e0336c314207019da4fa6ed586954f11f1df1f16dcef61c6acdb8d593e6a46a5114dd6b15b0a38ef26e86d61694d4b3638219b51c66d3349c1a42b666c79d6b49c16acd905a66d294234a3ea020f21f4c50e0b562036ac77e0b69429e3bd271ab0ef6fd0326edb818a8fad613e436578eb4dc2d6e09a949c66444537695e73b573 (by decide +kernel))
-      (ab 7 8 12 0x3e230e5fc61cbfa6e1871b6a3899861dab1b6a39de2721cf3ce9cad64060af4e5e761d1f0779822dc61cdb1d630e578c986dbce6fc9f4dc18749c9bb563ce6dafeb9b822b65accd9371bf0999de30e8fad64dc7c5cf5cda9 (by decide +kernel))
-  have ol:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679fe9f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      (ab 7 10 11 0x47c53c53cbf8e0b0e89b5614f1c134a899b6b98382938705ab35289b0e1a544c22673c77b826a5275cd5b093ab63326a51366c24e3ad4f17f0c553dab2b629e56d871ab4363567c475c163ca3e6e08d29c16fcd48ccbe30eae61bf794b0889be21b73be938db99944c66456da53f30db9a6a59b40c0cc9b6e0ae610db9ae0a0644c33236dab53c16ee685cd0d96ebf856caf704eb19b6a537 (by decide +kernel))
-      (ab 7 8 14 0x1de53c22222ac387c9a64dcef14f1733e2938a781ecf89f95cd2786d030664349f23bc3cae09a518a7c443213a699f2315f940d7308f9031ed8744d5b0c52b618aa7933062b56c387794f1a510e9f940dc11a53f30d8c544d7336c7583be7c5b710366434a7c47986d271d61a56dc1a59944d9b (by decide +kernel))
-  have oj:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de9f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 13 0xc887c5870a38665473bd455cc34c34c5789f66475a6ee08d2881877ae630e5cd1f0d31d69bb822261a649d0319b3bc79d01a3e069142d5a9e40647d371f11131d669486c1a49f49de75cd9903be578ef19947d5b0695cd270cca4e3bc15e8990f09c9b744cef0ef15b35679c9f03bdab87443c285ab8159949d735146654f3e449c7594f445cd0f886de0507cd473bc3ad1f875730f99a62bc75a6e73ced0c5445a9 (by decide +kernel))
-      ol
-  have oi:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de8f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      om
-      oj
-  have oh:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      on
-      oi
-  have og:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf679de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      oq
-      oh
-  have oe:aa (0x1000000000000000000000000000010000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      or
-      og
-  have od:aa (0x1000000000000000000000000000000000080000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37d1e67c3ccf679de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 8 9 16 0x1131aa016e76a8e898ef09f4ddab5842d628e20240c75a6e3bc879b60a24fc0609f4dd3b5cc44ce99731734ed7f865c108788f8fc816af8b7f01a062022024f87d8ef5843bc3bc9f28ea7a66af826644cc127d376ac28e4cd1311343673cfc889c6244449cfcbe2ad8e98eb1ab44c818899f149d7f0999037c488a6ecd8cd86acf957c66c2663ac51b567c488abf019371f153d6b1df0f2b4ad583549f49cdb901b9e4064063ac1f5f951ce988083496b26e76bce8784488f8f3a6605a887ad6e0c06768d27cae6cc81de6fd736dc2230cb9e24e1c15cd3779da9 (by decide +kernel))
-      (ab 7 8 13 0x7c41ab276af97f13311351d8715b17f11315e4fb569bac20ef51c2dc698eb0c11a64fa6e5fc28c51c8f06298e27240c1469cad6cca3e3e277836c7596e3bc3bc818db1d647a6e20626647c9cad64dc9f0ef073834ad6cca3e11340d4714713e9b861d0324e3ac9b93b10324e4ddab5fde5865737040c57c5cf16b13b2d6c38818999cf5ad7307389f64d37705a9 (by decide +kernel))
-  have oc:aa (0x1000000000000000000000000000000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37d1e67c3ccf679de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      od
-      (ab 8 9 16 0x3321df26ed5afe1010e75146acb58eb4dd935cdc111ea8a28abf91e8808ef4cd6115b2e64dc1474cdab2e674d616941f9585151f11f15ccb08f8a6edbb3640a093853d0351c9bc56f9a1b7e426f158a7ad605ab024dd9b44c4e50c8fca1940482ca3a9e99bce23e0dbc628f440447a80a8e5aab61472d54f2fe13e445376ac7c47c63d11328e4456110311321940cb55fc40c88a6ecd83e30ca0253d6b80d9973440cb993719926eb59a51f18f5a91f934a0a3b26b98c397339abf96117f32627d377045847c63d6a53b (by decide +kernel))
-  have ob:aa (0x1000000000000000000000000000000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37d1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 9 10 0x35221f049d5b29e4dd81405f914514f276b08f88c911f2064fa6f188d28349df436fc9c1865cd (by decide +kernel))
-      oc
-  have oa:aa (0x1000000000000000000000000000000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      oe
-      ob
-  have nz:aa (0x1000000000000000000000000000000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      os
-      oa
-  have ny:aa (0x1000000000000000000000000000000000000000040000000001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      ph
-      nz
-  have nx:aa (0x1000000000000000000000000000002000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0ff3c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 7 11 0x1ce28a4389f57c252814814e8a3d10e778819ceb0a76d5840c88a4e0835393ed275646acdb906bce27239e44527814faabe36e2263bc88bce30249c39e7da7302a76ad8e78875d11f77d4e7ae6069a263ade739e1823ae0557c2c2818eb1931d673d1339d47 (by decide +kernel))
-      (ab 8 8 13 0x89a8e3564cc44d4773c1456dce7933122a52515e744d5f13315f16b51db70ac91e93b4a48649a61d3ea8f54557de713328ee79de080a66af9470d5879d594cd5f1cf13321c79ce7a76a39deb08cd84ec51d035cc87b6e33636e2e6445e73bda71a70c889f49c8f4fa911815ab0b5c327d422634c81c3228cac9f53bdb711322222302a3d0c0a53069f51b90a112769e0d11324f1e9114cde757c3a2819111113bc33277d5f3367460d0b595f1d151d9112727211149d3366e3d73d5b (by decide +kernel))
-  have nw:aa (0x1000000000000000000000000000002000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 7 8 12 0x56c47a7d5451d173c6dc5cda707461d5cdcf56d6b044c81c3a73d4504fa0622251a1e07e63d6ace7a064cc64ce7a2673a8e2c22c2faabe18e2263a2e79ce57c57d3310f2be1f50f24d91339d473ac5fc3248cc63beacc86ac9998e7d8226356758c78342263adf17d59957d59 (by decide +kernel))
-      nx
-  have nv:aa (0x1000000000000000000000000000000000180000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67c3ecf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 6 12 0xafb262768158704a58780c80c88c0a1a6fab6e0509f5705730698eb43e253069f557c6655947c6dc31d4f0e8c1a8f81ed330e0ab2699de9d84a49f0d31f51179c48a446031b9222745e7086d4713e69bf223d3a2c38dbae644605079d731df61dd1835cf (by decide +kernel))
-      (ab 7 9 10 0x7ccc983e51307cae677b9e36e1f2834e89f57cc2e630289c06e7ad63e673c14273d1f5aceb089b0e3e63e675bea64c2b23ad9373d33044c875069f68fabe2be3ed4f094ab2252266ac9b6b9839d4f10ea0321d86d5f47c1b629e44cbfc3ae0ae6758af9cf29e06d8c7875c11d6bf8af9cd29e1593e434cc10285933047b5ccef4ede7 (by decide +kernel))
-  have nu:aa (0x1000000000000000000000000000000000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67cbecf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 7 10 0xdc95f6addf15b2263bc28aadbbe21d77dd161c1dee8874427d453bcafb561f31d67c5ab3a23e63acaf9ab7d54f09f21977c4ec1de53d03695d10c39393bc276445d153c874afbbefaab6db853cd590eab6a28d28c98ccab6b98adb0e2e60d31cea3b2228e47c80c6e49da0577d5b61e1d745cf (by decide +kernel))
-      (ab 7 8 11 0xc99912fe53c584a79131cf20639ea79f223e5fcc894f3adab0e08a2887ac2a7bce6dc29e69b9e11ebf2ef90eb821a6e7b0ead85854f1591d625956ca7b0eef8b09912fe0fb21d34cc8c3ead94f6dc29e738b998729e7cb9e9d87d44fab618627cb99de1b627d4f2c203e57387c6ac31d932063ae1d5146ac3bd5b1d60f934c75869a76f3ac2db820d8a4f980cf8853e337d40b71cef3ac21824fa66ef8f39f173d5f (by decide +kernel))
-  have nt:aa (0x1000000000000000000000000000000000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67c3ecf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 211
-      nv
-      nu
-  have ns:aa (0x1000000000000000000000000000000000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67c3ccf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 9 13 0x34e47a69c5fd3b11327647a4461b57de77341336e4266f3a1d1ab13675beaaf8af93315f06961d26d871d6a3afe3723acfa839abfbce9d85fcafbce7d5330d326640c75a8eb09068afbea3563eac38af9871292be99a3d79db90c3a521d640d4714730e9dba2adbbe3be7e43a30e9597c409993b1d68f89d9df0eac244c1f144c949d187573089b728f44a49dba2bfbce0a3bbe3a28161b8f4088bbed393b7460d56dcf (by decide +kernel))
-      nt
-  have nr:aa (0x1000000000000000000000000000000000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      nw
-      ns
-  have nq:aa (0x1000000000000000000000000000000000100000040000000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 8 7 12 0x3961a729e3d8d394f21c4f8fcb368adcd0f8bbe3e2e5c7a2530686dc3ec73aff0e8e59e70a398777c15e3ad4723d4ede756c13f02afe1ce0fb1ceef9cb0e779cc753da574444c69c18e75b6e8f8d3831d5928adb8afbce77840c56533087b829d9deb08d38705df61c47c27d0f6dc38249cef09db82c3bcead83ad5f04a4b0bce1d6efabe99afe1f71ab16b276778c98878e76ad7f2b61ce75bbe2be43c758e779cc71e71e743c7dcf3abe39dcb53df5 (by decide +kernel))
-      nr
-  have np:aa (0x1000000000000000000000000000000000100000040000000801000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      (ab 7 7 11 0x25215b2d63ea22ef8948c9ac23ce88b96fc85ac7d16a2d65685ac8a95e2525acc115925275942d28808e91ab113133326a7b963ac51ca7a7628e4ece5ab25aca116b2518ad0f8808e98ccc1879cefc560c98eb51d018cd0f9839143a511735c1 (by decide +kernel))
-      (ab 8 7 14 0xf2ae660b4e326e5901888b7e222e5b9a1d60c11d6b0b96d28705470778eb39ea395a19b1d6a39835846447c5cf3be322585cb113326585c130430672df90c1705cd6e410f9cf51cb586e4e5a8e4ecb59363e8ac8ac94713ee094260819b34e2fee5ab234a9d983584c173456ba23f237237e1423ade71bf3ce77dab3723be9d983745a515f2b23a23a54773c7e41612d651dd13066086ad6128e28e509d6d2b971e82b42b6f99cf3ce39e7dc88b9657b4a7e416e5fda505acc993673cc115a8f9d639e57c6955944e0d (by decide +kernel))
-  have no:aa (0x1000000000000000000000000400000000100000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 7 7 13 0x37e326f3843c69c3e80db712961d4734e37e0a130c704ef9a60ad22269c36f38508569a6dbabead840c9988fd737cd470df97f5ccafab2e586fc34de757c30ed2844c9451f206445cd7e5470ef8d2afea387ddcb3be86d5f15f5653366c326a3864df93e6d38f9b7e1cb34c324878748a115a69ab63e6dfb6e34e43ac9864cc115f4cc3a4304a12692b4d35fc2851179d3b (by decide +kernel))
-      (ab 7 6 10 0x6e547039d7f79d3b14f72c72c1a6d397f08790e9a70f9a756c64c43d5b1131d6bfb96a38878d3887b26a3873a9e1bf29e87ab60ad1113a47cd0da3e698e75fd3b70464c77d871bf0a11a6adb6e15b4ec899289ce1934ec2230db362b64cc2fe4463d44dcb34c1f4eb79d5f (by decide +kernel))
-  have nn:aa (0x1000000000000000000000000400000000100000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 6 7 0x3be61cf39cb7e415b1d702a8e0b71de87a76875c1 (by decide +kernel))
-      no
-  have nm:aa (0x1000000000000000000000000000000000100000040100000001000000400000000000000000000000000001,0x799e0f33c1e6787ccf0799e4f33c1e67c3ccf479de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 270
-      (ab 7 8 14 0x51cbf95b1de0e0a26a3834ad59f6a78888a394f284ef72c64c77dab087d476acefb0e0a7b56af8c8927ab69d82b6e0c32a3b6e23e3bc66cc3ab62763e680c47ceb51e1973c1a63ac4cc61d131b721f6ace59a614247ceb51c2fe7d8d34ecf909cabe22614275a8ecd89d9471821f4e779c285836e451c47c778f3869d131d68f869df30c179cef51d87079cfb1d639d7f60c0ef51d871471e74ed7f6940ad51d7f0ad47c2b4ef73dd1 (by decide +kernel))
-      (ab 7 7 13 0x1d6a39132b64ee05087a76142304eb60dc13f30f83bc898eb27660e297442066dca793357c40ca78d3840dcb34eaf99b1a733657c77b0e99ab20fca0680857d0311534d1f089129564ef1b944c7e4f3847c77c0615934c77c36e7ab63becd8405731f940c40d4f0f3ae622a998fca06778fc8c91f934d1372c1a61152dc69942898508d347ceb51c1dec98ac8eb6dc2be3bcb98eb6fc57ca78ef72c28e3bdcb66da54ee19 (by decide +kernel))
-  have nl:aa (0x1000000000000000000000000000000000100000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f33c1e67c3ccf479de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 286
-      (ab 5 6 7 0xdc86dd3b1131dea3ba22be0c144c182509dea3b96d286ac53d3330679c3054772df9 (by decide +kernel))
-      nm
-  have nk:aa (0x1000000000000000000000000000000000100000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      nn
-      nl
-  have nj:aa (0x1000000000000000000000000000000000100000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679df0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 7 9 12 0x43c7388766939e818c0a2636e28ae7ae61229f939e89a8ad58db9cf1cf3f27cd2711143c6dcd387461d73d7356c9d88347e63d1f37d5030f9bea7489d906a3d1f37d5033bc898fa83bdd1694744404898749df0eb9eb981456e4b9982372748515733bc7d39d47028e899d6faabe1f65cc7d4356e69f65cc7c55f66559 (by decide +kernel))
-      (ab 7 7 12 0xe68f8abe1931f2226758c98875c187c2b470456b261422b5ab3acada8e1f11b76ace7b26b5a8adc85ccc9b4e32261c73d730e0b562fe3e647af39cf64e1b6e5471a517334a645cf5ac9dba217335621d87d4551c1f4569455ac70487573088b82ad8416874914eb5ccadb82b5b4e1d215a564ef4ec21f2270ea8a2336fd9957df5 (by decide +kernel))
-  have ni:aa (0x1000000000000000000000000000000000100000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 6 4 0x515b911eb4ae887e5cd21d705f5 (by decide +kernel))
-      nj
-  have nh:aa (0x1000000000000000000000000000000000100000040020080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccf479df0ff3cde6f87ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 7 7 12 0x645f36fc7c4c8b6e14227269bcedc869ba220669c5ce1f1e73571986fdf33562bedbad6fa8372a2b8216b705d11d10dba26a2beac381f31f340dbf21f284c3b4af2c1a2518ac57cc38a11a53f281c661a56dc5ccfcbe648a8184a5a52861f1d1306433198698699430f869cc1c8afab82e6874864c28cc311134ca11031df30e72ce932432661da50d5987306ef9cb7e4c11f63d (by decide +kernel))
-      (ab 7 7 11 0xfc9a677d0f0c39f369472c57c87a3d30eefbf28181cd8650357c3971498343c34c75afe21f187875031df3ac87beae0848afaa3d7e4664bf86dd5f30eefb4a21e2be30e79db934c34d7f15f34efab828986e48359b13b2223ead598357d1e98777c83477cf39838f5cb02270fb0ea29f5704e9 (by decide +kernel))
-  have ng:aa (0x1000000000000000000000000000000000100000040020080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c9e67c3ccf479df0ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 7 7 10 0xe887e58715f3eadb874bced39831f51df0d3382f39b769c34dd11b71f577d838a457c1456e5c112930efa81b627c3195ac3ba269834c6959b2be15a26c69b0e60ddf17330ee8c1a0f38eb57d990fab827e4d330615f1d6cc8fc8fab82383229a660cad7361f (by decide +kernel))
-      nh
-  have nf:aa (0x1000000000000000000000000000000000100000040020080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 231
-      (ab 5 7 8 0xad47c644ef0c8c062263be33864e8c3a2be915198e9834694c39911cb3a63d (by decide +kernel))
-      ng
-  have ne:aa (0x1000000000000000000000000000000000100000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0ffbcde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      (ab 7 7 12 0x15f1df1e739e8fb4e074bce6dcc3b4a7e44370e919c1a323228f2c7ae7a5208cd0dabe60c1bf86d2721b79da730efa90f85acc1bea8f52772df91cb2be3a2c38df877b0e09f15adcbced3857db70eb69c4ecaf875b4ec3beae083a256c3a1d23be3d73d45 (by decide +kernel))
-      (ab 7 9 11 0x34e61c9152739e2fe382d3ab20ef61c28a382d3c5228a38273da7915271870eb19949ce7b4e8fad611f80d0d8c111f26d5f30620d66ce92291d11992be4a60d10ead6332af9837d5270af9a75acc19d61a73ea33706a4e24531c915cf43c1b7834c71d10eb1991f969ce8c3706a4e7d866c57df577cd3a3e3ce60c60db71cf69cef4ecad (by decide +kernel))
-  have nd:aa (0x1000000000000000000000000000000000100000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      nf
-      ne
-  have nc:aa (0x1000000000000000000000000000000000100000060000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4f9df2ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 7 7 11 0x21f37e1bf734fa9d16dc1117cdbf12907d7461f72c7444a4875d186c664875d180dcf0266fab4ee58f888993b7d5b709da52f3abe3e239a48afab82ac843e57ce5b56182565e71f315979dbf0e5a1f51c7c95916b7461d20b4663ce2bed59bf87d0ebeae085643a2b59cb51c6ac9a5473e61d73d45 (by decide +kernel))
-      (ab 7 7 11 0x999835645144a4a293673d5f1a51f51b930672e1d70466ce5b9ea38ac8d58c3b7e565c107c53337e60dcb1f11f172c4a43ad456fcc1b6e047a52d28182dc9f5515c179d5f1e53a256437e6aca3c3aa2b9e8981a6e69d139e39a0c726dd139e75a8e2be3eac18af9d6ac8fa8e89cd3ace7a8a34a04fb727449150ebeaa2b822520eb875453a2e7a2639e0dcbce7d4dfb6e73d5f6451f (by decide +kernel))
-  have nb:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf4f9df2ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      nc
-      (ab 5 6 7 0x1f5734e89df1d173c4cc25286cefc1ac9864c89bbe3326ac735930c13ae1b7d55f (by decide +kernel))
-  have na:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df2ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 7 13 0x89b9660c1cb3064da025149d819b79d9336e60d4544cc1036dcd3eab986da666fc515ab0a2b9a7d40d379ce7a8e89b963f21362b61d41a3ce77cccbeacd844ca2beac19f237e28ee59831296e470437e60d4544c1a724f27cd33330da3efa9d60f8b3672d470899f557c1d6b98e58c3b2605a98ee59872bed5c3aa398370559 (by decide +kernel))
-      nb
-  have mz:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0ff3cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      nd
-      na
-  have my:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479df0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      ni
-      mz
-  have mx:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      nk
-      my
-  have mw:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      np
-      mx
-  have mv:aa (0x1000000000000000000000000000000000100000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      nq
-      mw
-  have mu:aa (0x1000000000000000000000000000004000000002040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 7 9 0x1f6adb6e08ad5b47db739ea38a38ef9c11e786c77df92dc704dbab68783a2336fcb26878fa9d11452b22b244a1edb8604fc9f2044a1ee0ba210f73c43db710f705f551cef0e88879477e59307cba20893bd596dd7f (by decide +kernel))
-      (ab 8 9 12 0x1bf6ad5f0fa91357c30e79cfcabe77b3630e30e6dd1f18736e8791111f3564443ec3270d86e61b61d1318747d9b1f55fc40c40c9f372dbabea28744faa3e1cf36e8fab61df7442b6dbbea77834d930e79de406ada1e1de56cbfa06a2822a73d7f1cf09b61c6990f56d1f0a11ab2064483248910322a6dca126cef56477cf39b70dba3e77c56472c6e4d5bbf01a1eee8fa9591f18adcf0c39cf35618772d9334c3be8f8455df6ad0f7e40878d327e2b774fa83e4d306a8d22250f744acb828982bc15e5090f7051309b13e43c18ad389f2851f3ad47 (by decide +kernel))
-  have mt:aa (0x1000000000000000000000000000004000000002040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      (ab 7 8 11 0xd5abe0ef6ac888d38c50c090e564ef4ed0f1cf32623d564112ac9ded581f240c86df92b2e0b4e0b75643e45ba263a2112ac9ded5b0e0ef18ae58ac8455df16e898508ac91277b5608abf30d8759f92b22b277b82d384fe8adc17d5cf43d471f50e0a1ee8851d035657f (by decide +kernel))
-      mu
-  have ms:aa (0x1000000000000000000000000000004000000002040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 6 6 10 0xc113ec9b721f6705d10888c118adbab22222062063ee1b0d3c36a78396a3a063724fa264a48887445fdf52b53b64df9 (by decide +kernel))
-      mt
-  have mr:aa (0x1000000000000000000000000000000000000002040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      ms
-      (ab 6 6 11 0x62ab23e2e79f90c574456c9bbba1b72722729bab228e4e45649dafe4ddd114714761c9d809f6dcc56e5812b221d51d131594dddd1471f928ea78c090f4ec315591f90c5565377d5c1 (by decide +kernel))
-  have mq:aa (0x1000000000000000000000000000004000000000840100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      (ab 6 7 9 0x3e4d35ce1f069a3e314eb2051d61f30fb020eb57c2038659920369d0f0e5a1f604d37d45cc69ba2072cb76650f1a734c40c432cc8c120634ca13bc5cc47cd331559 (by decide +kernel))
-      (ab 8 6 14 0x56420b31d93032687b72fbb56e08c985b8564fb1a62b4c70c70744fcc3e6990e206ac9de51dab77c66c19b34dd13eaa3be618e222778ac8fca0351db919b1f33bea3beae783a27d51f1d107d1a5745f33ecc70b706e4cdb02694af1ec32632660a1e0a1564564cdba27d8448c09426990e102a1f47adf9f5604d28e8b263becd93677bce2b62b21d13f281b4ed58898284449a63a27e5933bd470ef1c1372744949f60c743c8cce89f547a87cd31d6c085b87d98e10f14734dd13bd9379dcb (by decide +kernel))
-  have mo:aa (0x1000000000000000000000000000000000000000840100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      mq
-      (ab 6 8 11 0x29e73ce08d28698e7705f519314f19339dab03e5330ad3ada514f64de7057c7c9a6ad873b560d347ceb6dc39c4cde70a7bcec9bf20fa1033bc7d8e7315596e43726ddcf3821a70cd98e3ade73ec64ce7695d1 (by decide +kernel))
-  have mn:aa (0x1000000000000000000000000000000000000000040100002001000000c00000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      (ab 8 7 14 0x326f38142664610ad1423da1ed3843d731391922255f1731a6e8832643e43f01b567c90e21e40c18a439a6445f5605b70faabe36e7441d13967c4d36dce7b02b9834dbf0c721e1f16dd813f2fa8444c721e0a1112e09a6e8b26a38d38d585cc8969d0f0999030896ad5f1a739eb9a8e0c50e5881c06d5912af8508895cdb7564694c990336e0d33e426c698f8a0644a8e03593a2be87c9b04e8a11ed470db9e73570f9cf3f2744873e423d7e5472243f2df8f8b6e445f56043e434c8198a27240c3e287b6e39e7e5471ab1ab4327c5b757c895659b (by decide +kernel))
-      (ab 6 8 9 0x1a709998a64d590f3abe5cc57c39da56ac39ce88fbb960e7704e8bce2e63ee73b9ec9a8e0afb561ce57d936e453dd10b998aacb6e1cb39e998db9477459b (by decide +kernel))
-  have mm:aa (0x1000000000000000000000000000000008000000040120002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73cde6787ccf87d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 125
-      (ab 7 8 10 0x14f69487c2b59b0df8fa75abe39e0c97340c97348f31c3be5b8438c787cd3bcaafa8a47ac08e7840cb7695d10304225812dc6e4d2b4e8f8f890fb320fa3142dc4395adc8cc8e68694b70a318e4395a10e28cc54e58157c1f2dc87dcd3436e8862915b9a6958153ddd (by decide +kernel))
-      (ab 7 7 16 0xeb0efb9a3baa7a0621940cc957c332564c10dcb2253cb709b16e31d1f0ccbea14653db934a7487498a878c88cca1e1b91bf222faa1ec083323326e5a72bde50ac8af9cf795a73bee682bde539ec88fa9cd1e51e573d9143d130d39911a744db93a207c8c539aee85b8e918afaabec085b9f51a77355953c0c11428ac4e4c8beaaf99b37e336d38e0c3edc86e5dd10cbbafab020c118adcba239e66cd38c55643151147cd3 (by decide +kernel))
-  have ml:aa (0x1000000000000000000000000000000000000000040120002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e6fd3ccf6f9de0f73cde6787ccf87d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      (ab 7 9 12 0x6e59b32215e3ee77c7361b73c7d4dc9a5066cd29132b8cc8b777dcd04d8c99f319386cd36fc694d5bbe73d9143d131cf1ab19370457c694c9a1e1ab326dc99134dbf7741d6af866cdfb32878d599b3263369c9a6e6a3e073e1b734142315cd7050f07c9f92b23ca8181f269903775816ac73c79431df91f518a4461b7340f973462a1e39a638e78e7a1e7e5f57059357d4f (by decide +kernel))
-      (ab 7 8 12 0x64c5b9f6f3abe0dfa7253c18eafb4a1cd05689b705f553d9379d0f06e51f31d9b1593ca1b9063b4a73dd10ccb4a1823e8c5564fb53c06298f058252564e8b4a63bce2e6e79f634d1f10db4a1e52b43ec628ad77d1f66da7 (by decide +kernel))
-  have mk:aa (0x1000000000000000000000000000000000000000040120002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73cde6787ccf87d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      mm
-      ml
-  have mj:aa (0x1000000000000000000000000000000000000000040100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de2f73cde6787ccf87d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      (ab 8 7 13 0x4cdcb57c3564cc6ac72cd59f6a78ee9d10fa8fa720a13ec326f29d2105bba1df0e91130db9afcb268f88f8e89f90890e69a6314f97754f6ad0f69c47c53c1f4795dd57cfb0e5b7e3ca47c89840aafbbaef8a7b96d5a1e06fd137950d899beeaf8734fb8fca1d86d9347d9b73c1813a2a7b561bf794e8888bea8fb6e0896ac302ee888c361bf7746fdf534d930f9b021f3605cb3560c1356e5b4a34a7e4332c087dc26dbf22474a1b7e5dd64c2053e5cd0c11f2f28fab4adb9cf44c694e7875b6e1e56dc3f2df9b70e89f9445cf86d9347d47 (by decide +kernel))
-      (ab 8 9 12 0x6fd9308fbea23e95db9102a3ed28ac993735a7040c2dda5735a723e39d9b15f0ee834f0da1f43287b9ac9a3edb80d37e4356fc96ee68e68305ab2ddb764d4f0e6a0660415934da739e0d339ed3b02b9840e1b1cb0e59cf2bd335cda51f339e3cadb872de56941b780d0c90cc368786dc8934dcd66c774d29cf0faa1e2656fd0e8875f708947df534c694e77041991c17d50c9121f2694225c1744fca1e0b536c744d347dcd10f21d1cf304e71dd2457d4d30b53f20a3604e88b70d51d22ddf943c0f9774705f5604e8856a197e4d37354f64d47 (by decide +kernel))
-  have mi:aa (0x1000000000000000000000000000000000000000040100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73cde6787ccf87d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      mk
-      mj
-  have mh:aa (0x1000000000000000000000000000000000000000040100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      mn
-      mi
-  have mg:aa (0x1000000000000000000000000000000000000000040100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      mo
-      mh
-  have mf:aa (0x1000000000000000000000000000000000000000040100002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 8 8 13 0x2b6e78e69c13a21cd564e8b9ed58735ab10f1f53a2564d310c8744ad7c415af8be6e68e79c17d466ddd40d5b04798a75b6e1732b68781cf57e193a2432ac82b55f7e5ab0e89596ac2259b56d030285ab314744ad3ada50ee9ab37e568e087389e508c50a118a9483bc608c71ab3826fce76e54504498e1f63e28187d8ef21d28e4d89e6082b4704e7982dc9a615a75ba20608eb285e517f1d61d6a798aac83a54f39e734628314744897350f04a5cd744ad7e593 (by decide +kernel))
-      mg
-  have me:aa (0x1000000000000000000000000000000000000000040110000001000000400004000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73ede6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 5 6 8 0x875cc75b4e39ecd8d5a9e0d36ac758704a78758f9735ab19b3961d67043bc3be1d72dab61c735cf40d47 (by decide +kernel))
-      (ab 8 6 12 0xb987db960e777d470e69a539e36e66df55cd1f29e0e5a06a38c986d9b951c64c734dcb56af8af99366c0fb2bd5f0b995ec3b9699872d33035b0e6e4734dcabe72dab53cef02023262b2bda70e5b0e0ef21da71b932661c815a727c1816641d443b72f2b36af87355f39e2be0afbca7d5b739e619de0ef9cf3f27d4c33bd8751c57c3821a6dbb0ed38e89b739e15f1b769c897359b47c23e444819931933eac0abe11f21b40da70d31ab3ba81a8e72d8753d5b (by decide +kernel))
-  have md:aa (0x1000000000000000000000000000000000000000040130000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73ede6787cef87d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      (ab 6 7 10 0xd59cf37e2190db9a702942d386fdab10169c34e1a734dbf734fa8d38d3bba50b6eaf8df8509c11ab26d5f15f1477742841d5c169cd361c0b757c57d0f1cf34c57c6dcb70d3b9e4f8d395f15f39e5b91151ca17359b (by decide +kernel))
-      (ab 7 8 13 0x15f19b1f161ce7a1e818cd840ce7b9adb8d58af9cb705871e5077d871f143ce7a0615f456db834b0fa1e57e571870b5694af9cf86c16a5b840ca3222afbbe50b9a32673c578dc877d0fb9ae599343c6dc86502b4e64d5f1b91bf24587c5b90eb4ae58eeabe1f934c7e61b1d640c57b4ec3b82a38326a3abe1a506991e2ddab2221a7356698dc9cb7d5c151d8753d13 (by decide +kernel))
-  have mc:aa (0x1000000000000000000000000000000000000000040130000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73ede6787ccf87d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 125
-      (ab 6 7 9 0x1ab3ce73d391e739ecd8e686d84e5b943dc11df33639a1f5cb2dd870a11120795b9305390c927c7d57c1c119330e73cb74e5a70a11a71a761dcd57c206af98772d4f (by decide +kernel))
-      md
-  have mb:aa (0x1000000000000000000000000000000000000000040110000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf6f9de0f73ede6787ccf87d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      mc
-      (ab 7 9 13 0x80d470e5b0e28e1f6cd823c1f4b73edcb57d33057c75a3ee6ae62e647c1e573d9b0e5b4e64ccdabe39666d874cca783be72ca3794111284eb1dd1d645434c2dd1561dab088b4a0fab6e86488b32af8af8d396e21b2dc648b56958772c2dc4783ade711172caf877e1f3eae7942cdb9a0f2c36758206699b93bac3b561871ce57e57073c3aa7b260ef90ca1ee6ae610369cc9abe1a63044372296e2bc304874af0c9c366acb753d8772dc151d13 (by decide +kernel))
-  have ma:aa (0x1000000000000000000000000000000000000000040110000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73ede6787ccf87d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 9 11 0x72c53dab3263e8a16e461cb99cb1b9396af86ac6e59361d4770439687889b0e66c5cda729e1cb22a898cd9ab40c3ced39ab39eb9a8e4560a13ced3ae61f63e680ca39b6d58818db9873ce3025cdbf18751d130d59736fcfb72c2061aa3049b4059b57dcd (by decide +kernel))
-      mb
-  have lz:aa (0x1000000000000000000000000000000000000000040110000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73ede6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 8 8 15 0x53c6e4d2a8e3a21331ab51dcf66c695cb2240d36dd1f2e6336998ada0635639669caf9475cc998d38865bf3eaafa3e064b56d38d38dbabecd832487be2e5a06448af881b4e53c35635628c2791566c37213d9b3561462bc64b964558744c69c69db722b3966dc8ab5622b43ee59b703d4559b34c66cd584db6e15ed2857a2ab988adb734e22ad584490ca2acd8d58af94f6dc7c4fa8fcc32c3b9681a8e1150af72d7308ab5622ae5b0e1f969c57c73d1551c4543a2d29f972d8766d33285cd (by decide +kernel))
-      ma
-  have ly:aa (0x1000000000000000000000000000000000000000040110000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73ede6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      me
-      lz
-  have lx:aa (0x1000000000000000000000000000000000000000040110000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 7 7 12 0x818c3a66081a8ec38f39bf5fd730af26644c794e09cd3ba2befca06d5840dcb1116fcfa8775bf1330af36e698eea06e583ecaf0d36dc704fca06d3853dab1f6d2b0e043d7326640c9b07c50380c897345cc3ec88a6615e2be4d9cf40cc566d5b0b99ab15f66c2067db96448d2942142629d6032477457c875cb6acc11f50307d39c09f1ce7d98209e75942f288886adcb25209f30ca7bba8186ad4f39c284eb31593 (by decide +kernel))
-      ly
-  have lw:aa (0x1000000000000000000000000000000000000000040100880001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c3e67d3ccf679de1f73e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 7 15 0x23e4447e50361c3ea81a6e21e0fa3147cdf561c30c6acd32223567cce7a069bb7218a1823e888beaaf811f87d0c9a643210c9a650c3ee082192b413e3e8872866534e1b1c18a462a1e039e77d81645ab36c0f936d931a68f838269830c5b89f34d1f222c9a2634e18177dab36e436e7a06af8f98efc0635664e1b06189b18ac98d347c1d11f2d59cf7ccfc8fcc360d318adb9f339ec0a061b93a440c6acaf3e440cc90db9f340686d21b7243669c4561813f30fa2b7348f1361d5ab3e4d344d87064e0318a698d58dbb4e3567ccc521b73d034dddd (by decide +kernel))
-      (ab 7 7 13 0x1b911f6fc6048f816a605c143c73839a2b5a730ee0856b6e69a26ee862862a6e0c14048643e4fc83e50323f01c3a568c50739823e83047d18b1e877df93a22fee0828462a6630e34d1322ae6c3edc864d030d339e8f87e46e6292dc7387ca291150893e5cd0f9644d31150d31367cb0e8981368191364d37775ab (by decide +kernel))
-  have lv:aa (0x1000000000000000000000000000000000000000040100880001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f73e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 7 10 12 0x51b26372775ab43c15e7c8c90ef6ac34a6acaf192dc91161c9b83e8372f2946c99ce8987398739a1ab1f462c7a1de315d10f9b0e1b757ce7be2fa8af9870734e09f23255f44c57c64cc54dddd40c44c3046287d6e44041ce6ad0d9218d2c36dc96e898dc9dec38c98c918a284285f90c5326e89114dd33 (by decide +kernel))
-      lw
-  have lu:aa (0x10000000000000000000000000000000000000000401000c0001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1ff3e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 129
-      (ab 6 6 10 0x3ea0e798aad9133e5b90285c16dce782beadb6e34e6ddcb7c420239e899f2382e8b56e6864cd5ae666c396db9cf1b76ac21edb9cf64c36e44b36e6877c57db739e1b743d1f7355b0284c56dce7818adb9cf735934dddd (by decide +kernel))
-      (ab 8 8 12 0x35673c43ae7880a1e37277b261f311273cef3e44dc0fa20234b72372315dd43c64cd59111932229b9861b970426ee0c3610f0e7a6e775ab2bc0fa182349cf136dca3e9c81a48f9116e41364451f7758134d5b0d3b9666c69ce599b73c0891cb11269b9acdb0e0479f2dc856db90479cf1991d2879873e444b9aeeb560f9182d38795b96446e4eeb561b90e7b4ed59f22b66addd43db70fcb7237272dc10e0ba25a8fa92bb7223e1d30d8b5735dd1bf39a39a3726ae1d21d39b0db9e1bf39e5fde5034b56445cd72c6e46e5d1704d364d13 (by decide +kernel))
-  have ls:aa (0x1000000000000000000000000000000000000001040100080001020000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1ff7e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 7 12 0x199027d1f34db97943e469df50b511f37e61cd319330ead90da1f45223169c8c51489f2b4d36adb970464cd5a2b1b772c47c4168ac34e1b3e48f12b8d33e49f1f94528f4891df25121b08f23ed593f02c064459b7344326ad0f1cf39c30ead843269a1e222e7b360ad2b60ea7c83e8890ea4f9a6d5bbe21934c864e772d91 (by decide +kernel))
-      (ab 7 7 11 0xfa9f90efa1b1116dd9b57c0f934dab0db11e9f57ccef9a70586dc361b71b739eb990f0ad9116dcd364434c8ab570f8fa846215b0f9a6dbc0a1921e58c48fe1f43669bce73c34c77d0fa1b2b5f966db91f916a20215a2850db368f4382445bf2053f2cdc3e698c90c908a96e8787c85a912324ef19b38269ba236e40afc9c17d5cb (by decide +kernel))
-  have lr:aa (0x1000000000000000000000000000000000000001040100080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1ff7e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 137
-      ls
-      (ab 7 8 11 0xfa8fab9e2bf158d587d60366cee839ecdbea46273db911120b40ad5bbab9a3e1b95cc3ea9482b450a2a7d4fcc06cd9de1f53badb8eebbe3bae78fa86dc6dce7ae616a28462b0f0f9188dbc3ecdb723be79ce78c990357c4064d8c561c73cdb91134ddd47c57c3247d46ac32450b6f0f9f966db93bd5b (by decide +kernel))
-  have lq:aa (0x1000000000000000000000000000000000000000040100080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1ff7e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      lr
-      (ab 6 9 8 0xad9ab11515acdb6e322e78d59b9704436d38d59114a43bce097f6e45cc70477b0e6e488b96d2864ccdb7269461ccd8e0b263269b8ef97f1c164cd3735f9 (by decide +kernel))
-  have lp:aa (0x1000000000000000000000000000000000000000040100080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1ff3e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      lu
-      lq
-  have lo:aa (0x1000000000000000000000000000000000000000040100080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f73e5e6787ccf27d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      lv
-      lp
-  have ln:aa (0x1000000000000000000000000000000000000000040100080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 7 9 13 0x14f1cedc8f89d10bf89b745a51ab19113c4f8889ab53ddd0b714521c4f97f15b35636e694e795f86c57dcb53db90d2b963ba1148ccbea50bba87b4e1a61a61a63054f285b9705131a715f7d413913e6995a18212913c3049f34ca118adc840c6dce79ab33610e6fd9313c4f9820c993634d810a789f57c69a26568ad98aeea3e0dcba2568206a286acaf16ea7b724a4a112931537 (by decide +kernel))
-      lo
-  have lm:aa (0x1000000000000000000000000000000000000000040180040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf679de1f7be5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      (ab 5 7 7 0x4444dceb13722643c734e79f140c21edb8568c54e5c10818eb1a6e68c54455b (by decide +kernel))
-      (ab 8 7 14 0xdb882d1f64c1a43051326ecd81829ca3e0ad47d373ac3048182b42b61b1ac629d641687c40473c3a18275a3e075304ef193073b2621b1a4ad0c5324509d69bb5632639e64cc3a7223e4dd9b0ad02b63123c43bca325b7119a1f03eb4e4de036acc39cf1c10fc9cf27e1b64c23ec088fb263261bf0f939e8191e1823ea72d383481f4d34e4c9b0e21b64d3782c1f30fa2b062c7a87c8c50f88992ba1e1929bc7a3ec06db834e0317386c348b99d61991b769e3143e8f8c9864b6e61cd3a263ca80d0da6e3ca2022b5f921d9b7355b (by decide +kernel))
-  have ll:aa (0x1000000000000000000000000000000000000000040180040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f7be5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 8 12 0x305933362e664c64d871732062e67345cdb92067d861cc147d3907dae618a8f8dc9cd18ac0b362e640c43c43a618878eb5ccfb0c5142818608c944db9040c7596e31cfb0d518e878c905b9f631c7590c9f540cc5605b756c37ead9ab36e2063ad9b09c9d613e6091164d37 (by decide +kernel))
-      lm
-  have lk:aa (0x1000000000000000000000000000000000000000040180000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f7fe5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 7 9 13 0x4060322a1f479e1f19b7d4ee88087d43e37e66c08980e1f6ddf51870fb6dddd56c1ce8f9d63ea07d47ddd0ad18a1f41a61a6c390585a8c53230c8568c57d41a62d5cd8a59347c0f9734fab6e1f38a58740ddd56d4f10283eb7e3965fccdc3ec38315012fe66de71bf1bf5fc3159b7d42b43edcb0a78d587547de703e8c553c40dcb61d5b08f8fb56d9b77533 (by decide +kernel))
-      (ab 7 9 12 0x1a7332ad8d39996ac1d68f8e703e6c3c625688f860886db7182619cb40c7d56c1a764d5b0d3073b96818739d6d5a6e075bcec99ab1bf3ce0eb79d931198fac3b96356bfa66dc8e59371330ef26e39d931bf2b6fa81f6638eb64dcb5fdf9 (by decide +kernel))
-  have lj:aa (0x1000000000000000000000000000000000000000040180000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f7be5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      ll
-      lk
-  have li:aa (0x1000000000000000000000000000000000000000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f7be5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      lj
-      (ab 3 8 4 0xef069bba8f937 (by decide +kernel))
-  have lh:aa (0x1000000000000000000000000000000000000000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de1f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      ln
-      li
-  have lc:aa (0x1000000000000000000000000000000000000000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      lx
-      lh
-  have lb:aa (0x1000000000000000000000000000000000000000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf679de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      mf
-      lc
-  have la:aa (0x1000000000000000000000000000000000000000040100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      mr
-      lb
-  have kz:aa (0x1000000000000000000000000000000000000100040080040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      (ab 7 7 14 0x47dab11f6fc6ac9d80e751dcb33693a26444c10c98db47c9b8f88e694f6646e462ae687837ecc9b943c664c38665bf06d9d2dca4e372db95e898e59cf0e923edf8e7b560e91cf315272694e5b934c7dc436fc8ef8ef9c180dab0ef96e27c7348726ef9b7e1d22b462a9e3f2874a7b9e2192847c4796dd030c54455b1df1c15cc1e54f0a10f2818f88f8b6e332df9cf0c115adca261828f828451cd5921ab64d233690c9b47ca78f2dc98a4dceb (by decide +kernel))
-      (ab 8 8 13 0x44b32142db89f56c6aceb0ad1e54043326dc4f9121990518cd0126cf2ab63adbf04dab63ac01426189f40e196dcd59bf56c75bcae58568c506982b462c1a3cab613e13e3c856cdfbbe7347347966d1307955b2764389d8a128e39c7d1ab1e56dce799b1e70b76ac73b9627c795cc47c9d8405bf1e7119bca7e5bf66d131e539c4168fa1d1ce3e9068e7a3e2b4462f2a1b66c4f84fa0d2e6738f2c981ab326f29f634c7d064ccda3e13627d732767486195a1d6628f203c98a1f57339d39305b9 (by decide +kernel))
-  have ky:aa (0x10000000000000000000000000000000000001000400000c0001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df8f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 7 8 14 0x73d731cf1993f269a061a639e758fc9cf40d370d31d61d2e7a221de39eb99130d34dc3ee5b8c510f1ab3e67e4d326e26e77b7e73d030e798a88b961ab36ef283bc77d0da3e6986dd1f1df0c547d0f66cdfb9a3a248b0cb9e9481e547c53d0ec366983bde55ccc10c3bbe72c0d321ddf66c72c797e415edf887de53a21f343e779132062020af4e61f3a2698eb6fd7339a43afab8273db9 (by decide +kernel))
-      (ab 6 8 10 0x779cf2b50322224e39c2336fe1d3f273dab6e43149b82b4628f2dc9d61cf43c0b9a4edc91130418a23c3ea4e73a261de8186e5130c126c628629ce0793142dca113939d373adcb (by decide +kernel))
-  have kx:aa (0x1000000000000000000000000000000000000100040000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df8f73e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      ky
-      (ab 5 9 7 0x6fcaf13e5cde510f97f2b42243c98ae68795731e54324368642249f07943cc5735cf (by decide +kernel))
-  have kw:aa (0x1000000000000000000000000000000000000100040000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df8f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 7 8 13 0x3becd8b98ef8fab829cb4e1474e451c9b9f33bc4447d877c7d112778a3be693b7e21e077dab66c6fdf349cfb0b9b7e2e63eda73bc665371ab2fe32611f1de7d9376ada70bfb96272efb0e62ba21bf3a41f37441df1d70eb4e87db92b4fb1bf39a1f6875d13eae088191f1d11d1814ef04db368798a3323ca2b4e90e91b91e4c54ddb71391b75cc4321e4c573430e62ba21a621e4167cd0eae6778e92190d39a70298a1d2445377d5cf (by decide +kernel))
-      kx
-  have kv:aa (0x1000000000000000000000000000000000000100040000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      kz
-      kw
-  have ku:aa (0x1000000000000000000000000000010000000100040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f77c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 7 8 14 0x3edcb09b8e73047d0ef20d39e3bd0f0945c169ce78ef34c326d381dec998e49dbf0b724ed59e739e7d9372b41029dd1d6878fa9a64dd472b6d38ee80ea279dd1d6878609031d6738d351c3ba1f475a1e3ec1f47583e93e738578e710e7d4f989f34da70d34ddab0eb1f21f6888d384d89f64c875cb39c4453779c43a4ddf573cc5 (by decide +kernel))
-      (ab 7 7 12 0x1a6ad83823830d95b34c8f40c73d370e088f56c60b720864f891e81a1e266136818eb4dc73b961a734c99877ae61de73c864e78ef43c1f56ac6fce7ab6d39a67750310da069b95a1cf56cd58eb088a6640c20669ab63ac206ad8eb4dda707590343c40c75a6e39dcb3141b90ad93382c4cdf331ddd39e7d877856cfb1ce18e39c439a61aa77b4e43a445cf3153b (by decide +kernel))
-  have kt:aa (0x1000000000000000000000000000000000000100040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f77c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      ku
-      (ab 7 10 12 0xeb2b616b40d470ccab69d8c5020662ab66a9bf0ef3329d947099bce37e4cca3b96193396a3946739821d21151d61f541adfa0641aadabe0ef56d3b1a715b3e5dd2b41f23c98a0d39cf3966ad5f224206af8f990339e4ecfb0f908737e81830830a06ad87cad610c9f55cd0f2193ea3ba7ce0d40d471bf1cf56c7d47ccef51d3b6e4ad0890897d4c566581 (by decide +kernel))
-  have ks:aa (0x1000000000000000000000000000010000000100040020002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 7 13 0xeb1462d669b561f6814fb9475fc3bc07d77d1f19b3bc66477dab5fcfb17f07d15e1ab2bc87111814ef02bd3977d1f34da7034d7f72c23e43cbf86ad1f51cd377d8717f1029de56821e47ca30ef31c2845fca3814fb66430e3360a39de31c7b10f1de43c3ee6c321a75cc47c1f43c83c8a11ec439df0f97f14726e0534db70cd947436ee91173c40c3c888b362222b5b711173d37 (by decide +kernel))
-      (ab 7 8 13 0x1bf0b777ce7a8e1df77506831cfcbbe66ce796e0876dc416d39b71f33f28159b77c4167cccd8f9b6e578878efb361d67ccc9b6e63b7e3be86cf980eb8660b3e6f29f2bf90eb9e939f61f95fcdb81f2639f624e7e4d369c37e7c50f10e9f340ae09f934d4739e778db99b1de73d37 (by decide +kernel))
-  have kr:aa (0x1000000000000000000000000000000000000100040020002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      ks
-      (ab 7 7 14 0xcc861d390c751ddf1df66c3bed598769c12977de50f91de4a418e7db324dcad6fc252c0b9e21b21e47c3043c9de6a847c2bcef39e7d8509f50354f995a2061e4c52bc7346e43ec3c98aef9461cf3be578eb2861957c28456a6e1931d67d87591ebbeaf856a6edfa52111336fa906b7237e23d7d4285b973599605b7 (by decide +kernel))
-  have kq:aa (0x1000000000000000000000000000000000000100040000002001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      kr
-      (ab 7 8 13 0x30e08a95af2b6e39c5fd33044a7220d3ba7d44e5e564c7d1f51dd0eb7d5813151f0eb4dc0b76ddcd3ba34ae88f98d39cb37e8a9a53265fc2bc698a36dde50dba1b734865e53a2e78744cd86287d6acf88745f373475bea3a23a2e6b261d632622a3adb737edc83161f1bf8346fc665b70ccb6ee686661f73df51f31df82c6290db9eeeb021d664ce7ba2b9a3e1d622a3add14dd47 (by decide +kernel))
-  have kp:aa (0x1000000000000000000000000000000000000101040000080001800000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 8 11 0x10d8315e51d66661f1991b73320fa1e4db98a94bea09b34c7588ce1f3ea1f305179e311f586c1f43cc3e3acc56e5d10cdb723a2d3869d99694111735bf34e1f2ef8cd8cdb9accabe07915f3725198a75c1a3ce87d028226f390db9ecc8f9082dab77c31c5184449f0a269bce3e686dcf56c1e4eb315dd (by decide +kernel))
-      (ab 7 7 11 0x9b226af8898cd9a63360a318e34c7d6fd5f56c146629d607966c40c89b5656c0f27582243cb363561e58756cc5774f8862862bba23166446273d9986c77cad8ef9cf66cdb8eb8cc6fc9161f39e1df66cdf9dd19b37ee79118ccd34a4112cc8448dbc52452fa81e4c53ad2957dcd (by decide +kernel))
-  have ko:aa (0x1000000000000000000000000000000000000101040020080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6f87ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 7 8 13 0x8650321e3ac77c41af2abe73cd30d29cf734694af9cf2fe21e57ddf7943be699068db9991bf05ba06dbbbef2abe436e783cedfa1f7944cadf98739f0d8cd9cf30e11f9a65bb56efbba56a261992b41df57cdf9cf2b4d30518734af146af97366473cd3284ef1df05ccd5b966fd5f794ee9d215f6acc38b59877442d6b98b996b57cc3b9640a39666c50bce1e5cd1ab30e0f240c88bbeee9028819111de86dcd73cc5 (by decide +kernel))
-      (ab 6 8 11 0x6fcbfb8273cd31b92becc8ef8e09cf332dc95f40c0e09362243e9a62e637273d031b934cad7441a644b32778ee9d201f2dc9cf3bdd134c758eea06444c5 (by decide +kernel))
-  have kn:aa (0x1000000000000000000000000000000000000101040000080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6f87ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      ko
-      (ab 7 8 15 0x1bf0eb40a3159b0f38eb735cb1c139e0dcc1a37273df53a4629f23ea7446fcf39df39e1cf6643cf06bbeaf9f24d8e89cb0dbb7e1156de050a10f2f3b9a1a71b979c79dbf39621f3ea834ad432dbabe69477c6adcb315e50afb4e08957de70c39e726dcb18715f21c4f8b7072cb77961977ddd1dd1e587d0c8815dd86dcf44c44c1e4c53ad73 (by decide +kernel))
-  have km:aa (0x1000000000000000000000000000000000000101040000080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 143
-      kp
-      kn
-  have kl:aa (0x1000000000000000000000000000000000000100040000080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf579df0ff7e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      (ab 7 8 14 0x73c8f0f8815a7d5ab5addf23ce7a06ad823cd35fc1c1734d30ef9f139e87a065cc39e699730e790c9f139e87ab68195a77873c9b01f2dc9de73cd30ef0ef1363c9cf40c88ab662825269912112b5835673ddf4a4b59361030c134c4f8891cf36e20622294bbe4db363e226c0f6818eb5cc738f8875a1d5cdcf5acc547c6dc355ab39e4540f239cc53ad13 (by decide +kernel))
-      (ab 6 9 12 0x35664cb5ab6182738ef8e788fb7e77d5b1cb0e787d5ab77d031dd03acd58cdcd0db9cf40ddf2855b0c52b63ac44c39efaa0628c75bbe8fabe2d636ead9cb1d62d672c454ad9863aca15cc6ac72d7339d29 (by decide +kernel))
-  have kk:aa (0x1000000000000000000000000000000000000100040000080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      km
-      kl
-  have kj:aa (0x1000000000000000000000000000000000000100040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0fffe5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      (ab 7 8 17 0x3ec3550356c5ad1f1ce6088f8628629f6ad8eb17339673a52077c793e49b0e79cb15b1cb3ec82d0d99b47dcd4a4890fa0fb3ce73cf91d607940c1e4f90449f2cc8f2a1f3ea3be356332f3b963cadf83ec6990c9bf40de56de0d0d59bf3eddd4a55b2b47d4ee847ddd03967ccf39b756c56c876e472c9b39e47d291e4f90793acc56041363ec30c6ac99b966fd031ce608759154a537 (by decide +kernel))
-      (ab 7 9 12 0x4489b15a0f262b9e1d22241d23ba7d87d9b739e69e311bf34e81bca56877479315270c539e6fc8783bc46273d293ecad0814ef39e6998ae883e8818d30ef919b9a949f65681e4c53ba15a12777c779cf315d107d15a079774834fa9dd72ce798a94b0ec0ad605b9cb13e73cdf8f228422273c4459b315d14a537 (by decide +kernel))
-  have ki:aa (0x1000000000000000000000000000000000000100040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7e5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      kk
-      kj
-  have kh:aa (0x1000000000000000000000000000000000000100040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0ff7c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      kq
-      ki
-  have kg:aa (0x1000000000000000000000000000000000000100040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f77c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      kt
-      kh
-  have kf:aa (0x1000000000000000000000000000000000000100040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      kv
-      kg
-  have ke:aa (0x1000000000000000000000000000000100000000040010000801000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 5 6 0x3f218237e64cbfba30e8508d59b7735f5 (by decide +kernel))
-      (ab 8 7 12 0xb9818a3ade769d5b0eb37230e5fdd16ac1b934d871d6df8bf93317f0f8a8e6fd8740c31573060b0e20618a75afed5b963e25cc0eb51c7b09b3543bc7955f1131d653d472fe5b86093ed58b98dfabe2e6dc9cec9816e27dab5acaf86acb98c53ada70c3a062e675b7e37e8643be99875a8e1a6d586acc143cdfb0e1aa27cb9afee5b9a3560c99ab8754f51c356a78db9ab32662ad616b6640c573cb59d6d586282256b0c53ace764d5f08186093e285ab069b56c3844c1ed031d6a7b260dfa0628e75b2614f40c3548ac9f44c73462864d4f284eb6ad7f72df5 (by decide +kernel))
-  have kd:aa (0x1000000000000000000000000000000100000000040000000801000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      ke
-      (ab 7 8 15 0x28e31410109f04fb561d6a3a9ec9826d9304d8fab5826c7d51d393041369c83ad5f2b618228439c7951d4f13e62b720c1142315470c527c10f0274d343c508e764c819d2a3a9e4e418aa7a22faa8a1a653c057a3e73d3934c794fa9cf40c40d4f56c314eb0b99033263adcd72c0f26294f03c98a7589c97f29e60b7260dd1 (by decide +kernel))
-  have kc:aa (0x1000000000000000000000000000000100000000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37d1e67d3cdf6f9df1f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      (ab 7 8 13 0x326665812192e6436759228eb15b1d6c3c3e43e61e1d1134363ac6ac75b0e21d44c36d0e9de3ad731ab3ce73c34d8756da7245199193865cb0eb69c48b0c8a390f8c556e1d0f3c323270eb9606990e96edca2635643aa39de13e758938ef18a73c698eb56da75cd6b1bf08990351dcb2d66ac9146fe1d3ac91427240456b266dcc390fc864d262c3a4455b57d45 (by decide +kernel))
-      (ab 7 7 13 0x9996b332332c08665813bc0ef0e5a0273c13e8fc16899820c10b71e473c3a75b260f2c6239d9307d86b3145cc9b3e4304629d618277b563323e248b0c82b55f2e639e1d64c0fa6081f4c14048747795a0793e47598ad5ad6118c1686d0f88f193206508b9847b0e30e50c3a8090c8818b99de3563966ad8744e1d3145cc778e58d5b0e64d13304284284628f213e09b64dbf187326738c385b8e764ca1874eb51d45 (by decide +kernel))
-  have kb:aa (0x1000000000000000000000000000000100000000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3cdf6f9df1f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 232
-      (ab 4 6 6 0x43ab98dc9991995cc3ace5b0e87547 (by decide +kernel))
-      kc
-  have ka:aa (0x1000000000000000000000000000000100000000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df1f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 9 13 0xb58d383144db0ed586d95f30e39c27c4d90c8e72dc62a1e1b923e61da72d60c3bca26cf907927dab34d9351c64c1f22d57310361da704789b0fa34f0f93b28e5adb93eacc8dc8348628f2fa8dc9f56658107c824ec9905b4e5aa06332396c38ccbea8782dcfaa1e0fa4f98aaf8c992719912769d031bf35632682cd5905bead39a622632669cdba06af86fdb93ea8787d50f18e34c44da761d475155b (by decide +kernel))
-      kb
-  have jz:aa (0x1000000000000000000000000000000100000000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 6 8 9 0xaf857d9330ee5864c8798772dd10f90f90478c557cb98e764e1d69c2be72dcd3722e628e43dcb10e96e3ad5f7d599 (by decide +kernel))
-      ka
-  have jy:aa (0x1000000000000000000000000000000100000000040000800001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 4 7 5 0xdc9f56647e46661d21d332faab221e39dd1 (by decide +kernel))
-      jz
-  have jx:aa (0x1000000000000000000000000000000100000000040020080001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df1ff3ede6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      (ab 8 7 14 0x3320f26983c9d646693e034e5b973449e432df9a7332e68356b5a1f6e5dd03549b15a37262a7222647c874db9cf3f281b4e445f557c3ea1de794fa877ba30eb72272ee823c36c436df9a63047593e898875f51dd21d7d4e947c794875f53bc2d701a1b73da70e69e58648650eba2372ee8d5857ca16dce78899cf08896a1d650a3e1e539eb59ded3beaccae61a611f34da70e689b0d5c061deb991f21d7d460a7269b72028b7e698df9a744c36c23f0fbcab98d3a3343efa88f9189f543ddd3a587 (by decide +kernel))
-      (ab 5 9 10 0x193034e5ad1f64c77c9b735730ad136c3ba21996e4354ccbea0dc9f55cd9977581 (by decide +kernel))
-  have jw:aa (0x1000000000000000000000000000000100000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df1ff3ede6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      jx
-      (ab 8 8 12 0x6ac87b9a61c27c4dae6e88eeb0200ad18a9cbea77b4e135bead3b9eb98eea1e1365cc8888749f1110d31d6b9b4ee78b983eab9b4e5789b222778eea1ec3a8a0fb0d540cc11dd0dcbba20211262beaccb021bf4e4db8df93e16a37e0c110edbc3ef2ae61038ccfca03101b56406df807936c9f80da78c433240647d87864dbc3ee68b9843a27d031867c41829c8608dcc5669c9f5cde56dddd073d9321d61c3ac938df9cf40cb9b4e808d38758b5a1eccb6e1122024d8ad0db9cf40c0ae818f2444c54e5f55155f (by decide +kernel))
-  have jv:aa (0x1000000000000000000000000000000100000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df1ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 9 9 0x1935ccc3a8e16b1f6cc8406569f6a2a7217323e77d8721e0fb21eb5843d7377c99502c3ecc8665b96041873ed390dfae60f2628315397d50f515dd (by decide +kernel))
-      jw
-  have ju:aa (0x1000000000000000000000000000000100000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf6f9df0ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 9 11 0x10f21d0c187c315f561c24e4fb7e01ab23dd18761f61c6fd7351c332a3811e6aa7210fb9a77c8f51c1a70ea8ac3b960b5827d6b26cd30b9beac9a8a37e6e4225f56655f08fabe1ab40c34d1f61c3727c4ef050c063151f5cda7 (by decide +kernel))
-      jv
-  have jt:aa (0x1000000000000000000000000000000100000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 7 7 0x1b93eacc9d10e88f38819f961da77343be4d9397d559 (by decide +kernel))
-      ju
-  have js:aa (0x1000000000000000000000000000000100000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df2ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 6 8 11 0x1d128ac394734e0ef93e30e77a6651dcb06093eaf8e8b06628266c38c3a8ee588f88f83e60b3bd33050b56a387789f1cf51c8fa8a18a75b4e07c89f3970c9f56655f1d11159d6a39f560dcd (by decide +kernel))
-      (ab 8 8 13 0x19957c18264c64ceb6e4c188650ea4e0ea1e4c198a26c75a3ee88664fab0211210e6289b0fae89de21e27c8080c53e5b918739efab5677837efa8305b744d1f05ae1921d7d59308c49b13e3e427ceb73480df56ad0157c47c72c73c8fb4efa8795a718a05ad2743ef2b4e27cc16e43ac3ac1430c89f0cc83dc670c9363adcd80c33287ba239e2be4d91f1b90794e4cc9d6875f540431430e6fd0fbca608305b974418a202509f216b87e1d7d4ef51d45 (by decide +kernel))
-  have jr:aa (0x1000000000000000000000000000000100000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0ff3cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      jt
-      js
-  have jq:aa (0x1000000000000000000000000000000100000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf4f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      jy
-      jr
-  have jp:aa (0x1000000000000000000000000000000100000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 8 9 12 0x15b7441131f540d451d6e8ae61e509b745731e519339ce8a9e07574464ce73adb907ca660e7305271d6332c086658115b515f557c3ca6a80f24da7228a3f2e68c0ae6d38c0a9efaa7632614764c29ed5b4e14740c51ca7b56e5b0e23e1df6fc7d5f140c53c26ca7a06d58a38a7b563be1aaf8b7e37e73b26af97306e50f72c0dcc56898f9a06e5abe69c4e4a79a71451aaa3887df50319aa3ea5b86fcfac661aa7ce2b27d0357dab1a72beb9b9aac857c735f556583 (by decide +kernel))
-      jq
-  have jo:aa (0x1000000000000000000000000000000100000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      kd
-      jp
-  have jn:aa (0x1000000000000000000000000000004000000000840000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 8 11 0x51c3727db32df8cc97369c43cc3843d9930e81828a354d3206a3b565cdcb06e462a72e7869d99103103515cb1a75cd2704d9a65cc77cf99f91df73d031d6a3b360d32e6d584a46a86984fa0662b56e58c08dca26372b98f8a0677d9b0c50e584db370fb021f11476059b1b972d1303e98ab98d58ad9ab6fc66cdf8eb7c5036655f1ab39e1f10fb7e4284c56652715f6dd83 (by decide +kernel))
-      (ab 8 8 15 0x514c086e5ab07784a5ab40c6d8eb664dcae62e611e818e7b32cd8dc8dca262527e50319914f6e57372d471cb3be1b98ac1f3326808a151dcb66477ce599953c72c72ccd9f17d5450eb18a77c173267158eb79c405ab664202136778fb1013e24cc7d98e3ad9914f2e62723eaa7b26252372ef8fab32809b6df86e4faa020b98eb6e48ac314eb7d50177d9b145064d472e680a5228e3eaa78dc9f5405990d58949991d6f3b723327c5f5315cb6055f0dbbea36edc8d39059f36fc6fdcb06382262b605bf6dd990db91e26c3047d39ea7a763a23a22be53df551583 (by decide +kernel))
-  have jm:aa (0x1000000000000000000000000000004000000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf6f9df9f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 8 8 14 0xb99871bf23ecda8a08f17317321cef23e37e1421e4ef23e4f847d4761c36e8f84d9de46636e8f8ef136df89c82b5396dc8703be3343669862a72a388f83c9de77c79e1b23d7e49f66d2734ae886951f10f36e08fb4e6fe330a1136142224284870a127c4da3f0f850c7acda4e1278f444c75b4a0fa26d7351d991870462568c54e5276dc23d6ad990e78df9e734b19ad6db8d29cf5cc73c6adf961d471df0568c54e47949f6dc4e42251f6fcd285691ea8e3bec3bf22337d5cf66d81 (by decide +kernel))
-      (ab 6 9 10 0x18a699a5744cc8e7b022e61993cea786652769c605877e428462b9ea28cc86fe3334a1a628c3f31eb56cc86acd361cb98d28fcb3234ac3a06e5834c87a8a32666c34e69b0efc807931573515cf6e547 (by decide +kernel))
-  have jl:aa (0x1000000000000000000000000000004000000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf6f9df8f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 9 11 0xfcb7209b0ef3bea394f7e4d2b96c384f9453be28ae7834c62b6e73d2912723328a879df1bf30e51c206a393677b96cd80c717327cfb77d271df73c5cc51d03266778d29b747c73cf8b0ed3853d0f09b28ecd9a719b37e0fb4e4a394f72c2668f94f11f5cda76946dca3849cfb6fc6e4f8b362e67c5a773d99 (by decide +kernel))
-      jm
-  have jk:aa (0x1000000000000000000000000000004000000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf6f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      (ab 7 8 13 0x77c34cef89f69c0c56dda753c11e9c9873e2a291887d18a1df6ac77c3be73cd59f93eb198f2cda8a1df6ac77c6fdf566c3144fb6e94b0209b72c8cc315b766c3ca14223e036fda71a77c5590fcbe23723e27e63d1f97d58103e88991234e11226c37e72cb751dab7e6510df99b7e5f156599 (by decide +kernel))
-      jl
-  have jj:aa (0x1000000000000000000000000000004000000000040020000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 8 11 0x31d93043687b02f3b36086d0f6048fb36c38e7b4e09f43623edfb3639ed3a4e1bf6e48f83149f3eaaf8fa9f173db71811275cc15f49db986c47df151c21ecc88f5991cf30ed39a551d4f (by decide +kernel))
-      jk
-  have ji:aa (0x1000000000000000000000000000004000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df2f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      (ab 8 10 15 0xef8ef19930664d1f49c3143151f3ac6941d6d2ad6a784d8315b908fdb73bc79ddf23e23ed29cf4a5471990c713e21ccc877dab0c56dc2244f87dd4726dcb37f06862bea3ad2957d8106e5ab3bc69d831810142f39ab3064398a050b263becdbce1b764dbf0c56acc19361936fc23f18b563366dd83304306629d6dcabe3e23563563ad473363e28656b66441a7d59960dcf51419b6ac9987794f60d2719923160d5f1e71cf1a52d6f3b3218ae58ccabe1997d5833e439e57c9b14214f1e4c53ad59 (by decide +kernel))
-      (ab 7 9 13 0x9f605470b5b0e396c1947336047d9357cc198253db70f96046dce783e460b6e73d0f2be1828f86e4609dd39eb5a9e057862a1edb8dc836ddd69ce5a9e29ee79f2a38a3a0b10f24ef384f90f182db9cf60d995142be13369d3b28ecc8a38dfa52c08c39471471f164db70e5b56372dbb0203e48769c3047cb6e0fa8fad38e5b6e73d6b6ac07b3e5a707c50cc7edb84466953dcb0d5a193e5cf51d991a739e60425151de734e73d990f96dd83514ef (by decide +kernel))
-  have jh:aa (0x1000000000000000000000000000004000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf4f9df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      jj
-      ji
-  have jg:aa (0x1000000000000000000000000000004000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      jn
-      jh
-  have jf:aa (0x1000000000000000000000000000004000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 8 8 13 0x6089f57c9d8d5836e4fb261b6d5abe3ac73c64d5f56c1824fb06a28462609f928ec99831473a44ec72c4fb2660cc553c044cc11d6af8d59931d643d6b5cd450d59bf28e356b59833a47d4c553c5146dd473060d311edfafe53d3b222cc8cd8cd98a29e29e18a75b4aa3837e93ab653d8374424ecd8eb1b73360afb566fdcb5fcc10cd97f6ace798a3bed2873c45681b565b8c509d3ac35623edfafe314c16640c549c79c62b4a5b9188e8b4a7e479cd5afe314c160d59 (by decide +kernel))
-      jg
-  have je:aa (0x1000000000000000000000000000000000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1f67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      jf
-      (ab 7 10 12 0x1b961c326dca6ea38e5861d4706a9996ac6659353db919b013e818a114f7d5996adcb029efab56e5839dab37edcb269bab20f883adf17d5cb66444cd399926e1390eb4ddcb7c414730e1f127d2740d5b09b1a61a64f9373ac0e779cc3a8e3ce61d5b44c1b624e4fb5699bbe26e266ef91eb3218122620639c8f5ab64d9972d4f6e55f (by decide +kernel))
-  have jd:aa (0x1000000000000000000000000000000000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3cdf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 224
-      jo
-      je
-  have jc:aa (0x1000000000000000000000000000000000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      kf
-      jd
-  have jb:aa (0x1000000000000000000000000000000000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      la
-      jc
-  have ja:aa (0x1000000000000000000000000000000000000000040000000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      mv
-      jb
-  have iz:aa (0x1000000000000000000000000000000000000000040000000011000000000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de0f73c5e6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      (ab 7 8 14 0x226af881581436ad9de4dc604e78c093357c604e91d1302778604e94ddf5034c3bed59b739e81abe43c7d851c18ec983bf05a8ed59b73a661d5f3547d5cf3bd5b5146fc30e87b0234e6fc2b68788793357cc3b022bee8a262be1f71276fc3570292769c745871d173d5b4ecfb1ab37e7443a5814dddd (by decide +kernel))
-      (ab 8 9 15 0x8ad05bbadb9830efbbacdb02a381de57d9b60537057db728e60d991830d53eadb9dea284e449c77ad660a0209b2264ec999832dc404db093a0630e89933099b329d9aabf90681cf6650357c6643ce73d9934d1f18743c20b28e6dd5f1cf2be43d6b66436eaf8939a643c6dd8760cef7d55b7340cdbca898ef51c745370a3ab61f69b877856cef57c20b30e08913e74b36ee86de1b7d5131b737e36efa9dea38af83a6316fc14737f188fa9f987cc366c7d5834ddcd60561 (by decide +kernel))
-  have iy:aa (0x1000000000000000000000000000000000000000040000000011000000000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 5 6 8 0x21b1d218a7788995b1875fc8f8af9873bc3bd377e5f5 (by decide +kernel))
-      iz
-  have ix:aa (0x1000000000000000000000000000000000000000040000000001000010000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5f6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      (ab 7 8 13 0x1d619b86c77dab19b1b9462d5bca0c38c3c3ed5c0a1aa4ae86ce9c3e0f318c16c0a1e89a8eb086dcc3a3e1cd6dceb10f1d1099b0ec08c08c0a663027d98eafa761d111f60444c75ac2af8795611df1df5858161d4756c3249d983031d8143c35687ac22065cc18ed5b0e1cd306b0a1ead88181e4e943d9117330e13eaf843d6156c0796050f644eb51d4f (by decide +kernel))
-      (ab 7 8 15 0xc095b15b0c540c75a9eaf844ca796b3064ed0f0a11611a41de43689ac22724ed5b1614cca78f2afba205ada71d61b95843ad4f0b08f27798687a8e0ef9d339e898ef30d831cf4ec56c744fca26051a26cd9832b66fce9b0217347cad8508793bd392662b69d87e428e818aa0808d261a1e1e4d5061a1e4ccef53c0d2508372432303028c99a77e61b51d611e4eb57df5 (by decide +kernel))
-  have iw:aa (0x1000000000000000000000000000000000000000040000000001000000000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5f6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      ix
-      (ab 6 9 11 0x11f26e1833a619260db73bc3243c96b0793acc198aad870410357ce7b5674d7f1e56454f06dd0f30ef2ab619153c3155b3ad15 (by decide +kernel))
-  have iv:aa (0x1000000000000000000000000000000000000000040000000001000000000000004000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      iy
-      iw
-  have iu:aa (0x1000000000000000000000000000000000000000040010000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6797ccf47d9e4f37c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      (ab 7 8 12 0xbf9372d621e18693ab621e1a76dcef1a71de93ae6094b4e5ac1a972c2d6f3b4e17f72c2d677b4ee9ae67ca4e69828ee999b3540d557c39e1aa4dabebf8db8d3b9eb9b7e2e62e673da72bee99f2818eb0d518236e49ce79813e475b0630e60c34eaf98709b66c3366fc73da73a6afae61a739efcb066a8df9a71bf3362c256cb597369d5f18334e1733065ad99336afb9e34e6a5874cd15 (by decide +kernel))
-      (ab 6 8 11 0xd4abe1dd1b6b9b4e21e61c5ccc3a8e4cdcb10f19951d3b0db9f551c8ab36087bce73d993823ba7043ba7d61b4524edd36dcd4b0629e7583ace5a8e37e14761cdbb4e6a55b1f534e6a58314f050b366a533454ef (by decide +kernel))
-  have it:aa (0x1000000000000000000000000000000000000000040010000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 8 16 0x28e2023bdd32fe1de1833e475bce1290f95ac83583405cf69c1131de47ca796b69c73c7791f2d6c19f24edb70e7afe1f23ac2d68085ad011d6e7a2a0f8a02e7a06d38b583acc956c3ad830808ef23ecc840d9956c3ad4f2d62b67d4b5b067c93b6dd5f08a9de192758ada062e660cf9276c389da6e1de2be75849c835cf69c834e79e7081ac2206adb6eaf8db9f560cf92761d69bb3618361c73c32587455a9 (by decide +kernel))
-      iu
-  have is:aa (0x1000000000000000000000000000000000000000040000000011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479df1f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      (ab 6 6 10 0x13710f3a24dd470b99bf1bf2dc35474a8e758c39cf0511bf36f189cf51c30e19964da704d9aadf9188fa98adbabe73cb756d45 (by decide +kernel))
-      (ab 8 9 16 0xbf87d8c98c9ba6c38fab3634e3eacd918b6e24ee9b0636e24e47d9b60469c51c49ca3b3628ee98af91f1d349da77e59901aadfa061f6c1abe07d5bf6655f6057f1b703149f6dc182af8ef74d9319336e0fb56ca38ad8698eb1f631474bce74d6b49ce7b3624e18adbb060e9a4ed397f1273ce04fa3e3ede764c64c26947c7db26f3b4e18a3edb757c51c0898ee3ede764c3edb757c314077355a774d275ad9915f28e60c09f23e3ec75abef39cf66cdf862b6e1b739e48a8f87c96b49cd574d815cd01 (by decide +kernel))
-  have ir:aa (0x1000000000000000000000000000000000000000040000000011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf479de1f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      (ab 2 6 3 0x3a49b8ef (by decide +kernel))
-      is
-  have iq:aa (0x1000000000000000000000000000000000000000040000000011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 5 8 9 0x1d21d23bc3a53745461c3a679cc18d320677abe834c5 (by decide +kernel))
-      ir
-  have ip:aa (0x1000000000000000000000000000000000000000040000040001000010000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf679de1f73c5f6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      (ab 7 8 13 0x10cb32219436eeb3633669c69ca7b3233619943d3b74cd51b9075942b993b3bc3a6af853c3be47a8c60343650ab669b7219b33274d5b29e231456ad8ad8cca9e6aabe818fc9cf396704664d55cd010b9a1e3ac6e457c604d4ab6b58b5ae64ecef0fab02136b99a944c11369cafba6775033141dd60481b364ec778ee9011deb997f033269bba3ad5f0e0bba72c382eeabe8196b01d6d3b320c9665cb7757353ce9 (by decide +kernel))
-      (ab 7 9 15 0x41ac083557f40c3022fe66d9336e5bae619943c74cd39a936eb9ad635234e3021991813268c4cd9a6fb8cd9a736f0db724623ed032dd0101f6648eb6dccdb72336336192dbb32c08eea066a4c510f1f634e778649a93153b0e99e739e6dd7319936e878fab0e3321f533230ee5b7efca4e34e6a4c55ad5b (by decide +kernel))
-  have io:aa (0x1000000000000000000000000000000000000000040000040001000010000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5f6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 8 14 0x3247e469ca79cf3be72cdbbbaa38fb06dd8751cef1d22e61b71f91995ad275ccc0bea80873d7315b1470fb56c0e7a1edba7651cef58449cc98b589390382da70ef74c74c2e735c32e7a9edc85cc44cb9a8ee7844ddd15b1b713e89beaaf86dc5cdd37d4ef1f52e661c0ee939cf30ee9a9ec098a13b20660456d6b315a9 (by decide +kernel))
-      ip
-  have im:aa (0x1000000000000000000000000000000000000000040000000001000010000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5f6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      io
-      (ab 6 10 12 0x43c44d5f64ccd889b064ce1b74410f74443cafbf30d8dc8af8afb4efcab672c21ed3b06a78e9874df53bb058dc8315f557e051830c9b7e74d5f0c51bf3bc5fd3366df96047cc43df96a547 (by decide +kernel))
-  have il:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5f6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 124
-      im
-      (ab 3 5 5 0x22a7480c53bd5b584c9 (by decide +kernel))
-  have ik:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de1f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      iq
-      il
-  have ij:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6797ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      it
-      ik
-  have ii:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf47d9e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 8 8 15 0xb9b3266c66cc39f934d4706494f7758308799b56c43d8322a7d8649d61871a760ccdab26a4649de23e396a396b29e0eb53cf93061923363ada92761f94ec276fab529b8af8d4b9610f26efc9a960d4f454e913b29e28e326c1a8a1d21d22d644cad8b09cf60cf95143e55969c29e4dd5f3960fa0a24f8c096129e565d34ecb58eeab61d21de56cb590f3227ca8e60db7013630d47276b09f228a5845166c40cc187783eddd3eaad8ad9371dec1ac264856c56cb594f3bdf56a4c5 (by decide +kernel))
-      ij
-  have ig:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf47d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 86
-      iv
-      ii
-  have ie:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      ja
-      ig
-  have id:aa (0x1000000000000000000000000000000000000000040000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      ny
-      ie
-  have ic:aa (0x1000000000000000000000000000400000000000000100040801000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 7 6 11 0x2e6087ae66d8fb2262b62b6d49a63ada7062a3e44486c89b4ae58c9813634e57b566dae6352698eb072dab2dc356d295e1a51ab454b73ac69a26a3822a898c551cd582bd4706de3f7d428474b4a3150f5cc80cad88a469e457cce78455f36fd730fb0b744c758ef95e34dab6a422ad48c54456b (by decide +kernel))
-      (ab 7 8 14 0xe59ceaf840c7596e3141d6c9abecd873a0509d928bca3160543da739e14230413e2850321e62b6e1a63ac3eae0873cdbab70c8c543d6b10b9b644c758e5a2b0dd18aac9ce2512846dd592bf028628e79ceb5b5618a88b320b595f6ace90a147c10f5ad9315f1bf5adab1ab182dbb8216a0fa4f8a1445a9 (by decide +kernel))
-  have ib:aa (0x1000000000000000000000000000400000000000000100040801000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      ic
-      (ab 7 8 14 0x8a8c519935239ecd91506ac2063ad9b73c3324eb6e6dab662b0215b6046640fb199315cd56d813253b2d61030b766c6058719910d8e95cd871870759d2c9864cb72063ad9b6049d075b0e1b709d39ecd8d5a9e818eb604c53e5470cc9b71036a436e6ad8115b3563ad8751cdd0fb2d61f2c398aac840c9d8b999b10f5ac5ada9454e91031813e4604c931511 (by decide +kernel))
-  have ia:aa (0x1000000000000000000000000000400000000000000100040801000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 6 11 0x3a66e874d993143f24e8818fb1f921e6198a0c12193a42dcc53e43a46e88f9da2765ac43c8196e62992051ccd96e4e9d21d26486498a88b32e68748454e944451c914d5ab26e8c3928b566dcfaa453b5a9 (by decide +kernel))
-      ib
-  have hz:aa (0x1000000000000000000000000000400000000000000100040001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      (ab 7 9 16 0x19b30ee08b98c99cf1a6c3b5234a1a9075b6e6a5cd64d5f0b71a93826dc9d1991d239ed48d4a19704ed66c66c66ddf39e34e6a8e9057c87c52cd9992b25a869cdb9cf664864ac88650f1b769d99704102a2943da737e6adc121d182db9cf6a4ed5ccb5856c3f286e45452cd874ae61d2d59f22e636e5786de1986cef81f2c0c32e085acd5bee34e34edb9cf86c1a6d5bbed49dac3a261ab1f556d5f0d335643d9b1229f566c8655b61d4f (by decide +kernel))
-      (ab 7 7 11 0x5cc69d87069522ae67d56b43d5b5643521f6cc8cd9a90fb31466c629a953d81159356c3ab60ccae617343d8136ead8ef877d813e2db94f6ac2d6b98dba2608155956d0f605c10dbae629ed5b5276abe2be1b739ed48ac866dc10ed3e2db9a957d8156d3b (by decide +kernel))
-  have hy:aa (0x1000000000000000000000000000400000000000000100040001000000004000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 7 9 12 0x87bf207d4b9ba6aca4e1132066490f06390f10f3e276b6eb9abe043e571b73026addf1df18743e1b73461c7c46de1b43dd344d471cd0448c551dab53d990a790f31444ca7a8e2e661caf8629f6ac8ef8c3c3651c3ec3ee1b3eeaf94f3b5a9 (by decide +kernel))
-      hz
-  have hw:aa (0x1000000000000000000000000000400000000000000120040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccfe7dde0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      (ab 7 7 12 0xfb0c998e87a7653c0b57050305b9121f4fb03ec75ae639a69b5618ec9a1e0fb31ce794f66c43c8f9130e953da90fb08784fa063527596e5087d992dbabe1c140c7582bd0f0d5bbe42e7e5b71b7352e7a061933567cce7a9e7596e29e336e59df01f314a1e27d9307566c6accda9ee09a934c3cadc92886385aa06af86fcb543c7d4dc99b34dc12451117d5a93a547 (by decide +kernel))
-      (ab 7 9 12 0x9450f0b5b6e08f0fa9c928b6f029f625121740a5bb6e89b3210f1f6dbb52af84a2f283adb7815993524a243a815a93a547010ba063ac2065bc5650b6ee68d3851dab34e9c8878c9142dbc0acc922a2937e43e69e056a51f (by decide +kernel))
-  have hu:aa (0x1000000000000000000000000000400000000000000120040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 7 8 13 0x3028a48a5a92222d6b98d343c664d48649d616b304304704d495eaf902a290605996ddf71cd1f743e8a5c13530d875914b56ef86ac39b0db2673d4753cb743c72cd344c0db2bc4fb7e4364364fb5243c8150d9df35237222a2246e47d734d49a6b5887d0f06990e3243a94234a16ec0912272324272dc9823e9a957cfb (by decide +kernel))
-      hw
-  have ho:aa (0x1000000000000000000000000000400000000000000120040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf07d9e4f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 5 5 9 0x77ceb32644461cd38cc9126dcfb7342be53cf999302ddcd86d8736e7d86983270d9423a4b7445a9 (by decide +kernel))
-      hu
-  have gz:aa (0x1000000000000000000000000000400000000000000120040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 7 10 12 0x6a50f15921e4451f05ce0543c3edb704f9f557c87a8e0c74ec4e466cd4c0a27c1f66389f6dd5f0750d543c88a8e8f840c69abe0864fab3273c9f43c2bed599b34d4753d810d316b3ec564a391147d871df1df61c915cf11f69c3edb70f98efb0e72cdb8f38f9b0e6dc9f3ec43d116a583 (by decide +kernel))
-      ho
-  have gy:aa (0x1000000000000000000000000000400000000000000120040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      gz
-      (ab 6 8 10 0x60d7343cf9051d270c0a513e54f6646285ccc093b664fb3242e660c57ca3b0e53c57c53d833ec629f2d488783ed9932460c64b5205acc1b0e7d99216b3eda931511 (by decide +kernel))
-  have gx:aa (0x10000000000000000000000000004000000000000001000c0001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde2f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 6 8 12 0x9b115229114b8239c7cd4f86d931df396d596e382356d49820c09d2cd9ab074b022e64330db4ae590c84483a936d59289cf6a5152bc1ab324d49152bc6ac9161b29e5b9d61cd72cd3 (by decide +kernel))
-      (ab 8 9 12 0x578c999b2d464a06066cb5abee08e0a9e819ce356229705931c108a880d9b224b76ac452e0b26e68e79cb0b76ac5accd874a296adc12bd0f064cd59f339ea796e758b58a7b266a408f94f285c164c38286cef942d5b7210f15f27ca7b26326d4b9a02be6fd93704a78ea508a78e08e0a9e508a7912e6b36698d585b8ac9b934dc11b93a4735a50db9a594422a509ab34e21943c64b6ee6b324521f3604d59930c16dce79d245236e73e1d06dda743e73e453a51f6a573 (by decide +kernel))
-  have gw:aa (0x1000000000000000000000000000400000000000000100040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf67dde2f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      gx
-      (ab 7 8 11 0xe799320542eb98b9874b2673abe3521cf64cb5a1e6ad4f03ad9b1113523259357c0dc9a933239e665cd69d0f64c0eb605a7081bce73d9b04f8c939d930891d632427cc16dc305a957d7347c5ac81505873b262221d2304649a964d1f57d87 (by decide +kernel))
-  have gv:aa (0x1000000000000000000000000000400000000000000100040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde2f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 8 9 0x222d385b9110b72230db0ecd86ac88b32a384fb6ee684455f0889a6a389f1df0898cc8760343e11f9161b2dda9 (by decide +kernel))
-      gw
-  have gu:aa (0x1000000000000000000000000000400000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde2f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      gv
-      (ab 7 9 15 0x15f1932228f848a81b360939f31487c9117e5930d48c953ceb069b366a436c21e4459b34eef9cf6647587c8d49993243ad113a5730fca29222e9829e6d88a863864d05a4553cd36059b1cb5ccf9222748664d50d3b32649d6c3a8e1f96dc3e4ac8c91289f24366aa8ecc877ca78e91a729e75a8e88828e509f228e749116a583 (by decide +kernel))
-  have gt:aa (0x1000000000000000000000000000400000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf07d9e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      gy
-      gu
-  have gs:aa (0x1000000000000000000000000000400000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      hy
-      gt
-  have gr:aa (0x1000000000000000000000000000400000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      ia
-      gs
-  have gq:aa (0x1000000000000000000000000000400000100000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf0f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 116
-      (ab 7 7 13 0x5ac72cdb98318a6fc64c79ce5c5260d5f22973c8a51f3b51310fa8e5ac86ce599b30648ac988aad6768cd98319b1a739eb9993306af96b3754f030714b0e48a8f514b9e76894460ca7c8a66d1e8e5885d036dc945df1f311ec36dba1753df53b56b56c2be2bec194727537 (by decide +kernel))
-      (ab 7 7 12 0x37e31431583039e4fa4e1c161cdba1eb987698aad86aced3069b829eafab629e4dd473064a42b643a9151f0ed4dc39e8f93757c6dce795f26eb5b3228e4548f87c8b99da1cf3b51f56c3b4b5a6ec38af97323e0fb3b53760d5900f993eb59f629e818c398147c14f27cfb20547d8356ced31539 (by decide +kernel))
-  have gp:aa (0x1000000000000000000000000000400000100000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 6 7 10 0x192a795b15f27628ecd9832d69b832660bce6dcc183563049f3b5cf1f739e8f94f0a7a0643c77c605cf23e698af90f29e1428f8c098729ee78c098727ced56cc5 (by decide +kernel))
-      gq
-  have go:aa (0x1000000000000000000000000000400100000001000020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73cde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 116
-      (ab 7 7 13 0xb713e33663a9eaf87d4c50b9a521a630e5a86283727d50330c4d8c52d5933b55f0db0f9abe5b87ccb72e6db91882d46927616e3cbe6093abe5a8c55cc0f262b6e0b981e4d37ccb73265a83c98aa79dacda720faabe0f2a4eaf94736ecd87db0e1ba13e62ae61a63ed4f4a56b (by decide +kernel))
-      (ab 7 8 11 0x57cc38ccad62e661c28e26c4f847cb56fc3adb764c2514525a89b64d8757c36e27c4da4e57c40c4d84f88f1365aa8e3b43e68a5bf1733e6ef876abe5bb360b7147665bf06a8c5665b71bf03547d4c543d996dd7314707d8eb41687b6ecd9228ed61c16efb922ae620b3e6cda4e3b55f5ad39 (by decide +kernel))
-  have gn:aa (0x1000000000000000000000000000400100000001000020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 0 4 0 0x0 (by decide +kernel))
-      go
-  have gm:aa (0x1000000000000000000000000000400100000001000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      gn
-      (ab 6 9 12 0x4443ad6b11f1d22522523a5475ac6fc075b6e27dab43cdfad605b96adf8db85b89f82c314eb5ad470579f62453ecb505a89f224ed07698769c0ed2be5a8b76adbf276aca3e9c9ba04e8cd98ac99a751c4455f0eb5ad4f (by decide +kernel))
-  have gl:aa (0x1000000000000000000000000000400100000001000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 6 8 13 0xcd98aadabe0a793a4e55f0898d382bdb766cc31d6af94f51ce907493957c29e13a53d5f3a4326cd9a729e62a8e6a96b062ab6ac911 (by decide +kernel))
-      gm
-  have gk:aa (0x1000000000000000000000000000400100000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      gl
-      (ab 6 8 10 0x16aa3a1e08f2d45b85a93e2851f04487d3b5371a7080d0f6ac81a3e0890fa76a6eaf8899031b71b71daada1e57c7d5375ad73 (by decide +kernel))
-  have gj:aa (0x1000000000000000000000000000400000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67d3ccf47ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 224
-      gk
-      (ab 7 12 13 0x37ea3983031cfca1764ce796b077d0b9cf36d0f1d6a3a9e60d9b10f88f8eb64d5f075a9ea39830af1d6b5b6e01d6e7a22cd82dceb0eb445b757c1d6db8e586dce7ca2cda9e1936dce7a720b553c628eb4454708885b91153dab0afb6edf877cdba521f96dc7d515b326491151d6b0a7a22c1a260cc8c98eb66c53dab51cc19f237e60cdb99b44537 (by decide +kernel))
-  have gi:aa (0x1000000000000000000000000000400000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      gp
-      gj
-  have gh:aa (0x1000000000000000000000000000400000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      gr
-      gi
-  have gg:aa (0x1000000000000000000000000000004000000002000100040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 4 7 6 0x79cdbbea1f67d43971e8d38dbc7b0f9f53bdf9 (by decide +kernel))
-      (ab 8 8 14 0x23e6389f07c91551cc391e3269b860887d0f23c75b6f0183ce879bf66418adcb0e6acdbab2326372c397f0dca1e23e638eb2fedbbea2be43c1f564d1f0eb2b687b0e3569b8d39873266ad4715b22635615b64d8747c7d93704496e27c9bab2cd8c9afe0eb1593ea818ac8bfa1f7d51f57c47cad89d96b5fd0f15f2767d8ac9f508795e6ac818e89f60e895923c4d88980c15a638af7d47da7677a6edbbf21b73bc0fb7e59b061cef20623e759921f13f322a1e3edb76e40acab68fb0e23e758dc915b6e8797f7d5cf (by decide +kernel))
-  have gf:aa (0x1000000000000000000000000000004000000002000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      gg
-      (ab 7 7 16 0xd317349c7e41de56d6b3150f0405d14324e8c098a057cc3a263be7590f15f30e43c57ceb3bc9bb6e33251c61c9bb36a78a393710f21b61ccc82756b1b69ba4ee9b021bad482be61cef1d34dc56c3acef061b0e9bb6ec0860481a9e5fc6049d9ded498afa9f20dd66ce984050cbf2cc83c98a21e1ba315871d60dd6dc18293ba61f226e9d98accbea6a559 (by decide +kernel))
-  have ge:aa (0x1000000000000000000000000000004000000002000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47ddf1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      (ab 8 8 15 0x8a52721e3eac39b712721e07787789b93df97d58774cd51273561dec3872c758e59f51d662bce73c72cfa84f8573158743c8f4748e89de1f73be808834fa8638eb315df3bdab39ea38af8c53ea18afc81de8a8809d6dc9f53a5b70664c39069f573d0f0ad1aa93a0228e0d556d8703561f6dc114c3e6a9f2e7a4e77877887df573c355a53add35cc24e39e7d4d2ae6079834fa98a21e0fcc36cca4ee99aa1f23ace99cb37e3a6fa9d2a781f53bdf934a3a46e4fa98a6aa6e0a79373a46dcaf88a4ef61cc57d5a9 (by decide +kernel))
-      (ab 7 9 13 0xd2a521df19974d0f3364dc6fccd8a3ba6c39b722908a5f51f51e4ed01e4c58a40eb8343adf58a4e90d5bea8a48195a94b2214f26efab52afb2645210f9733a4ed2191731d62e6fa9d294b22e78d488f9030b993b2068a4d4bea768af9733562e62bed59cf864d54a57f (by decide +kernel))
-  have gd:aa (0x1000000000000000000000000000004000000002000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47ddf0f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      (ab 7 8 12 0x6652721e24e43c3eae790f3bd8706650f1a561d3b30439e93822a779a543c0f973cef49dd309f06157c39e9d9de628fc8778768fc8fa87b4a3ee3b47dc778eb1e73ea73e1907d74d9949cc15cc356d28629d31f31f35ccd5b4a60a6e34a2be0dba26af93e6286acf99da9bb522e622618e4d8b5a2a18edbabe3e28644560d3eae781f56b3057f (by decide +kernel))
-      ge
-  have gc:aa (0x1000000000000000000000000000004000000002000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      gf
-      gd
-  have gb:aa (0x1000000000000000000000000000004000000002000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 7 7 15 0x879b73bc3f2509a93b441a1d3416d39b71f2136cd8c89d6fc906b9e4e90699248a8f5a93a473c9b8608eb39e22a1d275abe2521d63ec354ef73d5b64414f0d39b77e50c9de0fb18634c3cbf29b9d28aac234e745a92b40a7bf2322322e7c3274a2a3040d39de4dc9d584f90f96a4c5 (by decide +kernel))
-      gc
-  have ga:aa (0x1000000000000000000000000400004000100000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dde0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 119
-      (ab 7 6 10 0x37e252445d36046fc665a71bf1993f23161b3a6dbae63a61d64445cd993a6db90b81da3757386ce9b6e21b3a6db98ad5abe30228e74cdfae63e63e63adbf58458413a7c8ac9393b5c10dc98177c3ad5f0c31a64f98aad87cced1bf3a656c9d0fa2b61f4c544587 (by decide +kernel))
-      (ab 7 8 13 0x1bf3a41291d6a79d2e99611d318a8883e66acdbafe1daa7ae636e37e6ac27476ac289844ced53c4e4dbab636e7ccad88cced6ad7f43c37e9d95b24513b0d3a8e3a49d18a7c851d613b43029dafe89b0e1a63a462a22e085fcad9133143a46e8c51d6948664dd11331559102a1718a6dd5b18736edf89c8698dba06bf862a9ed59da22622656cc54455f (by decide +kernel))
-  have fz:aa (0x1000000000000000000000000400004000100000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 5 7 9 0x13a202ac8ad8814df9f3705730dbac23e6a39bf4ecd59da1de3a511 (by decide +kernel))
-      ga
-  have fy:aa (0x1000000000000000000000000000004000100000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      fz
-      (ab 7 8 11 0x39eb0a264dd8709bb0ead887d876ac44cad8ef26edf8694e79f96fe3d077d5b08abbe898ef1c14dd87072db739e276df89d9cb6ad610c54455986456cdf8db9bf3bc2b57f1bf3569b8e58b9b7e30e2fe3e69ba7672dab695d1 (by decide +kernel))
-  have fx:aa (0x1000000000000000000000000400004000000000002100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      (ab 8 6 11 0x14729e1da1daa3a260c54323b5473bc3e48aca79da3f2808c50ad19218782ce7942314ef56c31434ced1929b81de8792772c66c375b718a24edfabe37e74c62a6eac851d130628eb51cef2fe24e3acbf8d39b739e7787790118aaf876873dd34046fc98d0db6e778c543d5b15b10f1a686449dd34047ccc99da0e7992ad8618619d6e998a9ba7603246993a75a2616a324698324ad3ad5b0455f31a674a6e1f13e613a75a8e0c92b55b3bc10e7ccef26e34e73d5b31511 (by decide +kernel))
-      (ab 7 9 11 0x8098726edf83f28a8fc9d6df9f16dc1153e5271cf10da02c3a1e22a314e58ada76758274628d36e434d3b09d09d18a9d9d69b91174c382898e7a9e3823155b0c54dc37e74d4f2fe1d638269ab640c36e7055b1b951c43c704d374d130eb4dc3151157d9b (by decide +kernel))
-  have fw:aa (0x1000000000000000000000000000004000000000002100040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67d3ccf67dde0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 8 14 0xfc8e0a761c140c5fc3e2d59deb9880c80d733bd870878ef61dcb10f0fb1f35cd7f4eda51a7031c4fb4e6fd99016e80dab69c44dbf6657f33619244db757c6dc698cca76219665cb43c3e680c34c89b9687b0eac8406d5abe10118a0c5143019ded5a8e47a6fd810ef29e3828786fc21c8648f14f27de70a7bce6fcc76655f64c43c182cc8898d5a0622a7d90e10e62abecd80a17e50f2e6778815810fb142fcabedb87d90f1dee78758d30e089c8fa699019cf5ccfb0b51a632423c1b72b90e87a260c921e4447cc649f656915a1928e456db942314ef61db9 (by decide +kernel))
-      (ab 7 7 14 0x416c0845460a1e1c186cb99d6db872d0db02694454e5b0e1cb43c75b6eac8705b9222a783bd933321a63ad7f4ec44c57cc39de063b7e332865cb077b4ae8a76bf816e898db9dedc8dbb965fd4f6ac1b943c698dd53c0cd94281abe61c3e68aa1e142758c90a7b2629ec091534c224d2ba2898d2afe356396db8d2ae62e634d8710f1a6142d597330e455b93bd47 (by decide +kernel))
-  have fv:aa (0x1000000000000000000000000000004000000000002100040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67d3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 6 6 10 0x43cdb8778c5396d5ae639e406ad8315c139e15a1f462ab60fa314e7b56b9b723269d83e8ad18a88843cdf844c75c32d583e2d595e18a759cb745730bfba29d8568c5445a5 (by decide +kernel))
-      fw
-  have fu:aa (0x1000000000000000000000000000004000000000002100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e4f37c1e67d3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      fv
-      (ab 7 8 13 0x3363024ece5861c4ed0f6fcef372ccab63021811994edd31813323eab219918134c44cb98ef26e49df96fc6655b018269b3293ba6dca020c397349ce5889abe396142d39ab0a16fcef5641737e49bb7e1131de2e693840493ae63bd0f26efcab61132029393774db945453c40cb9afe1870eb5cc610f2779371010eb5fc374bf85743c30c698eb4ddd314f1031d6bf8d59a53bc34c75a6ea3872d3b1cb3bc34c88a6e2761ab8a55f34ae89b956cc5 (by decide +kernel))
-  have ft:aa (0x1000000000000000000000000000004000000000002100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      fx
-      fu
-  have fs:aa (0x1000000000000000000000000000004000000001002000840011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73cde6797ccf2799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 105
-      (ab 6 6 11 0x15b2b46287955b0ad0d528462bcee88af9cf7d5ab0fcb32df87e47e474beaccba60fcc3ed59d337e56c86c898e99bf1d33a5277d59b0f39d13ead582b5932b615b22b7e37e2b6fab3674dc1 (by decide +kernel))
-      (ab 7 9 13 0xcd88f5b70c523d2b5d35cc1d2f382b472cfa9d263b561bf8348fdf50f39bf3a63d6dc0bfa036fce59933ea74a4eaf83ea74a4e3f218afa98ecda263560e927293b7e1d23269cbce1e70939d2d5874b7e808f39bf6dc6ac64de737e9cc1a7d8509151990e97e63d1e702dc4fc0672ce96ac15a2d46290198ed58ccbceb98f39bf332c98e0879d730e5b56396f38cc9c16fd133a4375d3079314d58343f273c899d20f2629c17d50f (by decide +kernel))
-  have fq:aa (0x1000000000000000000000000000004000000001002000840011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73cde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 117
-      (ab 4 5 6 0x1ba0f20f22b98a9c9068e083c88787915cc57d4e9 (by decide +kernel))
-      fs
-  have fp:aa (0x1000000000000000000000000000004000000001002000840001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73cde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      fq
-      (ab 5 8 8 0xcc9730db9ab27262abe0f940435451ce945451cc509cb7e1c16fc704fab56cd87e63d664454e93b5b9 (by decide +kernel))
-  have fo:aa (0x1000000000000000000000000000004000000001002000840001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 5 5 8 0x629473a66fcef454454eb0c51d33bcaf90f10f3adf5 (by decide +kernel))
-      fp
-  have fn:aa (0x1000000000000000000000000000004000000001802000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c3e67d3ccf67ddf0ff3cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 6 10 0x704cc83ed994045cceb0664779aa80ab233222a3321ba40a62a72ad8cc863ab63ad736dc354794e09a60d5704dd076b825685689f07b0ae27cd308713e8998ad585cc49cd340475ba6e888982d469a023145cdd3665f5 (by decide +kernel))
-      (ab 8 8 13 0x40430e43cd51113ac8197347a8a5d106e8c544c759e70509aa3826e8448790fb27cc56ace98704d51c13a456874a063ace9856893be67d874b0e0e9202d2ae6dfc1a08089f6acc50f2a722e640c7e4416e08ef8c4d54041a640c75a720705f344d992b410344d991d62063326aab280c1adf86292911308f5996fc49dab34c6fc705ab14714744d991ab1130faf393e15a3143ea7281a02e881a640c75a020eb6fce9b82cd816e8183e476a4e69a023142525647c98a75b561011d6b98f3a2674db77d55f (by decide +kernel))
-  have fm:aa (0x1000000000000000000000000000004000000001802000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0ff3cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 6 8 9 0x7d443e8f4d507e4d31d719bea80827dd11137d4c50ed18a3ea0ed6acdf86997351d0120d3ea62c161229738347e63d404744c587d99 (by decide +kernel))
-      fn
-  have fl:aa (0x1000000000000000000000000000004000000001002020041001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3cde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 98
-      (ab 6 6 11 0x1b90d32290d3704d52053bc18415a778f2afba23723accd87d8dc8578eb0f294a1edb89db0e372e78308790818c21e4ed57e0d06dcef1e721f6dd0f10f1a62770f9029dec3b8236e1843c8e99b73bd5f22973df5 (by decide +kernel))
-      (ab 8 8 14 0x10688c55f39e46277bea9487d83822e677b7e73c6e4665f557d031872be7d96a2be079db96acfa9bf336af8d599b09dc164d8df8faa38225e53eac3b823eae79a676837ecd9b749cd28db99b07da0531c41a878fb2bc75840a93c1669b7e30e66c336a39876fe297040d330f069d13eae0a763323331e836e3ad99704704455b710336eccab20af13618724e448793b5c166e0d04a26fe0d665a504d8893e41de3ae0504d88995ce999b8a529705d108c599705f557cdd (by decide +kernel))
-  have fk:aa (0x1000000000000000000000000000004000000001002020040001000100000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3dde6797ccf0799e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 233
-      (ab 5 7 7 0xe5b0e36eaf872d871cb3beafa4e0b995e3ea629b60fab0ee099934d0f0a38c9a4eb9834d2961cef (by decide +kernel))
-      (ab 8 8 15 0xdfb0e1c14a59b1bf23d66c77d3b396a38d58df9ab0e79bf40dc139637eefc1611366409b2523cb8314b36af88998712912944d993962e60fcae7158f6ef8cc9c123c6647d43c27619b7052939eb9873d7349c15477c7909d9b98ac7d43c3563971ec162294623cb361421ab093b7e77ce7b36e09b71e47d421efb8dfca2cc9df08abf2814fab6e3e86e4310c262c56af88784ec7d24e69b0e4f893837ec9abe37e73d7351c20664d5f2e6db8e59b937e3be252df822a34c7d18a6fe0b6e62b61cef (by decide +kernel))
-  have fj:aa (0x1000000000000000000000000000004000000001002020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3dde6797ccf0799e0f37c1e6783ccf0799e0f33c0):=by
-    exact ac 128
-      fk
-      (ab 3 6 3 0x10f5643153b (by decide +kernel))
-  have fi:aa (0x1000000000000000000000000000004000000001002020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3dde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 86
-      (ab 5 7 8 0x2762be1f757c938df9defc9d36e4664e792b8df9defc834d0f19949c61cef74d29 (by decide +kernel))
-      fj
-  have fh:aa (0x1000000000000000000000000000004000000001002020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3cde6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 156
-      fl
-      fi
-  have fg:aa (0x1000000000000000000000000000004000000001002020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 0 1 0 0x0 (by decide +kernel))
-      fh
-  have ff:aa (0x1000000000000000000000000000004000000001002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf6fddf0ff3cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      fg
-      (ab 8 10 14 0x1cb3b44e456841a6e8eb4e422a834fa9d24fb6e94b5604559357db76fc4ec948db99b3727488a8c51cb1cb6dcdf99b20d3eae0a529c875a22a3821c4f8dbb961d6744e59f50e89f53965b8eb6dc18e41a6e8eb6dc9f4a441a7d4dd1d641a7d4ed57dab08ac6388162b15a75abe3bdb76fc6e419b3a6298346946fdf98f46944a5cf0f90939ba382698c539e9493e9c88f5b937e1423147447d4e4ef0c50c526c315391bf36e9d87043b5ab8a51e8d58508e08c52be6eb6e18edfc1a7d5298ad471470d549c0ad4a52703e4faa7672c75a4e0ad4a62b51cef74d01 (by decide +kernel))
-  have fe:aa (0x1000000000000000000000000000004000000001002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0ff3cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      fm
-      ff
-  have fc:aa (0x1000000000000000000000000000004000000001002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 167
-      fo
-      fe
-  have ez:aa (0x1000000000000000000000000000004000000001002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 6 6 10 0x6acd340464cdb9ab31437e6ad0118aac856851c9d1ab3a613a27dbf454e91148e97d4c56e43a41ab564dc8ac9b974d011d21936dcd5875ba6629aa9d88a84ed157d511 (by decide +kernel))
-      fc
-  have ey:aa (0x1000000000000000000000000000004000000000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf77ddf0f73cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 8 13 0x1275ccaf83143eabe07d56d734e44e43b52704fa4e0d50ed0fa1db069821da4fa4ed39cb44c4a41848987d57c43ce78949cb49c3b4758768faafa7281822621c4dabe73ca111511e9f556d0339e3e83e9820fa3821f4ed4e57310322a16a3153918240674dcf4ed01 (by decide +kernel))
-      (ab 8 9 14 0x74cd31d680a4e43e6950f1d3113694ef1b706eb4a878698e09ba3a2664db89f315394ec888808878adabe09f3b4745069f54a433687abe9c8e795f0c3a1e57c779cf56c18e6ac6131443c43c939dee989391ea1e063b6eaf89d9de47a878d3b9ead849d3b74c7d07781f58707d6dd0f075b6e1f62be73cd31d6cda4ead877c551da24e1d11f969e3d3ea878fad589d84e89d9f51f52774cc109f1cf4a441a7d52943c203864fab561d621e4dab6af82be72d0f56c9d9da10cb5627643d5b3b47d4e50166573 (by decide +kernel))
-  have ex:aa (0x1000000000000000000000000000004000000000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf77ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 5 7 12 0x74d730d5857cdd0fa0d31d657cdd0fad5ae6768b9876b5662a724440afb5676ae6076b323ad73405a5 (by decide +kernel))
-      ey
-  have ew:aa (0x1000000000000000000000000000004000000000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ez
-      ex
-  have ev:aa (0x1000000000000000000000000000004000000000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      ft
-      ew
-  have eu:aa (0x1000000000000000000000000000004000000000002000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      fy
-      ev
-  have es:aa (0x1000000000000000000000000000004000001000800010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dfe0f73e5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 229
-      (ab 6 9 9 0xaf9361f462a061821f57317311302855f6dd030c54dc40c4063ae055cc40c4ddb744e193b449c74c36e76a3e445131b740c6dd737d561 (by decide +kernel))
-      (ab 8 8 15 0x61c61c30e6ac7a80ab60888c14ddab12916116a898eb0448a13b43047d3a680c759b6b9b4e10f026c18f069f12847c47d8ad0105084d96a6e87d4e488a06df8d382d4ed0769420db4047d3548896103e89b36c4a4e89f527cc540dab056c3edab050b6e1031d7159df406d59b676b4eb9abe1011da40d131d33ac182182284f3ae676a4e0fb49d2907d50144c47cb984058144c44c4d84dc9b4e5031f66e87d8eb2066acc5101b0216160488a2608f13e2023149b4e4888d5ac281849df339e103585e70d518211228561202315ab5cced57d9b (by decide +kernel))
-  have er:aa (0x1000000000000000000000000000004000001000800010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 7 11 0x4d9d30ef39e3b4c394222a3e9aa1131cf5cced1f51f4c10778dbae62843f2f383e8a16acdb881c32e591e9376fc6dcdfbea76ac20c134c758899871612229b815c3d9f64dd033b4c5 (by decide +kernel))
-      es
-  have ep:aa (0x1000000000000000000000000000004000000000800010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67d3ccf67dfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 204
-      er
-      (ab 6 9 11 0x43eaf8e08c54ec35444d6172c1da315cb101080929354dd0fb1d61aad586a91174cc50e7ae6276b091103964496a3e687c9b4043e706a1f3741e4c54e4ed7059b (by decide +kernel))
-  have eo:aa (0x1000000000000000000000000000004000000000800010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 5 6 7 0x4e44ec6dc8aae60c1704e7a26b08508e899b39662a2227630440c9d902a2918a76a720afa0634cc5445f5 (by decide +kernel))
-      ep
-  have en:aa (0x1000000000000000000000000000004000000008000110040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fffe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      (ab 8 8 16 0x1d637e6a4ef0a11472033bc89b7e142cd8e7889c3ed49da19b6a4c50405bf0ed0ed87dab07d8273189f543e76a3ef98fa9013723721e4c586d9b1f51f586da934c0d2c16df87e4fa9df382c08fca1b69488b366a4b544c0d3404704d2a266a91174d5f19911f0c53ac9b92786c6ac47d011d63bc6ac888dba3e3bced44c49c202939a622211e80a2618a75ba6d38604ef011182e310e0a3e43e1f3f2c09a61ab3246fc2259b22a69841718a1f245864b543d133b424e8082dd133b447cc500f701a1b2860b04e4a13563318a779117d5cb (by decide +kernel))
-      (ab 5 6 8 0xed6e43b51f22220b454404dc91151c182768eb47c202698e7a2ae9abe1a70b519234dcb3b5ab (by decide +kernel))
-  have em:aa (0x1000000000000000000000000000004000000008000110040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 7 7 13 0x768c522a6d8eb1a96fc10144c3728a90118a77ab63a66acdb1d61f60d49a6ada3e20b36e1a536e47c0639ed4ab6778eb1a90ef1d6db9a544c44c6d8d30c53ad373b5a71011373ac69cef10f11320b3bd4734a18a46248a3ae19695373b5cb (by decide +kernel))
-      en
-  have el:aa (0x1000000000000000000000000000004000000000000110040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccfefdfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 8 7 15 0x28e47c9b8dd66c1de8a83ea021ba4dceb6fc74c374808c510ca023eb4e3a6e5b321ba20237462abe2223adcf26e2be3960ef82d3b0dd57db719b73d997d4372a3822223d3ec8890dc3eadb32afbce6fc20231477b96080c32e598121f21f47d9b1cb11ea39a957dab1cb2763e23e2d58864fa85091ee58508c96e59957db70d31f140c2dceb0192286193e281b6ead84788c55b47c11f0185088f8acef060b6e0ef865a544dab69c2193eacdabe3ea9d8fa93b37269d5b352e78f38d29031d6d38628c16dc864fab9e44411e1b640c6993ed390ca3172dab4dced (by decide +kernel))
-      (ab 7 7 12 0x1bf023e036fc6ddcb07d1cb23147adfa8e1cb40db756ced0a10704b744c698dd18a3727d5cf51c1d68f8fa85a8d33542842dc893ec3ecdd08f9a63ac81879ceb7d4c50e09a63eae7ba6ad8e78698eb0dd1d702a8e40a39e448dd3eaf38444d339ee9a26af86e8c54dd9b (by decide +kernel))
-  have ek:aa (0x1000000000000000000000000000004000000000000110040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      em
-      el
-  have ej:aa (0x1000000000000000000000000000004000000000000010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 185
-      (ab 8 10 15 0x1cf3521f673d9b081ab63acdf906a1f45214231479c3568650321ea396a4dd99352cdabe1c166cc3a763821421012d43e9aa19b79c23e73c9f21ed5850ba694b32d38af8814df9b721f136e7abecd86644fb5666c2d50369c9d823c3eb321f2356cdabe9b8e89f56a46a41cf57c665a747cd48d495f4dc3e93e15f3360fae5b321a5352df83ec69a76332fa9a966dcf26d010e7a8e56c372ad9cb20677840d9947c2becca6e2b61b68f8db9de9d8e78faa3e30e77b52629da0fa73d11 (by decide +kernel))
-      (ab 7 9 12 0x396c388c42be5bb8269b3630e1a6cd9365a874d5f0699278c5148e0a763320d385c34df30d3814e9b82afb366e81a6af9cb0d34ed870d30d30af0f89d96e2263ec9b93b20634c9f0cca060f275874dc10f269abecd98a2296fc09b57c9bc6287d14b36e7911 (by decide +kernel))
-  have ei:aa (0x1000000000000000000000000000004000000000000010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      ek
-      ej
-  have eh:aa (0x1000000000000000000000000000004000000000000010040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      eo
-      ei
-  have eg:aa (0x1000000000000000000000000400004000000000000100040001010000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      (ab 6 7 13 0x3bc3bcbf8e90b99de75a8e1d634e6644ddb735277ab61de47c07791f64c605cf34d470ef43c43db756c3a46fd9934e21edb8f39b73e63e669b52bf8db9934dced03249b9de43c4dd0317f39e604d356cc5 (by decide +kernel))
-      (ab 7 7 11 0x40c3f20ef7e58786cef9a6d38c883a59169ceb11320620674856c3b51369cd318a39e0792b45fce969ceb66c30e778878f9a6e66d0317f326336c08302768f99de1f462ab6c39a63223826a57f1de75b9623e13774ca391f181314d4b9623e2069b91366c11f26e769b633261c1e4ad3bc30e77869c690fa66cd49da698d498aad853ce93522b63b447c1e55b53cad3ad5f (by decide +kernel))
-  have ef:aa (0x1000000000000000000000000000004000000000000100040001010000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 250
-      eg
-      (ab 7 7 13 0x28e1f237269cef56c47cad856a6e2e615aad9de51d1510328e4ec39666cd39f2ad98a07d5ccad8b98f92b63adb73361d218a7c8b997f26e44c8649b91334dcb11366c0c53e4d356c34c8f9d6a3856c3bc748c551c18a87a6e18abf9f29d8284629f2276315d16a4ed (by decide +kernel))
-  have ee:aa (0x1000000000000000000000000000004000000000000100042001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      (ab 7 7 12 0x3ac6fc79d9b1f56dd5b11f1de4164670f9b756dab57c1ab23d5f10f15b34c75b7e1c11a68991f66c66dd115f382382cdbeaa38778639cf0eb6dc73cc99b70ef1f64ae47b0db6ecca1ead8cc90fb261b93526659369c7d47d581352e78878c11f573c64cad98e3adb747c664d48d4b4a19943c314eb6dd37043cc764c758698eb050b7287b82191994fa83e4d49f57ce451d6e7a8eb986aca3a0634a9b8e09a934d7f (by decide +kernel))
-      (ab 6 7 13 0x5cc7797f24e4ddbf23e13a3024dcc50fca02315b956c274604c551c15f1814dd016fc3327cab639e39ead97f3242fe0cd95f39e5fc9bba64e856c9bb3662b02664f951df5 (by decide +kernel))
-  have ed:aa (0x10000000000000000000000000000040100000000001000c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      (ab 8 8 13 0x87c87834d133adc121f1d63526988f50fab6afb5643680c3144630d8878d38cc43c818eb87d1f56c73c40c8c50fa1e3ac6a4d37051366c16a8f887c361926191e9151372dceb1a60b715e6d8ef1d66ac15a46274a1f3e6878d3053ca12dceb2330d595f0f8d31d6d4b8289b0e26e332e5843e47b327cd5b1930a17ccdb1d60a156cd48eb6ac15a1f5393520e92191ab2bca12453e68786ada734d1326ecd877862a6e1131de50ab620643c69b530f835250a264dceb70443ed58fa8478a118a1f61f56c7d59b06495a2847d4c53ac865a973d73 (by decide +kernel))
-      (ab 5 7 8 0xe91d32e618a9b8a793766d8108f6034663bca11d231587 (by decide +kernel))
-  have ec:aa (0x10000000000000000000000000000040000000000001000c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 220
-      ed
-      (ab 6 8 10 0x1a91a957c4e8c55cc1017d59b089b368a87793708193766df5314e5b020d31034ddab069a3e1de36e705ab44d8719b1d64363ada55cc21eb98e09a50d2c3287a261a55cd031a54dc704d317319334da972ced (by decide +kernel))
-  have eb:aa (0x1000000000000000000000000000004000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      ec
-      (ab 8 8 15 0x18174cd597340474cc50c0a0222a508dc9811b71e4c556c2026a5d30dd18aadbea075b4e8f88a8eb6040870fa8a8508c91824dceb47d9318119319126e75b6eb9881830475b226a51f060b6e87c7e54f35277815a285a743e8a8c89d66a57326ed5821e23c66d3787d990c919943e2264dc879189923ec06db9a90314f93ea356d4833243c3ecdbce21e2846487d8a11930fb6ec0823c3e9a600a1192db8faa293f30d9864786190d9b61927590ec99a987d1f0649421b63248f11536e7cc1a61b1f321e3ac6490e5682dceb21e3247d44d8756ced (by decide +kernel))
-  have ea:aa (0x1000000000000000000000000000004000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      ee
-      eb
-  have dz:aa (0x1000000000000000000000000000004000000000000100040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      ef
-      ea
-  have dy:aa (0x1000000000000000000000000000004000000000800080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 8 8 15 0x4047785a85a9aa8f87d4e90b56653b063a3e2176fc72ccdbce0e7b6e85dbf3ce74d4f21f2d421933635656d993748a9aac8a1e356322df9f6b98605d306d9b747c6fd7305a8644ccbe657b7e9d88f87052730e6a58166c6dc15e939b7604d4820d604b579c79caf0af49d9911f61dcb3a460a261d21811f52192270689b6650135447ed588f5010b54e4cdbea27232424e6d93e0c7326449993ea80b7e15b1421997d50c91e26cd51f522a4fb22272d49da8181cb7d51f44c6fcfa87d5cc18a354ed40ceb (by decide +kernel))
-      (ab 5 10 14 0x3560cd85089b396ccb7e6ac72c66433306b3672c9d89b3f2df9ab2d423d53cc3bf2e9a02314d5 (by decide +kernel))
-  have dx:aa (0x1000000000000000000000000000004000000001000080041001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      (ab 8 8 14 0x14f1ab08911e1f24d8eb79d732b632256db714f22902064489b404b50c9a026dcad7055b2e6df875862856a2a18a7599b53c1de628629d640a23f0f8db9de8aae61152b462ab6dc86a49f1b718a4d88c514c36cd86fc8919318a4da7618a7583366dce5a8e42edfbee452e78c51bf3bc374e784f8d491273d010892311e5b7022a73cdb2064388a936cdc3e15a0ae629d68fae61936dc705e739e3ce3526ea3e18a75862a06a783825a9363366e86e48c4e78cdc3e85d03704ad0610571e4c556df5 (by decide +kernel))
-      (ab 8 9 14 0xad90104483ecaf1a6cdab6044beecd99909f0fb1997dc9b5cc3154f19b3266ad37404f914f1cb18a07918b14b82ad88a8314d31d66eae629e39674c1e4c50699de37e6e834cdd229114b26452c395a77ba6e0ab622a1c174c1cf31c75b6edf9bab9c1a0dd1d637e73c332a38b739efb818e6a4db3751f1d6809148d4c66914ef5cc6646651f1c119330ee98666316dcef0db0e09a64b28a4db1b73bdd337447c818ef1d61e4c556c1de3746286390b8e08c579ce7a1eb99b63523823155b04063118aad86e8e99cf3154766cd31bf3ad4f7d529 (by decide +kernel))
-  have dw:aa (0x1000000000000000000000000000004000000001000080040001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37e1e6fc3ccf6fdff1f73d5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 8 12 0x1bf3ce18626c791bf1bf1e744cc8a3e3f20c726c8fbce47a23e23e23e6393706b7e80ae61e71d6c883c98a41a1871e43e47dc8f89b41a3cb7ee08fcb3280ab61ab70475a6e10131c436fc9cf43c41a7d4e91734043a480b826984a4a39d228ee09373ac1da2b6808c536c2b63c8348ad8f2808c534c4dceb6ad4f (by decide +kernel))
-      (ab 7 8 13 0x3a232477c72c7d5c13be4da0232275ae63723241e4c51c13be3be6e5874055b0e08e087d5c136d010c915b36c7598af385682b4793140c51e4d320607d1df18a3ca3d56cdb405d10a38ef40c3bceb72d4f26ed5837280b821d6252778e09f50f209b2297d52913b09d36c7d49b1e51f26e80b221d20f24a46655b40427456c51ceb2b5c153dbf (by decide +kernel))
-  have dv:aa (0x1000000000000000000000000000004000000001000080040001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37e1e67c3ccf6fdff1f73d5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 219
-      (ab 6 8 10 0x1731de94b224dc404f88c953c14737e4d9068f39bf8ad1f5cc3bd5b1914dc47c404454a156c73c6d880c7a81a9e638748c90749912b453cc51e4eb (by decide +kernel))
-      dw
-  have du:aa (0x1000000000000000000000000000004000000001000080040001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff1f73d5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 233
-      (ab 7 9 12 0x44cad94f0a795b61cef4a40e0ab68f98e07055b31d2953c15a69869ab6c3a0217329e2e64ddab8a429e74872e29069a9e3ea41a914d311f26ce5ae6fca02056cc77e5b701e4a795a72e29704ef4a54709493704e9de0c730c77114a3d0d37454f21c47a5689393a3723e93e29e22a9151f1cb36e7786ddd137272d2726d015ccc9 (by decide +kernel))
-      dv
-  have dt:aa (0x1000000000000000000000000000004000000001000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff1f73d5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 106
-      du
-      (ab 6 7 9 0x2e61156fd4f1e787c37e6ac202df9ab53c8a9da3966ac53c53db76fd298342e63cea79da1d38a46fce9ae645239e79cd31e7452878f39d344c6fc629a93ad4f4a5f5 (by decide +kernel))
-  have ds:aa (0x1000000000000000000000000000004000000001000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 156
-      dx
-      dt
-  have dr:aa (0x1000000000000000000000000000004000000000000080040011000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf7fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 156
-      (ab 7 8 15 0x3e8815b711f3ea3ade70af02ba1e3bd14bead589f1b7093c2e6ddab1f579c34c9f72c64c1a63ad476acd49b76fc35714b3644810e23e3ec7593ed39bf3966a426d0f8fb66de734a1360c621cad09b1b65b88794716ee58a38698eb79c34c75c2e1f61f475b4e4f84789b10e3ea3ead393ecd9a96ac36c3744f9f6454455031d6db8f22297d5cf (by decide +kernel))
-      (ab 7 10 14 0x45406fc9b396f3c327d50135236e31c452fa90ecd87d50136e6a4cd93e07d28421c3e831c7d1cb1bf3970c99b1e49b404d51ab3ce3571487da4e34c13627e0d3ea06313e21e0d3ea4328ab6e8195ac986fd151d647a91514bea6a5cf (by decide +kernel))
-  have dq:aa (0x1000000000000000000000000000004000000000000080040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf7fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      dr
-      (ab 7 8 13 0x33273cd58cd820d66df342edf860c6222b0d9a921c304d48fac9813e66e29352c98f20d4847c87986d58dbb7e608fa0c1115182cd8d4b9e4d84d8fa1e786c4547588aa8e2313bc7dab6db87595b352d59cf2b415cc51e539 (by decide +kernel))
-  have dp:aa (0x1000000000000000000000000000004000000000000080040011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf7fdff1f73c5e6797ccf4799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 106
-      (ab 8 9 14 0x1ab043d933bc81ab6276186ad9036dc44c4d8c99cf1d313613e26dab1e4d323d4521bf64cdba7672ce92061036dc2b68183c9a6d5830d0f0c32763964d98e0ee1e4d364cef51c206d39a50e9830a1e6e9156ac053c6137453c7943d3915b40db706983ca2640c8a50f79c40c0f231c81b8272d4785c2b61ba8f94f31c79c0e9374798a50f66c43c40c13a8098f0e82751f10131c87c5210147c274ef85dd310311f11f56c2b687a9e63b6ec9880d0b84e514ab735beae79b609c90c8ef51ce78f6508791391f4eb (by decide +kernel))
-      (ab 5 8 7 0x779ba0ccb3718a3d4527483bcdd09cc628f4e7a293a4db (by decide +kernel))
-  have dn:aa (0x1000000000000000000000000000004000000000000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf7fdff1f73c5e6797ccf4799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      dp
-      (ab 4 8 5 0x22a32607964cef56c56ceb (by decide +kernel))
-  have dm:aa (0x1000000000000000000000000000004000000000000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf7fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      dq
-      dn
-  have dl:aa (0x1000000000000000000000000000004000000000000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 192
-      ds
-      dm
-  have dk:aa (0x1000000000000000000000000000004000000000000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff1f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      dy
-      dl
-  have dj:aa (0x1000000000000000000000000000004000000000000080040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 8 9 12 0x3bc35277a9e4dc6dce79d308aba644c3ce15adfb267599b53c455372ff0689b97f14f3ac2fe4dcad352e9bea26e36e29e85c69a2a21e61c7956c5cc3723cab6182182ad93e1a613e3cb362060f20f2818d356c30469a264ddf53b43f285c37e74d932b48f436e1f73d7313714f40c2d4698818d34dd3b7d4e90a7bea0e90f26fc3a5472b68a81e55b22628e74bea569d6c88d4856d0322615b40c89bea13a744fab023ead48c221e604e88878879933bc818d33026a5f51f4c5 (by decide +kernel))
-      dk
-  have di:aa (0x1000000000000000000000000000004000000000000020042001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff9f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 156
-      (ab 8 9 12 0xef0e0b7e73c15ae09a67686481069f56fce7b82699baa3815adf9a63ec34cc50e09a64d8814629a63edcf0e08c564c225cf13637e2244d9cf34d1f3b59b0dbb221f6cc87c8c99b7077a8ecc9aa0fb37e69ca395a33234e6998a76b821f11154a475c2e0ed1d6d3b32d283542d428ec89a92b4644d498a76b720e0cd6cd848b35a5209b18a8f8ef3b591332fab9eb982d4629a61b66a8fb1f221e11e698478938e083eb9e478c56e4fb0b51b61b6628e7840462b8210118adcb9e479a60b540415cc503cb8273cd326d1f3b587 (by decide +kernel))
-      (ab 5 8 10 0x1a6878878df9d339e69a023ac74c34c75b7e77a520cc9cf1cf1df43628ee991f7e4d340474dc166d81 (by decide +kernel))
-  have dh:aa (0x1000000000000000000000000000004000000000000020042001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 6 7 10 0x39e10f23e3bd9910161cd508fb3235234c2bc5ba0d1cf18a47a062064da721821f62313ed0310291240a4789b231704d34e424e7d9cf0f98c53ed030cca1939e3bca135529644ed (by decide +kernel))
-      di
-  have dg:aa (0x1000000000000000000000000000004000000000000020040011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf6fdff9f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 205
-      (ab 7 8 14 0x73ca7914a1e3a693837e3cb8273d1f1d614f49c4621b753c7948fa1b27ce9bf293a023146fdc16046acdb90f29e3ea0c349c3eae093634c759baa3843856b2622443ca798a19351c9b08f1a92bc51c9b09b1ba3145690e1ba3149f49ced1f51a942e0f2629dae786fcad0f22021016fd1f8c4314229704ad47c23130e698c523c2248a461c795278c4ad0793142b4c39368f9db0f9cf118a4e73e3d19938273df560539 (by decide +kernel))
-      (ab 7 7 15 0x44cd329e1e74051f056ba6779cf0568c53b43ea1bf2b4629dae09a61cb6441d3354a16642d4508eb6940d5069cc98f256872c79314ed34c6ec6200a13bde70ef74d9369c1aa112769a6dfb2314b821f52b41e4c51f569c705bf73d7306ea261ba31415a57a021278f469e4573cdb0c30c90c33147d46aba6322704f98f9beae795e7783c86a86e91f18b0f823dbf08f47c6a9f5405c11bf10118ac09a973cd361d39 (by decide +kernel))
-  have df:aa (0x1000000000000000000000000000004000000000000020040011000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 6 6 10 0x938694939aa818eb0405d336c75b0e0c536c818eb11f1f61992b43ec3c98a819da3040d2cc8808c50508c56052736c11ea1926d994041e4c540c314eb3559b (by decide +kernel))
-      dg
-  have de:aa (0x1000000000000000000000000000004000000000000020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73e5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      df
-      (ab 6 9 9 0x202b98e0a061365ccd3076a261393b4d35fc17347c9b8698efb325fc08f2fed5b8314a069cb4e19330e73c73c3eab98fa9a6e095a0d3604c53b5b9 (by decide +kernel))
-  have dd:aa (0x1000000000000000000000000000004000000000000020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 157
-      dh
-      de
-  have dc:aa (0x1000000000000000000000000000004000000000000020040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 7 7 10 0x87c796e4ef1b93ac3ec9b849c75b4e0793b5f53bd3b19b0df89f1df13ea38f2698699f60d369cef4a443ea381e4d31d63ec9bb361a63ac2453a6698eb69cef7d5cf034d8103e9a6c3c3e322e789b8fb20634c7d5cf69c4a47d5a91813ea6a5cf66cc5 (by decide +kernel))
-      dd
-  have db:aa (0x10000000000000000000000000000040000000000000000c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dffbf73c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 7 8 11 0x1a538219b37477a72031d9326dcb02fe64c9b7d4c7122beae7b367486957f0dd4e4226e0b2641a1f3915f50fab366a51373c778e98629011de73c39ecd9ba9c83f28a59370469dcf3a50f36c272808382455ab69c455bf21973d913520432df9f53a5c164c7d47cd0b8c99dae0a722722727cdf573d9b34c1ba1361362847b3153920d1f938273cbfbea38273d913a4eb (by decide +kernel))
-      (ab 6 8 11 0x4e49b81b70da726a5031393ac452143188db08a50f24e217322df9a6c987cd0db26e7b36202644314db3363ad393b5b90ed1aa0dfb82192315393b46aa060ef2d43a49c8ef2fe7c9b63adcb (by decide +kernel))
-  have da:aa (0x10000000000000000000000000000040000000000000000c0001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dffbf73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 4 8 7 0x62834e77a2a314136748c572d0302dd293a4eb (by decide +kernel))
-      db
-  have cz:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dffbf73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 163
-      da
-      (ab 7 9 14 0x1d30d39a630243e878c09d6e7bea37e74c39e74bea1aa759920639b721c49c3adb727d9309c8e91a63145690e1ba2b4748c527c1d29384f88734c75942d38d2afe11e8eb85df573c4e4c08404604e931d0bb266947d5cf6fced0e918a3ad11 (by decide +kernel))
-  have cy:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff9f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      dc
-      cz
-  have cx:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dff1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      dj
-      cy
-  have cw:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe1f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      dz
-      cx
-  have cv:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dfe0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      eh
-      cw
-  have cu:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 181
-      eu
-      cv
-  have cs:aa (0x1000000000000000000000000000004000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      gb
-      cu
-  have cr:aa (0x1000000000000000000000000000000100000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67d3cdf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 6 9 8 0x3565ac2729d89c94f57d5b0f999b56c2d6d395f6ac40cf99cf6fc09f3745acafb57059cf1f31296acc53ad73 (by decide +kernel))
-      (ab 8 10 14 0x28e20626c7ccaf4ecaf856873d5f375bf15f3e22bee7ad63261ab20b6fce79f15ad1361c3acb5818e3adab3e6b5ab6a78374d396b6dc66cd39cb85c4a49d8608eb0dd2bd5f0375996dd6b7cc3e6b59a7396c39f10375472be9c91118756457c9b87dcc384d98e3acc5077b4e57cdd82d6b6ac15f3743746386acad9ba578c10af9ba818eb69cc9c2edf874888ab2e786dc2be9393736eb5837462a3ec39cf1b93960dd57c3ad375ac23e4d8c511f0db4dc4ecfb2bd8779c2be4dc4dcb593b11f27657b0e6eb7e9c91187573 (by decide +kernel))
-  have cq:aa (0x1000000000000000000000000000000000000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67d3cdf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 224
-      cr
-      (ab 5 9 10 0x356cc83ecaf1d694ad6015af39cf6650f1ce3ad6b4ec6fd5f (by decide +kernel))
-  have cp:aa (0x1000000000000000000000000000000000000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67d3ccf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 200
-      (ab 7 9 12 0x6ea1d0f3c32949b626e7586650327661c9b8c38818eb1d216a41a7d4c54e5734a55b1ab02338657f56c96440d7f6ac43cbfb26f2b7e0c54e40c54e44f91274b960df9cf2ff0c9d211216aad88f93b1cf1cf1d6dfae66e840c79315397d418afa8eb4455f (by decide +kernel))
-      cq
-  have co:aa (0x1000000000000000000000000000000000000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67c3ccf67ddf0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 6 7 9 0xcd8e8b96f39bf4e43a272cc5444564e88744c5445cf1115fc6fc39e938b98df9cf3bd8756c18244475b7e13e445ab4dd6b (by decide +kernel))
-      cp
-  have cn:aa (0x1000000000000000000000000000000000000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67c3ccf67dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      (ab 8 9 11 0x1824ecac8acbea8f8ac9ab4dc33673df51133ea6a5cb06ad13794d4b72a38e789bba2bf8f8875a6e5fc6dce5a8e1ce3ec182e8afef38e89a92fe1031d6a38304eb4dcbfab6e781cf794d49dea386e4d49d173c73ceb4dc0c52bc64a0618a758e0a766a57f6ad6b0b9a8e5ac2b2d39cb06db722e6ac86a5b93eaafab68f8d48b9857a6eac8d5ad67d86a55f0c91b96a5591e71f17446a5cf056b826a5b910c8e7705cb51c3e4ac8b59a91c1352a3b722b251dcb6ad130e8afe0af565371f557c0d4abeada3e0b70c951d4f44c5ac53d474ddb913723e6adcb3ad87 (by decide +kernel))
-      co
-  have cm:aa (0x1000000000000000000000000000000000000000000000040001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 193
-      (ab 6 8 10 0x818fb2fe444758874628fb4e46fc7d8252f9b7e73d733e2bfab6e882fe47c62ba27c5390e58a796b744c5445a9 (by decide +kernel))
-      cn
-  have cl:aa (0x1000000000000000000000000000000000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c5e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      cm
-      (ab 6 10 10 0x1010705395cd5f03545ac455bf57dc15cd5907058756c0b56fce9abebf835664d9157d4f044c6d96ad38e0b0e13964443c43273d5b44dc16fd731d1382b5a522b61e583 (by decide +kernel))
-  have ck:aa (0x1000000000000000000000000000000000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f37c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 230
-      cs
-      cl
-  have cj:aa (0x1000000000000000000000000000000000000000000000040001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 238
-      gh
-      ck
-  have ci:aa (0x1000000000000000000000000000000000000000000110000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 110
-      (ab 7 9 11 0xdf9dd0d59bf57d9b0eea9e57c1da89b7e4cd6b1dd0efb564624628f5f96fcee8eeb9eafab61331f6af85ad5f336a7887947081a8eafab6e98736192190a3ba70eba221e51c445d31476a5dd0ee9d386df561c7343bc99877a8e3f2afb7e7d415f1ced59d315f82d0f0c351c51da977573 (by decide +kernel))
-      (ab 7 10 13 0x578a1182af86089994f2dd871871ab39c5ccaf8e74cc39c3566fce58609ab77ce7936b9877cad902a193eb0d9cb1b714f7cc69cdc9dd86cef9cb6acb71e535260b0ea3a261a961c51c6fd5f1a737e4cca3ae6047a8e80da71031bf4cca38999477450cb96c3b9a30e0af61ce6a8e30e2bd33284ef (by decide +kernel))
-  have ch:aa (0x1000000000000000000000000000000000000000000100000001000000400000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde1f77c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 7 7 10 0x30e26673a9e0b9ab70fa6e1d636e36ed5a9e1f572c5cddd14f6e42b4eb4dd6b1f51f73be36e3bec38efb570f9cf6e44dc73873cad182898eb72c0b73be51877d8730472c61c61ce7875cf44c44c75a6e35664c3970eb9e87d1f77547 (by decide +kernel))
-      (ab 8 8 15 0x3e6704ef9f1372c3877d29372bfa8e3a2040c999296acdca8ee8b0e0d5bbe73db9050b5639c2069b8e751dd15fd4f1dd0db9875ac36e61ddd08fb6e75abead843289839687901b3661c73a26d58735b710f1d6cd83ba864af1dd0a18f50c9463adb739eaf8774faabec3ab694a9e1ce5fc2fe4db0e36e1dec3ad61ab3960ad1bad38b99cb39e0b073bee77ce5b361f613672c56c16c3853ca36dddd57d3310b8af9461d6b9bba5fc6ac57df342e73c3ea8150c9f2c3808f3e5ab7750f14f34e57c6650cb9616e27d292842dc72ca339d131de129774dd51d81 (by decide +kernel))
-  have cg:aa (0x1000000000000000000000000000000000000000000100000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde1f77c5e6797ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 118
-      ch
-      (ab 7 9 13 0xd4861d0f1cd43e43e7d50cb9e9bb020d5a6661dd11dd02d51f1f6ee8dd21f61d5b036e61e0b56ddd1dd3ea6ea660d596a1e4ad094b561b739e2b7058792b50fbbae6a6ec0abe1814dc6047d5a94a56b030c5cd876045cc0af0f2f9c36c3a2615b43e1e5814dddd0775813529b9d615b26609b4dd1317f86dd10f2a264dce6b026a82845cdf93026a4eb37547 (by decide +kernel))
-  have cf:aa (0x1000000000000000000000000000000000000000000100000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde1f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 136
-      (ab 6 7 12 0x3bc6e8c56041de568dd3ac3a66e8c50999d337440c4ddd303a49bbbaaf8fa93766ce5a66568c56054f0e718727c998c509bbba3a6faad615a314774dd0ad1dd374eb51da9 (by decide +kernel))
-      cg
-  have ce:aa (0x1000000000000000000000000000000000000000000100000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      ci
-      cf
-  have cd:aa (0x1000000000000000000000000000000000000000000010000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf0f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 212
-      (ab 5 8 7 0x3ea1734a47453b61c30e53dd160cdd03baccae61d153d8337511 (by decide +kernel))
-      (ab 8 11 16 0x314af61d3b19b37e18e9158757c2be18e2bc8750361df560cdd4e4074d3b375471f33560c740c51c2e20d40c35466cc53adcf03550318e1e4519badbabe06a9bf70413e8f90ba063ee77c5adf318141ae995ee8877dd11d17053b375874e5cd09d9873066a9c153c3324ecc19a73540c1abe37e61cef4a419356c47d9b3066fcc101470b8af56da737e7789b3b44ec6655f19942e61c3b5cf60df537404da7611f3a626df757c2844ecaf936e78c99cf6fc1421e49da3e0af39e85d0356c75847dd33140ae509ded39834e4dd354432d390cb0674d1170573 (by decide +kernel))
-  have cc:aa (0x1000000000000000000000000000000000000000000020000001000000000400000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf1f77cdf6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 195
-      (ab 6 7 13 0xe6839a898fa9c140dcb51c6443a21daef9de998644e08e094f1e61740d5f1011d23742d4b9a1e0c55cc3a46ea266381d11d11f582d0f9368f95a374629b6998648dd07d1d23146e8f23227061740d3b2190ed70583 (by decide +kernel))
-      (ab 8 9 14 0xe686dc75ae61cd1ba314ef8a31cd6643065ccc71833ac60c7356b28e050c190331c7356b1831cd5aca385db739e87a7639a73ce99b71cd72c74ca30dd66cb98e0b06a380e69c13bf05a061de26cef9d6d5a8e0c88dd744324794e6942cc8a786e9daf9a060769cd37e7cd03266bf98e1dd3a46e86e879142779461ba284c88e8b9a1ba644e68f275b6e21e1f5382a3a060a1704b98749f210e6284da8e28e3c9d6e786384ed0f1de518e6847dcd7450385d5f (by decide +kernel))
-  have cb:aa (0x1000000000000000000000000000000000000000000020000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf1f77cdf6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 106
-      cc
-      (ab 6 7 8 0xb58e6abe0e6abeeeb0e1dea3839ec38d4a8e1f6afbba6383baaf873ddd4ece91ba3826a5830fb30619b1c161d3b1c160cdd744ed (by decide +kernel))
-  have ca:aa (0x1000000000000000000000000000000000000000000020000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf1f77cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 148
-      (ab 7 8 14 0xe09a91cd1cd66c1f73a63ee77c53dd328dab3bc3821c16fdcd3a677cd4b5675a8e07786fd0cae67d95e3ba29ee99463ad5f1a95adb7086d472bc6dccd8cdae6638db8e69a966c18eb9abe3ea5cd473adcf1d11c1353068e0c323826a5f561c44c44caf21e39e759a960cdd (by decide +kernel))
-      cb
-  have bz:aa (0x1000000000000000000000000000000000000000000020000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf1f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 5 8 9 0x1cd39e6196b1cf0eeb6e73c1e4eb7355f3067c8e69a91cd35239a6a5cf3ad29 (by decide +kernel))
-      ca
-  have bx:aa (0x1000000000000000000000000000000000000000000080000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf3f77cde6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 191
-      (ab 7 7 9 0xdd18a8887d5ab1f36fced40c3ea28e6a8df9da778fb026cd51da77b369989489988f94640dcd0dc8dd28c8f8d58dd39b0f9da1292226ebea9d8814dfbbe2e64cdb73563ea1c14cdd10fa9badfbe67345cc2e63bea39ba315f573ceb (by decide +kernel))
-      (ab 7 8 13 0x13660dcf396768889d173439610135494be6fb8948f29dd664252774af7cc3b4f29dd09498a75b56d388f8ef0f2a3e77d3b0c8b4e759290889ba794e69dd665b70c8bba1dd39a322768809915ad1f1de6a9290e99dd2bc51a770b8ee90f90151c3b58310f0e0b0640503354948c8a7618a75b9eb98808769112521d31d64cd29734ef0a387d4eb6ac999830fb3ea864ed4a42b5116454f (by decide +kernel))
-  have bw:aa (0x1000000000000000000000000000000000000000000080000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf3f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 155
-      (ab 6 8 11 0x70482cdb9f24441cd2bddf0f96de1f1111112b5f54cc66cc19ab0ee9bf5cca7866cf919b87dcd7cc66cc194f85c37eb994f73c88a060f2136ee9bf0e095ef98834fabbed58735290eeb9a7cb6e2d62523e57373ceb (by decide +kernel))
-      bx
-  have bv:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf3f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 175
-      bw
-      (ab 7 8 13 0x72c62bbab98bf894ae63ba9b8b9b96e68948375f54dda90ed1f51cd18a73cfa9d63244cc6fce79ba3bced4a43526e8c544437e6a4ed1dd3a6628e88888898fb1d63bd291114ddbf73422231591129222e69a972c352888949113142064dddd735cf1cd1f56a5b75ad4f (by decide +kernel))
-  have bu:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf1f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 173
-      bz
-      bv
-  have bt:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47ddf0f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 172
-      cd
-      bu
-  have bs:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f77c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 176
-      ce
-      bt
-  have bq:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf47dde0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 162
-      cj
-      bs
-  have bp:aa (0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001,0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0):=by
-    exact ac 186
-      id
-      bq
-  exact bp
-theorem checked:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H3:=by
-  intro w c0 c348 support c154 c194 c134 c214 c144 c182 c166
-  change pt w
-  by_contra avoid
-  apply py w avoid
-  constructor
-  · intro x hx bit
-    have pv:∀ i:Fin 349,(0x1000000000000000000000000000000000000000000000000001000000000000000000000000000000000001:ℕ).testBit i.val=true->
-        i.val=0\/i.val=348\/i.val=144:=by decide +kernel
-    rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using bit) with eq | eq | eq
-    · simpa [show x=0 from eq] using c0
-    · simpa [show x=348 from eq] using c348
-    · simpa [show x=144 from eq] using c144
-  · intro x hx bit
-    have pv:∀ i:Fin 349,(0x799e0f33c1e6783ccf0799e0f33c1e67c3ccf479de0f73c5e6787ccf0799e0f33c1e6783ccf0799e0f33c0:ℕ).testBit i.val=true->
-        i.val=154\/i.val=194\/i.val=134\/i.val=214\/
-        i.val=182\/i.val=166\/
-        (0 < i.val/\i.val < 348/\(52286:ℕ).testBit (i.val%19)=false):=by
-      decide +kernel
-    rcases pv ⟨x,hx⟩ (by simpa [ai,Bit] using bit) with eq | eq | eq | eq | eq | eq | ⟨pos,lt,off⟩
-    · simpa [show x=154 from eq] using c154
-    · simpa [show x=194 from eq] using c194
-    · simpa [show x=134 from eq] using c134
-    · simpa [show x=214 from eq] using c214
-    · simpa [show x=182 from eq] using c182
-    · simpa [show x=166 from eq] using c166
-    · cases h:w x with
-      | false=>rfl
-      | true=>exact Bool.noConfusion ((support x pos lt h).symm.trans off)
-end OMA.Green14Board52286CaseH3
-theorem ax:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.H3:=OMA.Green14Board52286CaseH3.checked
-end OMACombCase3
-theorem OMA.solution:OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1.H1:=
-  OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1_H1_R1.main OMACombCase1.az OMACombCase2.ay OMACombCase3.ax
+private theorem replayRB (P : List SearchState → Prop) (root : P (seedInitial base decisionsRB))
+    (keep : ∀ n code stack, P stack → P (run n code stack)) : P [] := by
+  let s0 := seedInitial base decisionsRB
+  let s1 := df 5 0x450200a09b81005096c080608930403861d34df0ee741913694442e920d643309349994180ec1e36a4d5eb6561b914cc3cd000
+  have h1 : P s1 := pe keep (by decide +kernel : rp 2048 0xace2f9f3a673f32b2fc49dfb0228313cdb33e812986e3162c1624c94b00448842959a28ee3b8890045c73e41615eba39f239e1f3faead901be937eb6f0819338600f93ded09743e404a25c4546921b24da23a7d8c8d6b89be72064628df8ebc8168b5527888e201ecc1c26af5de7cc0004c58c400c9ef2f3c3dbe774a5628ae0b881e72802b105304d26034a8c62e56f33c767ec49db687878c591b873f32b36415a80a5f0f05c64703a9bb319354498c6280430d5400747612259d812a50a4801e044b1b79289e0ae087df5f8c9d581e74560556287c6c51afc9e4471788aec808e7313401476dac126c3030ed7ec00b8214bd78a50b5715e60fb7293de2b6e71ca666ca2831d6b5d0af3e017a3e974019e5ad72343dcae0b726407000b28bbbe0e15a91c6e21ec8d08d363ea8c51a6b89237578481dd1a893dc1e3093619e09768e3fe943a25eacd81a2dca594e9d8e743911d59fd93d910067b91044de875d3e853c489ffacc03f78c1919cec4fe766663ef8e46052b9c69a0481746f3b3224f6412be8b9f3d6048eb348e907d245996b5180cf62b2733393f9da0b2a6029e076243be460f185a612ef5916228a1e85cc3f9a9745e33076bcaf0b0b63e40d43615ce11a2262ac968a2020ecdf1d610d4b456ded95a5c8898ab00c8fb180c434d54b154eb816ad5807b5955b00a52e4e6df3a1880ed74d05a79a22e8d5bc65c4a5db584294805f112383b42e6426564f5c5b39c219867466ee043c133ca5d0db9c1cc2d17cc5b4e1d3a718836dd95bcd8a2c0f703aa11c3656ad391c1613959ce565c094c30218eac25050d59b325871042e82c72002c891cae4652c155aea442184c9779c744478e950027c1b964f9c1f174662b91b5174a0845b093705d17f5c604a36c33616cec5c714222c599db68434e48c0b9d9f316dfe9724c960b6cb4845d6d54722c2b042653635e48f0663b3342846a8e03f9b4f6eacf7653aedc8cc788a3e308170090b0cf9b0df78ab6e0a1a9122f58a2c74692a263c4a7f375a894c5ce2e9682e36e99870e878c8cfa412c058b9458d6e5ba225530a662980e30c889574c438b31197c1a5b1bb0b0126cf5287e23181facb2d6401ed66c11380d2d223e2f2ca1318956db62a1c028bf1d5001b9901770b6f4cc78d5e82b3719225b31f65d488e58516c918c268fc1a5c6398176d487034809cba934a95b0c44f6bef705904fac12a726a45d95f329615c84a22469f3b11b5f4ca789f279c1dc5a54d3ac084d8486da40ee6254cda45db58266559ee3b19de3a0912f27893318d02d69158484ccab3dfacd79a52d9189de2e2f2d333389f04ccf7c395099df02787774fcec7bd6ed7135df3903b5a4133bfcc286bda09340bd604edf54d2795e2796bc638400e8fa2db493c9911170e516ef028bf2ea1f61003076c91b509c62f11556918377946c7261b3200ab68cc7cead67b02258858db5a98c4be98743f8e2398171c47302332c8c6f9401945b9635e16218df22123b18efd60adca227a55db1cfaad2759d95196a77e648deab434b34f747845a739003da122075c96ca42649a5371dbb5e579d5d0d939ec8f98234ea52553200e998e76655aad807901cf3c0d428a42875ac071805c2d4ad42ef8fb1ca6fcf2992d060e506858ae92e3d0bcd8904a212b3d129d494ad7182978b75ce4b441b954c27d91c67bb91aacfd9f894777936ba6eca5c0bbab84e44414e86804ec4214acef74e11d75b53ae462ad38d6766a3a321c06d2d729613914382ca7057178782b7560148595c7acad112f37e64aa763343af9ef13cf5d391dcc9ef11d9ae4f5c7aad36313f254f6c8f578d84d788a156a3f3a0d9e87aa8b94b50373a9105da52e474bc9ae8f1ac7d4ed10c86b93176b1f1bf3a0db2d6d014d151bb1131891b2462ebbd6d6871aae5ac1650ed2e7ed4fcb2c288c448bb9912b1b910e9f406e68874ac8806dc7ba1b96881fe6582fc8ef9ed996e6cbc61dc02b6367b4eb83dd3a1c979586ab62ccb s0 = s1) root
+  let s2 := df 9 0x2281005054c080304b00401c3560200e2138100e14e808070c1e040387568201c4180fa5a280e87c626a1b920d64330934ad0f1d09cac5829914cc389000
+  have h2 : P s2 := pe keep (by decide +kernel : rp 2048 0xc73ec07bd74040b85d08c52e4c9d0f9a63ff5b869a52a78b82c3e5d2dcc8084bfa98c196b1c948014b50ee6b0dc94876bced725368451683bb4d47172676dbe39f6e50fe5df62d7613a001d741a9045ea9b3648d1cd91611a0e394b8edd6168d2e11d60009a2da01e5c4a46d047299d61a12760a52ead3199452e117a90250471646db3ec3c797455b28a501aeee593b2c8234ae8c0a299bbec362b71a564f944e817e99e83441a5c985e72d65b94994515b0aa70edf8a984d7143cfbb2cfa5c8016456314240246e61e0aa5d1b96a9bea70703b6d2e72001abcb2eb5feb8008200226988202a4741ae9127d5a853363565431e6744857404ca48e828e7a089542eee8e9e400c88d2c03d1cd625726810edb52159165962cc34b22ea64b322c64cd27692469151e97a61908c46cfbf9814646aade7a23f983000bf4e91c4cc55195206e24698a05fa61e32a7b0d2a401abc489f4eb6d00a1b9dad5820b2cccf14b90e7f66654da1828343d7c9c7c76977412a66b01b014ae402cbac5c1960ba2e83a01e708367b4002405b6da2a1ce6d09be001da35c447db6097d6d49120002d5971c19e8401b35cf2cadb527491ae99d0aa89802b5d883a9b1f4a5a7ee57e1ed6ee8bd4352d3143edc5a3513512da873e45ae3100eda35989855b1eae63d0c31d8cc520850aba3ae08474b6e593b10f7a94b402d942693b5c4810b375b911d296424a0c876569af5c62b8171ba0b955172e18d075206d3a059506dd5e3221076bf40138d66bb792b591ce945b6c03d888ecdaa58c859a2d5602e638d430955b19c19a474b10ea6736da05843ab44e7a528e304be3e6db635085c609da2c06945873a60d8f67c09ebc3a422171a4caeaa224c4b283847388a1d5b1a8e5da228e859c51980574be65ea0d23e2bf7aa2c8ad92c1609f21bbc82406a8e56485c635e361916e0f5c2ea621b31899c35e00e359ca21a1cce122da375335d28411ba01621c6e4b0d7857662501ec14c331ef616a3880475fa080a6c7cb1dbc935202d64fc3434a8010013c2ddd28879c9e880faa00b54f193dd71a679c747109b1c2cf53efd65e58272acf1cec2a0b94e75f5c6e3f8e7408911ca3e54724cc0040c9585622008f995c42345b71de1e216c5c35d4fa3a42376eec9013c692a539b03ba39eb9321b870120047220adb6242f86b8c739885830215984814a2abb922cc2f62aa45ac886833de1e2168a59985285be0ed0a0d403ac99f87696e94d0549e9cb301ebc66c2c13e37d3b739646e018d11b710ce4290a3e2cf8eb1a3128493905b12989634269c1931e7a290c87868de683eb04f052724067d1322f8a813c78d264490c5a1b220313b8a27204f849e21887865916fd96cce423e24310eacf4a3e4277052ce116c99d272bd5c7a6506d9e25c0d816978db31acc04f95aa174e1038146e318802097871d378d4f4d83202cd581678b0581b209f259810a36525e1cc01eaf86185df7656d004bbc8b71012c0024b9bc402d847606f2bc2cbb120ab9d0962c6a1e7c4946c06cd8182086aee1a45e231ef686fd0c3b5d904571abb26c88e3457db355b0399a690cb05b8a6c9f355aed3b26c8004ed855cc63658826a9413f4c8aafd41d564ded695b92024514a511b942497513b83325fe80ca4488e4830ee8cc1d7214aad32e51df381b919678131f23d6177ebf031a440dedadb2bc52b36301a444eccf1ae99868bc52ca4b93ae9a7d72034133aeb61600b0bd5c16cce42b8d3b3e4621e1e0718e441126149b0cf0039d75ab3cb66c62c567de8944c189bcc1723772c0ce8ce6c008b1b76b00a8dddc09ba2469e1e02ec420d80e946b099a646391100d2373111b21c84886e70e66dd3e93a5044f0e48c6e6496033d28d2c87328b422b8d373900ffdcc819756a3499e96cea52a3346a83e704291c2e954f647bf593710bcc87b2700428f3f0e4630dea3911d285ce93710f8d4e57878c9b712039b451c754e4226026e20d5e25d2844eb3d7ae3e s1 = s2) h1
+  let s3 := df 8 0x8a040141530200c12c010070cee080588930402c56f8201a33e8100f1dccc839940c0fc7c220da8960ab1a86e483590cc24d3e4e80a7d37d26775829914cc4cb000
+  have h3 : P s3 := pe keep (by decide +kernel : rp 2048 0x11b78c5aa9ed5062c52c110d746c7165958a66a7d77a70e9416e280cc84617c4739d989682667a14a7d6bb2001f565a7336b2203a48fcda014660073dbad5113646b16dde9e36f5e44eb805f3925213c46f2b022e086258905571d143aa730bfb87cc079873e2ca5acc7144fb43b2e4bc0b40353022499e9dfdb2e421a091612968a9b9df539885c54b8f5c479d2212aa94afd808170188abe6549a4514ba0838520d994a92a4f690715a44e745b4a3b83eb6252c87880452ae2a66b0e0016639844ef6f30db8c2a263a753b72ab623595b0b95343e43141aa8ccf548359d6234185b5c5f8d202ecaab17886b321f3a06ba295214e8c63113ec8bbeccdc74554f269a516de51178c0b2c533a9b6fc451ede2d0765af72acef25529c328ad7c8ef8f17b5f9e6106cd30a18d544577596b9d9900a766441018dacb0c7fa5400c6356d0c865ec86130a1a6af3856ba255192780d71451bc0d38128566f9c931ef422709a491b87644aa803e21dae82c38d80e83d17902c15298400753903c817ce0035960014b1f1a52e00a49748403b901c99351a52887a51cb2682b7c4a727aa50be72ad6bc69c88a48070436f3de4c9ff64bc28172fa98a5c888f14a1057076605f1529c2aeef78a58a5115017d6ba8a7b445ccfc603def80b5cca294a6fbc549427801dc482a8f3c73ecfa035fc5284a948023a38eaf14b9720177b9c2b48038c410282b13767d88fc77d0f3890b1908192ce001304ae41f437348420326a30f17a7582cbf9d3776946aefceda4f169a8f9280a201d906c4b49857621a00ec59b2c9d7928a667a33ce769456ab76c65aa33284f00a7dc36644193242c16863ba06e509d92c25dc721f4a13870417f55cea58cee9001c9813018cd9bf54fd80056e4404cbefad16659da5511bec8f28f213ab0015f32d17c9450eb6469d4a27570b9f323947b8fc114b6a1c23cd463cb5e84cfa35c5b13c50580d74a9169da807e9da03e9da95901d685da949d14e948b9370406c502c7c182ecb80a9583e5e3605c1b9500bd2a7c52a6b206d067de6c6e6b2d673298c29be760396c7cc9f2d0a35e8442666d8d8417f06668df37aa6ee3e6358161f24b6d969315d8741851294ac50b503d009972a9c094d384bf97f3365410b8462e6263cf5f5f4db007b49905220fc698a556cc0102415542d2c6bad3567a146f49e3219b04a80dce4245db9dc461e99aa650973042162940327510058c51af1b0a37a1ee8ded4f190ccebc2024a48002b96c5acdf271bc6594616acf4891b89493048a5dd8c4b3640196af8ddc8dea8a5059c45b8dd8b0fda5b1201c0bf2c2603c8896a07a102e416678a2cca3c3daaa4e750f4c0020f3e7c094e11422d408d45e2952171552ec346b91259b02ca39e93a115b62d5512234a566cc5aa6a8deb8d03318ca3f8c0ebc51b870a9f1d63535f960392e0715cc72e49494304b8019a9da4e81745840feaf4b80052282e4a5a08d645b9362492221e4f5122a08a58c8ce64cb05cb54eb29dba5e9d971a895de58d70505cd3561948825f4ed4f36b8a519f8c002448d82069d6d4414a980af7aa76a205b0eb4405fd816168ad52919a6839a98a37f2205436392d5c37984a603666ad7cdd39bb295214036db6e70eb4405fd8178f9eb59cb8245a2b1a7dea0e5172f98ae6cf528d840bb74c2603a2d8650c16d77db9076e88a637373b500b98989b9cda491c006b71a69436a639094375e407839af264df55474a60373d5fb696676878b5c00e7f43801ea649281a0586da35c1fd6c2e142c75c0658a2260b014186a50807a9499d16e729490339d84408278b6dd0e5511734a3d282f6ad603a1860257cfedcb05e366856718a5d8f04218f9eeb05d9115302df425e4ec9a8397eb62ecca012016b631f51054b10801d976e5a194cee971b1bc0dae6a97eb496b801ca00ec1726613e9f5605d6d4fc04a5c88f049d89054094009295b300239898170b06386b49262bc1e0b6d28681abf1e6db7125 s2 = s3) h2
+  let s4 := df 9 0x114080282a6040182640201019f0100810ac08048ab604024681020123bbc100d216ae66fba5f8b06a1b920d64330934ef812d8ac7c6429914cc349000
+  have h4 : P s4 := pe keep (by decide +kernel : rp 2048 0x2474f57de72078f71e00f782ae8f01423f32975d224111202707194552d7041e4ad73894158896e658f3533ae313daee7a8f7923108ac7744e48f17ae0229ea8b45f7d18c3633f181719852a2c5a417df215c1e51e54fad742390370b9ae83a2334df11eda8de31742fa6e682b61ef6f8b369bec1e1b6e8c7cb4765b92484dce87f64b1c82505b032ad4d8f1617d77c66c6fd2ec6d3bee6c0b3625f514aecca2d2e9dd9c31e7fb383237d9b5c3d51aeb2d8312e8c7cb36aa56b8f355b7de030e05bf5997b5a295c46d32774b6d210b8373e55b02a64605c99e11972b93ad5f3b2fc605b9db82060b00382f1b418d6d59efce4d534286f928dcda886ad715c4d49eed0e2c20400171904768696224f7ecc478f65031401d6958d5a52356b62d654a6e7a480749ae214acf667086086e402ac73940e1b8e22d8a016bdbe425bea9dbe5d717e30be776339233e484883b347167171af45808b7538a50df5fdc6a7b900a50b8e26e0f66a58f559cd8869d8c938cc4075217cf58ea1d7aa050337204555f58b6449dd8966c0bf4d2946c26032f6678b2011b79d03c1573c887aac548e193529afbcbaa09c66636a052cc8f62dae4d2cab500abb386d02e66397cda054f205a1e28072eb0fbac3d93da9b92bc111f20a25b360b3f56aa661319fb303c9c662fad8c727d099f27dfdf25fa45b1522324536d19fbd4e1cd02e69537a2398c1d9105c947d98ca205a55e5acf69c619803512d19c71bb412e8d2f2ecb02896416789003cc055452c7820cbb1bef2c0b098ceabeb296b2200b3492971cfab8f71dd18c63d6311af21c91181df56a80b9f33656add8971cca1940613a4f6ff587b3125e1e5cd560587b5b791af129be4a9c7e02a9210c4b2db7ef6470a4324f515fa522eb1f6cf2a80a445cf06493d6ddb6522c4b01c37659b961e51be21d08c756a785c8accc6b2f2fa6140e62098a6b9338c694245b5112e8b727b0c107515fddf402e7e44763278b760468a45cfbaacc4c621356360c013141e5f9839f11a00103a65e8d6134a0f3655793bc66f46729c9119150167017e5eb8701a35497a48c882fb139171842c11d9d0f7a03c2ffecac7d452bf48b8eec1c91dd81bbda343e5940b128d7e0c1765e37052ec31e4a5b203403df3686b72c764f61abf194a6915b4549160d7c88d7a2d643147035c0a118c4e392c0c9e545d1b4a438ab743ead010e3f1ccca0d69514a9e2eaa2b24742b75909125db5b2b2d169580b34070092720721b6d88ced6eed91af5c297a6e1d12b221130915b698f304057ec55a2b1f328979199eaa9db5330a8d021b68d7988452946697961366c836adb7deb5dbb694706304cb77ecdb559e334a194019c1f109c7b07011a6b7c23ca4b40ed9147cf9ab476415ac9d86605be4f6811d90d0114ce308a259319bb120a451c9f4b6d57229980b7f6f906e2daacb561494459cf0e39019405daec717d371d97a1d06deac625e004510418c3f22dc3b09c3b6c5028b9002c98cf228aa44411db0f4dce5104e04e1c2dd8be400b2633e9f8b5e06cb50320a847a1f2eb332127bd02097272f1cbaf928e447a50049301e5489203edd6116507db74d4186d94a3916ce2d95863199ef4f1b08840e2e07f2da59e3417267b457446933186be330383c8e01c7251cf62197000cf278dc38a11cb172b5a8a406b4d667e348022c98e8c0e961b31b28c040009c5bc6fa6f5a50b5e00c0aa6ae2b94851c93e1d541faf39501772c9336134fbcd9c5d57d791745abd52966c02f9c92909e237147655a929e82cc87cf91ad74edc31803ae848b5045a94111938e111044ca3da23caef9009051b01d0d38bb0b7028824ef0013b28e9916e2de23e5ce16f9002c98cf228aa44efef5885400482dc9006b48e33e9d16121c440744173122a2b82b45234b01a1ce6c5190c06f99b39c0e686b8ad118207666fbc45adda73aa28688b8c3584d46e877e741c226ac8b41e37881b4e694f621cfd0e3e2dc501190a07464f7e261e8e3a02999e95517b4d s3 = s4) h3
+  let s5 := df 9 0x450200a0a9810060990080406770402c481020182b70100c19cc08060eb504040b3b1d0c0887c1b5f87c58350dc906b219849a5aa50d4507337204776429914cc40c000
+  have h5 : P s5 := pe keep (by decide +kernel : rp 2048 0x1c691172eb3a285d903c8c50148ad1cfb9f225109f64b6bd614f9d21d0d84c065eabaec7043aecb5c451d20bae14b0061a19ee4c6799165fd18b9c19d81150243e22dcfd64bccabd005e559c451637de0e4d8f47484c4df79327e383ec8e21975174ce9cc09a4bd9c8231b1c60b1e3947a5a01e5c4017486a8e3ccac0796836458219b0232dc079fbd0863ce6f8bc770a44030d0d1b92d9b2a9ef1178dc9206abd69b940bbe21f8e1b200b95d90580e2479813ab367e6cd812684a5a09a2333a6445ddb092090cf276e776752412998046aa128af0b52a4a9713ab302566ef150334fcfc795c1615ec7676f96ba5d4b5ca57ec605fdd178d91acef8135df54063c1ada1668ea8dd14beeec32845c73d1a284d08b95965a2920a64c6017c9d5c45b8325b93bc693b4e458a845caffaea5c171ba97068bc8752e880df67d9379d35d0ea7c634b3b0a2110ec1ce0e6672900b4385ebce8f1c6d2b78382ce9bb6ec2215b244db5ab7ce86469a9f052d9fd0816c52b8b90580c25452d5255688aac168e22c25d8374fb44a2e16cc02e8a8b85d99f9ba331f30af71b2c115d5a295fb9014522762de2952b3c592309a52e039d13771a29623c845b746e4899db852d16bd09051f98a47fd4f83cc459eaa1fc6912d6f46f8e6f6e8a50e38129c9881edaf881c8deb5995b48dfa7d82ba1f3cf78d8a4776f405e8a573345002b1214ba113d92a5a31022eaaf3158b559e67fd3da6f44b2751c8f2e28a510b7cea98269b67ef14ae29dfbca7a292d25dfecfd9f63ef514a990c98d07d91b91aab21a2002bec29f6073ee11336e7a03322a8cc5f78d02d6a7b9fda886af9c5ded6408f2ccd105af437d322ab601ea7ee87296bde8d53246d040de36a33604701c3d55ce22cfb6cfbbed7c2dcb0cc099058b403f5c011c8819f6b00112c804c7216d158a14b4ed5246cf9df467e35efa256c7b20b45ddedf4ffa8cd9ec084af455982066e49359efed6a1ecac0f63c23dc59ecdf107a1b6cc5631536ae946d0f437fd3daf6cd2b6ad1316fa743da056097e8ee763decc5923395a57d183ad4f23512a0f79da9f518c4aa28258070d23d46bc75c63d0dc40f625ecacc40b2e3f14216333e8065ad8d804e3cec0015b4888fd9446a20575805183aba0b77e7ec2aa4350dac1584690936066788f24729f462014ce6efc9fdfcc2889f6511233bf15226267dfecd8c1818cf4fdd231fa85bb12cfa5cd11a59835ddc879a0b320233db52b9b71199f045de752be41b0fac6558c4c0fcb3a0ab9a4b61fb2db4c6ac956e2144076dcbb6804ac653631d85be19a7209a0b5fa63a9f8866e553b575a52231f2f1f3089a896c30c835a03f6eb05bba80e3dcd84c89bc1de43bf01f6825139f2e49400a6dd7c43ee91fcec44b3a75a90170a3d885de6b7da122353b847bc1b05f383ccdbe5e2fb9319c4a0aa3d5e6508bbf2f7a40458e6c27ec8de7299e3b58ce76688289f6b5c0ca42c584ea634df2d70982513b02eebcb463682bdea42b1282eabb6bceb4a9f17a3c07aef9d81510885f9303497decd964b5d3bba5f008f19bc099f09212b544a8038dce430d2409a47faefa1aa2010c0c6698a720782104f08fd3ea4259813a1d4f47ec49e7a91599ce0cecd3cf5202ece8a02b49c3e33e7e0aaecd545df413faa7e2d365203a202b1ef7e609dada181ec797bb8b2bd9911e0cd47a9138d888c62de71f7d89e884d0bcf171aaf11a59847a9b36558ba5ac0fdea9ccc197b14df4523963d6c9ea454889e8f5e27453c7664962eb0e10bcee8f51c12b32ee002221a5ac33585bef52776a8e908f86e539598014f717532c4ec03310158858c749a89f20b7288272f46a81c534af33c731bd62dc60df1140444108a43a0c88c6dce20726c8c4477d08f116410f679436f102984784044f7170df4eb33864291b3f587bd954e8c7398c5c42ea8229cf1a0d856e40d60c790eb70f91c808fafb5dbdd3df986182e33664146e73ac0a390c626c351e8f1d6af00047 s4 = s5) h4
+  let s6 := df 7 0x2281005054c080304e004024360820142398100a193608068e6d3aa7574c858350dc906b219849a4db98e8c17029914cc348000
+  have h6 : P s6 := pe keep (by decide +kernel : rp 2048 0x4791f04a84945867c68403258896493503b2800567aeeaeb1adb363a13e476f9f450d867388aee654d37333d70a25978f2b20b365528ab592b5ebf0327c819f42ee6e4fd09064ba29602cd945ba220b003085982acbc8b45e8ab6813d871156b9e757d104e351245e02c73538f11a97ce964ccf7c67dcc8cc918e1d09656110480e8cea9334258835d27a67f548b2be0b161265d73274eb4884c2a528c532bc8277ab3ea1a456dc6245866bd9c809c40dc717ecf8e77cbaf4d075764156faa80bba334d8f155b23d5ebb19f38ad3b03b00880f9236b9df790bf54d02a5c4848ecd973c85e23279770d4e2364505c4821d8c99dfacf9dd541e0b56dee4414229283c0666f406459813a1e39c44695d194b6461a6e68650309064b8c79c1a2e2a20864173f7c623ac4a446b614d0d62b6d911a1fec6602b6eef5fdb60509d010d6b14840af720b8360ad95e42142d9987308cb17e7f8b200d3d8c37e40abbd91993a88f6f0b9d3419f428e8c11c05d943dc3b696acced145a5aa0cfb43714f3e56c39caa71d58c5e10962c5716255890f00b73e683602eecaea5ac0faaec99b6514ae6c2ba810af4b905ba9b88cb5714b4ef9e03ca1e3755fd79914544491663c1546f55017b44491b6e34c90997474d9cd363b44818f01e42b625469685686cc0ee4b032e59532005344aa20814580de57ef38324561e9d5d959800b207333d84e6115b131724027bce236bd9f2064881f39b202793f4255b0698282e80a39052e846fb47e4b9fb23c4d67abbcb82c2f562c708c0d2af642da22b4be21f832159345520828dd0e31be62ad3f7e6b6860491f4604cb48c1b7cbdc963f9dc4d581fa32e58143bf65665e868716236d145a66e8db451f465cb04f95d4e92f3e6206563e363d046d5726dd3920615eb644525aa4f2470c5d2acd995ac8e8641085599d4e4ccb70b96d5d98cec29f5fad530ac618f29f307b7d78e06e283c93872ca6456c494b56e9762ca3be760166beab166017ccf64e754e3026831d1cec2e115dc25cc61c0f2718473a5905e1452966e2e02f6a16384606e52571472352d46fb847af76881638f66798460448ada8850805fc03b631b3296838c7f717e366c85ce0907d7eda122f7911003ef07a9d10097070b3da63afa06c3c755c23c4cf5aba456c7ceb1a7796102da32a03100883f7f8b3c9eec225e087ea8081aa348e0320eebb85c89c01da8161c83d510ddae44373161f89ab6607ed1bef0979758b31d5b713cd1c8e6fc7ee2e2851d5c5681905971b96ecc6811329a1e5aa2cb21b9239e9731847c3efe349ebb621b7cb8a37cf9ce3688479d474094533ee8e98cc4e1c28991b42945df8ad5ad9b8c61d0a1038e93b56fd1e2f4603235d5738b9813a1917db3de588ccc4aab92975b1952b5910a52c01c4fdd7c7fd0c642ce2990fb6bf62d0df4b9c477c909c3593e2550b7199e57057422205a9f7a241990e422c0f7038588c891b0ca7d322b6270ad9e2297032d1488acc5bd97179d0baf2669756bd3919ee5692c082d11ce42488cc428eca5c4a6b23e9972d53f307f46ee129a97a6c1301d00042e76ca4b22bc802f8133ec0c2a0d981a9d7a971001ce481e48ca7c322472454b19aab3cd61109c926302c552dc72f395af3f3aade3a2eee3d8e156985b22b428929348310bbf9d100494b0b6f1da8b1f338200c30a2f1df368045931debe9e6389d895ef66076ceba3d1eb3334303d3ed4125c10584903956899ab3af305c79956bb3193c005174b03c7c2e994c8f3e7a28a570461d859c3584d4de1a8605c63b0a4b0403eafd8c35f0a36a4473ef27f6da1f8e80f62029d960655bb589bbfa6689999e9503d8f6c02dc6b2824e48b5d4405dcf311c72009b39872c716fdd1fa70d8211655027c9229a7340c09c406ab535b30b54e08c42ec9b085e604ca6e755abc161d85ac4f43434a5d90e8cce2407505dedb6d98f03f1c1654d07ec43f5a5803ecab15de359c1 s5 = s6) h5
+  let s7 := df 8 0x450200a0a9810060974080606fc04030432020182ca0100c1c88080610e860b8190b06a1b920d6433093444941f0c8fc5d29914cc309000
+  have h7 : P s7 := pe keep (by decide +kernel : rp 2048 0x17a89c385e37559be740436c52e002249971297047b18df038b3c63d1c20b818d883f46a96f80acb4f3a8aa3e47d506e57838000d514971ac40563fa10dd5652c7399162348dc80b63e0876410b093701119b96502d2eb71abe45a99f20a10a0c67ef216b75962d26064001b23928e5c7381901829ebf8d6c8802c3ad79fbb3840cb8ed7f3aae2599ec89b211ca3e391d098e58e76c0c31e101ceccf2d8b7de0886147c08595dce7bf3020aed2ef333979633cacf513e664d46ac6ad31247db0849795c514ac17ed0d1b3ec36253459bedeb6455234de2dd0973135d98452200a5296200a2a69b01172443251fc5055f2ade3ac24dff6b21400863d1cbed935b9880cca0755a5d988d9f4b814d16bd714cd2b721a68d62966c926d86a126d91dddfabad61b9099d17f8f7028ce74ae884badc2f6e6b56894a90059cd0c0e72464d8efe609ffb18ec1d560a5f4a25ad5a067dcc2348b558985fa1b63221219817b33b604b3445943ad075c5c325a1154e3124f166570b58c721c77e3d78685b72fa60dcd65712645b7f63d71a0eb64581ef6d978163ec348a26fab022f595635c699a4780e058bb8e463e7ab5d87ecfb43af98314752e5064fc74e09a5c8226884dcda96725c939915df2cbc3312015973b8f9891ebc64dbd613340ab30b0d849d148391da27347bcef94d9933f636152a217754d174246a42ee52a883c0c4944259e76254021a0f1381475adf4d2c08186a52ec8bf106ae1d07e328e5717655511c245db5603335de299d073e66bec5d65ed993ca03625af928396c63802aa48e1c88fb43349abe6bee328fa70d87b22c5110ea63665399c135e93b335c24118e74ba26c2126675c5702780c9c65c1bceec011507a748b2b8902044264079c096b092f6976d5d305d704a942333cafa710ee7988226e774eca44a66b09af421235a2445d3a028c48ad2cac867ea9b3903eb47b228af12c10e524c9a121aacf81c92c12ef2e4ddf121346e2238e7446a3120b1deae97695a47e88e324dbe0ed4a1b56d292dd16c88e5e1fc5ebe6b6a3d8c325f0971f566596558e79870cbdce86e1829f3240560150e033454252d3664b5e3e91a50159e4bb2ea59810e0d90b0c47c811d6d3e3af2dad775b228f574cc08706d238ab9c4d979dafbeb52120a77ec880eb78e280342d6843638c638e94a0021b726ea480d08786456efe406ad7c60dc4d29ef63aa57166d28e4bfd61a14d6a3aba448ed6d7ada21206887505b11f2d9c905eeb420d6fcf30353d165d273ef216d069604b41c67712953e222fc75a05870cb7f1aef3465c491cc428c802b71245bbac20ca14acfbf308f28613c440c6fae54d26274065ba421ef238fb53cc4d38896b9718c5b71cb6da066c26d256d5060df821ad5329e190729d867ced7439006a45d4cef9d0e329884866d5d16a98f662a9296186080d00194a207ccae401a8d9e2bce6a5b6ac6a1393e21eedddd1e2d0edf8ad097651c98bdb6518a0c13e8c9d988d18905775d45259c24336af2b3d01c15d159cd22d40cd02bd6285d9432b83e5d978480b54a40b8d7a0eeb769340ba4fb6564cac2789f5b5911491ca31c0a4c42cbd0c254527b27440eba595d6ed404d357d3caea6c5350d36a8a81d87741511481a408c4ca3f97ef19114b199a71216acbd8d240607294a62cc8c0ee295e5ac70945ccd111d99461a4ca0dab084920ec48a37b6d1233ae037364651d4d75e4b3a22003736ad99470dc52007c44851bce521c6561593221ad90ec43a2ecce0b0a5acf40758e297d0ec4a14b04321f34daaba352859b7304d7ae8d7f14b41cb1f782665a11d16973935085db423e4072531b4a121ad6e552b7a6063befb0d6aaf9fef357bc6a63972739002ce7c97063a12b976304e4d947c50836cc81e5e4900bfbc165d7cff79a1b4bbe0084cd27179859d582a49231a0e111d443c45816aea573a126f3d8dc7cf2924a12a2f1c9ba3420ac42192e838462d06c81a25e0ba12b2fde06ccc6325a004fdf9e3109247b942650 s6 = s7) h6
+  let s8 := df 7 0x114080282b00401c2560200e19381008123c08048afa0402877e2b5dc76531b920d64330934807d39a3c4e562c114cc2c9000
+  have h8 : P s8 := pe keep (by decide +kernel : rp 2048 0x5031663605fa79f17a929131b73686ab6c16d79781c2a2b7c81a5b922d0284019d1c0244c34a01519da7cb69f6033d8a95a85bda93ea0f340c10cc7b10440fcea7bd8398017f1ccaa68766bbe00487ae5eac048436a668483f2d2615ad1633a696a80bb10808d1b61b9aa5acfb8052964bb03508bba34d92ddcb4da99f6a39896b11b894d09d2b7ec8c46b4a184525772e4862e0509b72326912c8d4cac98a64739493b611175c472275254223ec4e66535f2188f72fa63ed7c38ae31f30462948c658701016e3360141148b502d6959bb852c23a99ca13302ba5e6f2907b67680699b5e7ef50ca219a12ebed001f6a7e5a4cf68f384252d1776d8ea1572854aa67dc46cb69250e3100476140db6d2d5722c9b4cbfda01a4c3c789052b1443be8c295d00899b5adcd6aec33613a08b14a1333d886c9d4add34fa21d924cc82ab79482d7230489cdb889650f4c695cb6263712c121271c402d059a35ee165c894d17532c88882bb3382ca83c64703cafc3b9b3c42445c662bab11ef2356aeb5a976c0b10c045c69542c7c985a98f4d9b7247a733138294c4bb84520e64de42d98badca0ced40c976c99ce8d06d5c72642e4b2539113313cc313932941a4cb93488674ea45f9352e8428a5b1b6468e72339ada113016afde4458ed99ef394884021cd170ae98b79c9cedc484cd5a73159d6ce49247cb426e0069263858031b786fd91ce7866c47b5320449836314cc37259a918a60265c08a35cebcc62334611b364ea68aa72488eb1966111d926db289d32741286bcf9954848a0082c475ba3343736a7d09ea984da7621b66d356c6d32b4f4cf483cadf92dc87694878b32c795bd689dcd624e72c17186392e66d7798993a210b67325b3251158124baa21956016cfa616a2d1c8d80c271a6e91ae6443901d297cce81ec0e99fa9a7615d10cbd307b95f3944730b29718b6d5b2d497700ee64178d406464bf9c38480bb4b4069a85ba17eb5011724596a62d94a9939818e30566f273090630b6bb984bb236c43e2b8cd6e983aec09e4e83c461e784cee1dd2819d15395b923b88e7896806720516a66505cb9e83b9dfdc52ab92093e6cdd5b0d8df4d33e2099239d6a673832a53bb0cbadc4ca27a0762e711b6a652f584254e52fb4e087132be863e94b95c532e71be2d1da994d61759de4558a9a999e80ca9aa0869d0c05b10a54b817f7e0097027929681385e4d25df9651dde70567f462d4cd542ea511de09478cb95c404a9e9a6dbad2d66862dca6b0b3d4d16197552156462142b9d19642866080c979e3cad1ba1baccc5f2f6d4b12909c439c8144942e268340a90b77ec88566d5700637c8103747280edccaa125a274c46268138a52348d6091cfbb9ae27dc8f830187e91b10c4800bea0f91128bbe580dd8e12fc6ced6e394062cc5c8ef82b14d1204b351ceb840c8216128456247919e6a94e7cfd7ce2477390ca513b8212f2472e4dcd23a42761b98356a321ef96a05318e3a019ed9a141a24e72812b9c35751e3738723be28e7590240356edcfcb84fb02440ea7de4d6fb3c7750f1a483c059978d7727ef383b77cbf67c59c8b67dcc7fb850be6029ef56a58e5018bdece52a68322d113c011891f6c2e3ca25b02e6aea390ddea48ce5310e16e51e4e9a0451cde8d02a1ab04b4f9d2bb76b23848378d81cc153776233f08ea5477219f1e25eb01a53d3099ea531c4d4ab2e872b20a39c5ada5c9940350383f1259b129f53782e3d1dd670b566ad7d68078194b4cfd3eba246a539e8ae4939030e016ea804b6638bbf3b534d2a6f05857ac9090ce19d81a2fc61c2d1b4d5b0b10e7252c54ba0a0314f43c8717a2d3ee0ce9ec7a0b067e344e4e0ee0984e33114161ca25ce20ba960c1b73028f717685fb432743795213f1a370da52ec8f2f5779d987335782524848aa8ddd201b56af21091689ea9085467ac036c682cb8573be72442ef5ce319d6c2eeec8347053d4d0e22bba5b9961ce4a6373cbacdecc39d6ee8698c882259ce6 s7 = s8) h7
+  let s9 := df 9 0x114080282b00401c23b020121bc8100b11dc08070a7c040386690201c3b0010122240a26aa64a11e963e974c1442b14c6e483590cc24d4c5cac89943138c0691f1dcf23b2c114cc4cf000
+  have h9 : P s9 := pe keep (by decide +kernel : rp 2048 0x1034455ad16c02719dfdb80088aba2238afc45fd51075d5b1d6c796010d4fa9341d4e39360b8502b5ad5ce305d000d2c7796e35c58730c8fd711d54fa01f013e3e231067221659c505d2d73888dc84141d99944b59300cb2f75a1489442e2c4a4188c86398ec6188dce3922c1ae69a46d5333dd5cd4c9cf2211cd28c0062a9e22818df8c0c64a3885b3c488d34f40786c63e4f1b63c841d12863e5e3b11b02d6345c0bd4a9664642c6a3164b25837078d80bb881abc4ed92b81388512aebb645c5cccdf02438b4718889ad9911779d6c48d0bb09ef930f71c9c02f6720e0b0e6884d05cccb7d8c5d10ce0b8c47118e502317178a21c7f66e3711c33a4b439817738b280e8c623050b8e39383da9e72e400c31723723e6eaed6e69f61582132947180fd74e61c7da88f2513520962ef3898c739b1e4478c43911ca7251ea2331c446b988dc63890938fe371270c88cab113b02231a82256dab71868edb56349c500221738c022128d08ea7856dc43172362d961204a26a8f209d7723263cb64730dc5f47c4a97762410c7712788cdb18aaf1c2b672cc88a3b6d58e312805ce316ea7cdf4da70c80d8d1713b6de348117606ce31d6ca02b518a025f3b66b18e639897069335461341d4c10a213056b0164e711aeb99892de34476331c9e122f200e832c8d11e59564583c9c646e4a5aaf3a9ee042469a0c5ed22c8e3714e43909982ed421e4da2eed28fe3ae178d5355e24daf37010f0fb1a9a59b5b3b0f2d71c88ef491bce6e406a5682c9a3318a47c723288462192c2d324ec233cc12dc23aada0b231295a00318e700b7600447be01ae779718b9de5f00b842e77bdbd145928d09a5998aca1347b9542519f71a850867b8e84a4b8838ac1339246d9992096357932df7036c1559c7d228e713983595d091607eb11c103a8069ed6239db5f57038c55af38e66d093a073e7c6093cc6a742e848016398ada29b974301c7c3ec63446852344a2d4d3a20a312a0ee29413f86b71949ce481623cc9e113253091100970df120491d559b7261fc7902e071cc288392e7e5960060f8bb12237c4eba0b302393be853b4972ec1c565ca5d91c0d2dd96c8f97a3f35aad91239dc928e241a0f172525c89705c8ba49704cbba9e9e0117659393cbe3ae2d61451781849480117938c3cd212a52230912525cbb06137f6050d3ae00fbd3d6a288039029128db9f250698d5fc9ef047880b2e13bab68dae2cd6ae9a2b5c4311e22158da4b1c68dcc406ba923cca26f9fa5e5820138e9d192e9f7a251421da0145e25bd6d25004a16031c4ed35245dc5eb8c6a36d08d0398c4b202e32952d10e44508d72204b0def603e48da17ef8e333a8aea616a886ad7706bc8bff198eb838da7801d1a4227606a6905ed5af6bad7307b8b8182b9d28e86f9b763a59bdc02070ce81a15b05f1035b38f6b221407190327a0a54ca530895d2e4e3cf999fb515d4d26034b6317220b846294961d6dcf1b81bb23d06d463e68000906f72c12a282f6ad623a980cf73ab2f25a90e45a2027395eb8590b13003c6ecab31ceb1c4481e20c546110d17bc423479e40d09144ca0b34565c68883adf5696e2f2b236d67ace81ad80701ef6249096abc635859c5bb4d6856a12a9b1391bf3acb69c3c701075852897e33ec45af34f9dcc88c940a7c6d1db5d57434a611d5e9b0637004b981d2e4a6914488d2ad327fda0eec065ad1438b66bb76c9d58d8109570b59adc14256ba3e488953188eebebb89577e609d32b5768fb4139cbd922c828cdc133d0f9b221f1c4111b04c6e2d292faae4686740743022aa651c58802ae8f965c9c360317852da208dd66980106ceb238d0916172aee6259005c9928c320032271c7ad2b6877e8886eb9d5e3a4845e240a0e51d01a236f5a43329d2e5478e09169648969723a3fa1bac5dce62b0992ea26b901e731fab2b3713de9c513ec2aa2f56944ed2d616cf9ec4446e3ce8d044e13b8a34022993494dc4ac s8 = s9) h8
+  let s10 := df 8 0x1140802828004020256020101b48100a191008050eb90402c88f020164a9d74b658298dc906b219849a66b6e3cb944349cc4e5620114cc2cc000
+  have h10 : P s10 := pe keep (by decide +kernel : rp 2048 0x207365581261b474349d5d4907d18e244518fdece646635132f43396bcf76d975447c6f02c4993444821efab88ef31677a66011194c50d488645139ad649318d8d7b1321efab713b97623316a8d4a6589b5ad23094400b49133bcc6bfd8956a3668e55da1f477493f9d06fcbaad9b28dd1b3832b7003aea33534b96be72d4e609dc94db01919110884dc351211ae2585920b5bb2c43eef40714cd05bb3ced5a1d36f90e73e0ba101a50d0872221e9da000e228a53448b4a80f17812248c3a7d0aeb01beef506bed29198dc4e56601410af10651d6d17b15a852fbf9d10155c1f2db024c03c2db2d22a892cdde0f0d5ecb4fda60982e29b1de4da41e252bd2cf9c94c978b9e8b6cca8ba83f364017dc82949287ba7d62b43137d14b90e743d95443248e956b35937f59ae943a1c8a8b2204b64cb5e9c50d8db4135c756c0208857ae4894430c182f2a18beb6210442feca6c47dcbb29a1688a0fb1d727c7a41aa37999a064ac5985af544512ac8b0744a2aa226d6a18864f10d13b870aca21c518e0497e02e2ecb4cc730411ccc167a71887d7937943d171092496589e2961b23c6ba7da0fc5c1572a5a10af7cbdeff7c795a96e7203a31c7482163726a4555c11069a2591259988ba6b6ddb4e0c0326517335c001134a11775d971a695996ba82b1be0bae82c9359b8b8c710fbe510a56662ada94eb616dce512cc6844218d23f9f8fb939d2929e7ce2375dcbe511c5e1a5121b8c972589a67c901ba05b92c7d239d66c9a4c27e4ce19aa4cfb1d726d685094d422ce36e54a5d51196b5480fc1ef247fae022e11cd153ef2501b9c888e665226c4cc665ad6206951380d46ed4e34e206743583897c952eb348f9bb9a9a2ca566d9a2b0f423909a7ef2446b58e3694d6a45ef256b069b77127082265b4a96cc934ea125be5a155c59245698e889204eb68c0b11d6a01805f77a0d5fc44d6c4e71ac37cdd055b2c5c863a8fa6eb8bb89eec52966cb1ad5bbc84593522f74fc9fd75a0098b38b1936310044908ea2da9720062dc7398d41a51ecf91002b8a23622c31cd463ea9f4b758046df06abc85ddf30d37ca37ac465e2ddcecd9c6f92a22dcd413b652cf8b196704efa51d24add3a2a5fcc2dcac5a3351b4736613df900a5432f05c264d1560005c6394a7c801a2cd11a39c92db15acb5014ce1430b3b72b5da338827de755a238e669d687477244c6b0e620b3f24d7bdcdb998e16333e6d198046355b3753f1db73274b918c529ad488d6720d72823d6ad6b18b9c42312d2e859ce44658c9b1e6e86b2fb7cd6b75c3609762da9488a51cad41d34b435ef406f5c42fbd3887f7032a94e459ab5a8aa844adb7af1ab8db1195f3ad99a114a513c42093ed9cceaea97f3036a294959bdec575a80649d407316e746f36d586df3733645120809d926e71a0e3180e2c8c56281e32e273100bc55b76d842eb6333a66c00cc50308ca573ab12c46a660118d3a3129b4e2d49ddd8d7688e9abc9d646a11ae2fa6019125f0bc38a23b5ce19f8fd10b71ab944a5b709080d51f831c8175128d6e00a08f72fb7342e779718c645b87675295c55cb61444a451c81715e4c467aeb6d2173883b4b0415921dd3f1d64d271cc8a8b8028a5a96340604e798e0ce801c18e0a9816098d10c26032e3a55fc75e74dbb8b8717647bb6c2a0ea21c08c682341d910e754b02f38b678ac0be9866dbcb70a338d4e6e8a67537690d4d26ce34331e3a896fa96cdb796c4f424e46c069cef1dbb595eb61298e7338a3c759301c427e28c88b1392d1e3a49b8a83c8e32b108f1a8511e05c6962b19a15268e76d6058e346b2019c904462b5c05df951ad70fb45588422030ba23851848e634c9b74eca1e3f8e22186799048da5d9910da01189b9cfa2b1edce7b16b888e282ea24c0650c43b8282c880b910118e6250091ed8b6014c4d8a27b62bc4f5a505ccc345ba21ec84a528d7706c58d437d551512d6b84c6f2623c2398569d1918e15702fbd2019b1580457b0f5cad s9 = s10) h9
+  let s11 := df 9 0x114080282ac0402423a020161938100b11cc08060a870403c75d0201e43b810122db8f8442fd46d45b188c88058298dc906b219849a77141c0ba43879cc4e3a2b114cc48c000
+  have h11 : P s11 := pe keep (by decide +kernel : rp 2048 0x54cb114de08817c9b467691116646c03d43aac875399682bf397aa22122aab5a82941868f0ad9094982deed20bb07dbd7d747d466734170da4b22cf109623c574c1644e38cd2e3605345c5ab7621ab3244a882b215d20706b70e72c4a1c25739259210f0e2551942d2aa4a5de8ed21e234da9c62ad91e9963249bdacf61c005ca21c762ada0162fba49b1b18e5d75c12d6ab26e460062415c50871a993a350b967d288351c041cb96896bd3a961943b13e7080398a52ba41a004acbaea254ca215b567b5d2c383e5c0e74c42b5d504a2a33e8d6566a297fb84142c0c707baedad4944cb5497e2d000b39221167d88df9c8fbc0063c743452ff72adb88381a2e3113d9458d22a4ad5d386d274375992118cc277eb7053f644c13b99432bd7c9f8f7a030236a8a50d64a489500818d9a50f255ccf1c1c96d7459080c735714d1720d82b781a3c027253259046a205c25764d2b16d781ac80a3007a60ba1f3c08250e80b6c4c7159166a6481c6fb6500913450c6baa3ed096cd16c2e6aa0b8202f678c62709236bc29c11055368c83c8cd6e7170def599d153c46fc89480a6fe9f7d1f0270f4b02aecce8beb49712c26967ca5a2331a485515674bbc1cfacc4bd8c5d862a6b7d4a5a9797c95e9a4d8d3ce4873a184359851aca1bbb77a4e5221547d82d994f3d7b8b2b006fbbd692e25a0fc6fd6673919310cf773bcea60221c927718fe618f0453e75abed08e75999830e6736449d87c88579e38e80761648342c5932262c703b333da4b4369c3582da73bcbc6cb4137b10464c88fe2040f0e32b51ceca3246f2088c7effbe33e94c1d4b32702e6d4c9b3c4ca1b655ca839e51adcba1ee1e970320b325c66d63c8c9691c57e226f22526e704f0bcac328dac75cec76154d8a593e36cd2c62e06d1449abfb298a5290974d07d59a4f9c67bdc9a24db4d5c128ff72875f5fae71cccb739c00d1714d39cd5e3926d11348ab9804a6287b480e5c76a61809bc27af259c808d4a621b7782ead589c416f1ce228e88cb60e9a56db4e7ae21deb83c6946d0a4138b71cc8fd74388c8c24e8c56b0cd01144636388724fa6174e61058a86f3ba31c8879b3c588136c9399e3b0ec8cc95077530e70cebc688049a88b9db5ba11b296708b309d83f7a3c1ac6468eb9d048dd674de3124a5d9771abe38b1281b2d07797a59165171b700b193823e9b425c56cc8c8edb6e220a5616e39b6724f1aa98cc629d0e22e66c876229ce8a71bd7213ead5d6766225220767daf4a7e38418d644ef92895131e30593b6c9583c98594446a6638e0b79eb191d16073039910cc7e36cb461ab80f24d78fbd05a32b2d02e72634c1ad62ecd3be66887611454d22851b36426b50e49bb71045daab1db0d4ed53a29428223d822755baab1c58bc7a9d45e70324469b73ec0bf737e36eae092cd91835ed61bb82e21fa53c4b36408e336694a67241c8f6515a70369e6e29c4d58431bfd7b806cd1e3ef410fdc7bc8db9122e88a3bad4db601d7130fd66a842454eca5d86c24494b80689f7be3a84db0b408e2b41b4dce488e775d18cc568bbc9a95bd156eb522236e27d9e94c0b418562eba31b2a9095dcae4f32341da86e611c5571a271378c588de2e65c211716a3510b0e8d4a6a29449360324e664bc9708c5210a339d4c734edd5499704a882b08e03c85a9093643dc2318c5078168d0d01d534da741d77075b2cfd3808e684dab80d39290c60beb6455f518cd26db5b6834de99ad1043df56e7522063334c8c004b411c0a0258bd6e388288b52d6854a6ae192a3684a3131a5138375d6cd2227ac0db0a23651caf18fb6d434a8089146dd6f5bf1a6a21b6b5b38f332e39d1ccc393505b1042d99c81259428c989597955c190655da1c40a526b90b12071b73cca49cd8868308db9cb1a565c5bc6849787dcac468517fd6af9bc491a0810b901290a66736f01198810ac6941ff79b26092512202b4d4a17d9004613975d3eb9091b0b019604d4a230489d1ed866651 s10 = s11) h10
+  let s12 := df 6 0x450200a0ae8100a08ec080588770404453e0202233a060744d990ea884a2b100b0531b920d643309353e0f3816cd26e1f0ee764e2e914cc48d000
+  have h12 : P s12 := pe keep (by decide +kernel : rp 2048 0x15aa773c5d494f966ce873b35ae42415338d284b31a43f1b32f40b29a0e4baa7669025e31fdc426e6e66886686209af507101a7c6c42eb9a452bdcc36ba69b9b7cf3f79c3b82cd9090b1628f8875ccd8621dc0bbf3ab67762bd88a0ece09369648cfc705a8dd01a2ca1c17188dd014b912e7553e386601a0f0b67096ea1c0e0a0d56a40f7a82255d0f30e72529ac350645beae9950f30e7203a3738006c2c621208925c930dd6ee55b02e90b44318e4e2c17344eb895dd597846deb9c428e2ed2ef18ea97cd81a29716867a29d359aed371415a400891730eb3a4fce4b5cd12f65dc86ca3401e82cf4a5800d3054426fbc94e488c7066e244543e486e7046369419886cf7c908f723725a85c7fdf0004814717004d80b7cd3711b1019c0f3d1addb5e7717580c079605c597db19120c384694b8a6d48d8e8720540f63c9056db51ca0b856707abd6e078a5aca8e0792ecf0962b652fb1c5f994dd8ba0ab8b4880cc5d1103424ee33b34bd1624fecc733c1e17bb67266454bb46f433652a7a8b330745a4725ff4fa1228819b8a51882d16482566ad179d765be40c81c4b8e849f8c82d73744f4fa0853402127246b94041cea534ac790d178b36df2e988cdc18dcdc7e32ef40659a743180b1730980be15997b1159eb410fdb9dbce168642fb3ebf68d2b3a236fa22970064d28daa3a69c0f36b3735f98d3a203233c73f1a49118b71a2282aba66cd81462d61edb632b573d775843a2b13bfbc6e17f14690b173801a87ed83a8ffb853262d44ac94ba0b18b62a542d93b011884dd8955d33762009b122db4e06694b550e84dc118ff591b9463b46846b1c99358387f70a72585c46ab72df030937de204c30f778b9fec660f8db03090cfb18b24ac9355b26c028c974d9f82e88a49a95cd1b88918d8344f3073f649913ec0fa7ae96a993db8fa5ba778e28803ef8e07eac4bcdc594f2e68096cf84cd1b985c00533eb797920877b0b0ec7676e768109dcaebd060e06d38813fa9f93edc9e6fbdbdc66473a213cd9cfd9f6a68302c6b8769297162e76a66c82efc7d322ef18b1042ec22f8ad5aa2e629a24d2e2ac4fa126f6b72eab08b2f919150371017093367b5b8d463c3891ab3731bc586d228a4a1bec4168e075a227d9194424a9adbad39854b591c9be4249670c49710fccfb110cca7620e0baac2b9894347193ce737810b3d343e3ed9af456d968c01dc5882857a12de84290b3902974a52e4801081d45e0eb2a43005e644fe59178802b600c05bebc89ed3195ab33623ae0dad34a5a8853b3b07c14abf5ef50645f3bc3dc1eb152172ff38bbeca00049ad40e64b68b48cfad89e68869d296b288152c0fe706bb14b4223d9dc3a7746b9611169774ea2471716919f620a144f55a47d382d0082ecc8ec3050c1698d8d711a74a57478232b5fcd8128b095734921659ca2113a54e8da2990c73928c402a14ce49d8a274e8feb09492d936c22f164c14e4b8dc4b12adf790ba74a58cc82026db3ce28f152172ff329d07760ffb1cc46c1c98edde68c42d85c9b4730200bfd49e4f78433cb65400b86d885a1adef25b3bbeb4dd0f6e4444b00c08e5b991fce9c5852e4e2ad86eb11a10b0b961071c96d9191ba86eaf05614ace817c704d8a55f1122770524da5a27694b0019dcda49bbe44636682a0433712ccd284e6cae8e70371d2956509991615b0aa995d883d83b33dadd48ab37b073f8ad62c0d723494479283de21958a35c16582ee8168fbe0b76ed77b5d073d6ae33929aa37f503443abd48178d013b41e0b819440b5ac8ebd367682daa70e54c568a05fa635e6450cacc5118d5a23c85778333f26373a7b9b1add0952d9363e97fbe38ba5112d7a7170176618359b05aa20ed6c5e7ae44e81731d3b02926d2d130c6773696aa2f10f0cb15159e68d19dbb1257a9aa8f2064d77ab08a112338e380e75d2b063a051ad00dbcfe4be7a2b96881120ac228736444be722a506519dc06497432a2ece849924dc43cc14951693cbaeb3017b7a60ae3e s11 = s12) h11
+  let s13 := df 6 0x228100504e8080684880403835b020202b4810131dd32881381a8e67c30590ba5620160a637241ac8661269f8dc694896cf9441d114cc50a000
+  have h13 : P s13 := pe keep (by decide +kernel : rp 2048 0x62c49c86e2126e609273221b2312ca64bbd76a69089c30ec0cd0220138eb7618c616317f7209d951a0e007e27340088e6f4fbf5f8c2971220105712b4436037050b43e78b97b58176459ada12c40322b70e8f8a0d88412900ecfda80b92959c78c9c8910c83ee623eb8c4573c597fa83a0662f5f9e718a749652e609298bb132e98cf36e20b5092d8e6e4992c2050e77b8d42769fce23e9c4622e7aa5d801c24d81715c63344a023928bcd34806a4a8abc583a6327a38f053844def5c9340b06637c1272b7119e61385852e76733a46602d95389792387b59ed50dd08d80f231ad95ce20b92cce70757ca0307bc455e28976925fbc94b928371c7c4232af2a9e99ec3aa1c748d829696f91f580e3abc87441341f795bc6c35d1a40b7dad857451b713be69749df2286b83d25c7c91f314b936e51c29d6e2f3645b2fe68e4888cbe907eea2102c94699801956caeb3ea43379fa9ecce18cd94594c21897c41b5ad0960087876ad952671f617b7c0df893315b7212c44600bb866ebc9139cccb911724fc08dcbbf386792a9b8cfa10b3a247db4a1d473aef55b395bc146ced316c80e6335ac2244eac658f62e2a4f9bc9143016a2f2ef883112b3e6034e443a23e424b593c7a245b582516fa791992a9b3172853394e10ae84b44acde45a974179bc090cc22997072228b68868a5fe8364071fa1f53b188c7cf2968c2c70255a1d98069047209f4ba0b9c6256f8c652480b4abe5840b0ae53412cfce871192aaf18109733a258f055a9070f9af5a2eb62e78ba45bad8873b0587bd546744227dc8fce2e884650d9b21d0e88b2ecebad09ceed0293f3a9e456a935d6684a502bde1cfecf9b01d92c727989f6b582ff3e6cb2ef9d174468cd09897787deb188a2ee208cf50d92f5e8c73228df56a4382f0786ab7dde56be746af5e54423fe753f1a0cd3635bd1256747d01b5d177c1ecbb146e56e2d3a428fa4bc66aa531754cfa83c72e1327d62244a43f636663fb8e64cbe39d90d722562864b1bae872e7473d4fccc6dcfceb8fabd41a4d8b1c0f9ce880ffa05e398df64931740657b8539143f3b1a3fdcc73392741cab3fbc8e4aaed98e8ee02b06d245ce36b58c17cf373a9646ca7116ac4364e26f93a6ec44a8cba2918d7031c0f47365366cadb175bede1cce79b5a68929c1725af7c798fef3e8b443662469cfce1e22df6d7bd38960a202517d7458260381c8db12e736606b1a2034f3b083858e866b8e6116078823b3993878f8db22354498198e7751ab444507e2fc705e75718951cc2b85391c0f2697406b4ecf3a07167655a80013492bb74a209174a588f767302e2c735961760df4f221292b40e710c40337af1b141e071094f7904cdf1d7070a30808d97108f4b200e725760dc1a2dfdef4f4075ae644241142b6dec736ce49a5d184cf5629d0e2218becf4c908b24b2b425c4ed610a52ec88353b48c05a79dbb2875b628b7863e9e604866994b839945d0edaa764001ebed09b0522c202f61604d6e99d8f39b8c5221995a94bb866dc8d5cf3964a9542db392798059fb3e381255e90b21021b4b0a57340565b71a0cd205b719e443f6c1c0b8859d3f79bfe95022658b5499b4a13f514ae81b790bc612b73220114a5b4e1f390f125c0dd0687259f4a6e5c5635d445d36e21266875d8a4faec66f05cef20259cef37b3734a8c2e8d6e6dce5c9c6208ae440b54be43a8ee6c7e74dbab8f129eae01c6694b89b24b63bcb668f6cdac39d0b66800f5201e0b6709653418160891efe8c69d8cd12baac94b52379ce4a5c5147ed929493300fc689c205e16e11c7d175318cd432c80fbce75662481c82ca87031fed0dbce7040ba0ee723a59ddb0f8202359350b489b1e19072b586aa6a26fa9c85a5c9e62e8154e8e0db02694f5700e41546a405762b69dc3676d6992f2629c85b326fbbb58c16e62c4ac4a0d71d1d44f04ee782a3bcb419258e61dd51a6870bb22c0bc8885d73464bbc6c6b33b2eda2908538dcdb63168fc1f26ca30e25ad s12 = s13) h12
+  let s14 := df 11 0x25010060574080304a6040183640200e21581007160c08038cc90402c973020185300100c2cfa080618934ca04907c6a22920d643309346357cec887d60399927707418acc8532e928cc311000
+  have h14 : P s14 := pe keep (by decide +kernel : rp 2048 0x22ece706133d8e7d565cd79874bbaf2ca35c979d2dee7dce5998c63320889ceac4b0921d41ceb287ceecf6804d5c5dbc60e21b240135e4eabc1911e38e414ed12f158f899d9098b9fb35c7addf3b2036a9c6315d101959954f724d8f9e96421c25b6b2e240b146a2dae7d91044a0aa4672116a531c352b5569e94ca5a7ae2e84a5c4115acd5a7b53b6d4c463ee2dad74421a327eb5dc7ccc61344207462c1918e726b53cd2d85f117177535d4437abbde43aca6438cc6363187df60fc99195d9fbb8079f99f345ee74bc88b6a212de3d475ba3ee2fc655ac5ce0978daf673e4ac048703ccc8c7398c547bd8b7b33b3b6e759f3badc588816c062314496a776185ddcc2ce4a8861ba53f190e13bf1b4918f9791eddce0362035cea2c34f9cd10ea46b47b03b2e9355ae5ab7623361203b5c9453b984a4fb8d613e875f321c5c9a9e156aeeb06c08f530e2ed49d8fb8b10e8326c0b1ac13bc888e63352dc3213187b801331d9114c9ed5441b9683aea3b3a3976aa4b80cccb400f9ba4b72193c511d911d94799c40a74c8ad30f2945b688662013c404cd677ce877b20c7d75065a0075c77bd192a0f8da042075a456d8ea3e96fd0e16401d99c8f135dcecf851f3152ae56ae9a4447acfd8c7206e623c59d0b3da7eeae731e72a43734e81ed3e6fcec6fd361d8b39f3a88712ca68326eb81ce3141d0e8599d16c76c9c6b2fa78cb1ec71c4581ea8874310889f7a288eb4df3b246bf6b316db10a663e5a75b0e26c08fa3f3629ca7d36ae443ecba295b8793bc3650148fcf12f933e9b3930397430b78ded695d56e5d630173a0a6d84dc891ac51349c49c9e73bda4d78d284abf5a272cc80d521ef23a1a2156eb54d35531106c6a61f2597b054f932565186353ea0f31707882e762538005085cc920b0e36fec47ce4412c2e7906728f317624a5e2f26c94e16035eac6b61b5f0535e9b2976f1239c8dd2747de7c6739d55f79108012fbc520243e0dd418be23879030ba235ad53909ad43db344b58ab5a22435f30c6a6965ea0e8b91c5cd5ab442ed3a2ad8e0841704e8ae364cc2530a6a210f100482400e960d40a09357e226ffa90d54fa9c2dcbf19502ad8f171d80e5b88e7171ba67231641c2788d4e48aae72f9b80bae2034890d896241b1b59b5afcde6a2d06919da9ccfe24e42c748c1a5dd142e0c88b88b4e8d5a25a9f62326172474740dd04182c6a9c35b25e46e9711d7116c8280b239c6a5c449ece84c9cf8d4bd4d926db9663ad0644d038f99b20a5d1ce6acd0f025ce64ce5eb8ac2169a6c6392867639191b9c3344e80b9fd566ce64b61237369ae5d2d0d5c6f52ce1197891330d58552e724c221c8c491c48cd53498590ad149473754b967a988a55d99c29bd3d3a6ad49d0b89a8a511226234df2202370c83b11ab761a8e9b0ec72583b8574288484d662759739a17f7123c9f8cdf235b618b196441a6a38c753220c38f0b35103e47128c02a710dc661d64a5c23341ce499a922c8888e5e073b06689da6d5ad31cfcc5010c7ebe117ce6635f5fc687ae7227dad8b18d5ada52e6312f3466bc8a66c31e6674526945cdc56a01563d6e8874825e97f99c2fad4ebb030a1a51d4f7b9089da209d1eab20c3050e010726d034cf6176b5c5f8da2c3c646450c14b341a444ad93b858f17f70a9eb7171ab50947ab528196819b72ebed96a8814cbe1bf1c27ccc6cb7284c0cb12ddbb2bb5802eaa836ad489c89d2cd161dbc5674310eeb502e08376e73d0a873cd133499073c54ee4d20f4e1bb67cfebc7441628ec376106d43a52c8600b281ce1ce1042999b43b10e1336136e410904ca45edf5ad903ec7cecc547be728e1e4c27b628465d00908f88b8a8cd20e64a38697ad8a89e73ac7046c7cb42f64a3180823730118a6447a221b47bcc423bf726569797e8c443b9cd165190acd60b62175139056915da9c5d70d848b182e4735405e96e2b1f3228bb74cd2c86343e4d215af0d1ec7b0 s13 = s14) h13
+  let s15 := df 7 0x128080302ba040182530200c1ba0100811d20804127704024d81321a88a483590cc24d370ee877d415d2e69a1416ce8532e928cc24f000
+  have h15 : P s15 := pe keep (by decide +kernel : rp 2048 0xa92eb3c01641c551119c36e4a5c53ca1a094fa3387a128a0e57116238008b1104ee4df159dcba2239c9efbf371f700b3fb7ef3a22111bc6089d55ae4f202b7cf6ed4daf7b3ede17db5ef4ce39ed1178c3e59b0a82879f6bdc5e5c7fdf1fad8e532d35d92b5641cc5a55cdade386f5650dce6ca2977afdb4d29164642af34ae9683e942659cba16f39d88b4d62280aaba1dcadabd74cc2656957c12ed8db4e81ae92c1fbcba9fb369265d764011790b8cd69ade76096455eece76b14267dca2c76691247c9e8cd065c2a18683df635de37a25348a2e2cc4066a3e1c7c9cc8896bce5087c4e6095dc6887ebaf3e2ce7d04637425152f505353392c6b19cb5728cfd758252e2a97c411050abeacd6853d68645a4302f2fb3e915b18ccce85e56a55ecc79d7c78b1a82ae887b5aaf73fda6240c430dc4efbcd0b9db36dabdf66df276ee7a01df46dca94b50c03e5ba969221366f27a33bea53b8fadcc722ef40f39ab467aebf60e82a98122c4c7299c5cdc7e341887c9a809f4663b403d28a0e571164779dddb228ac0c9e58e2ae54904023d29f43e8194b658c2f66230792b67cd17a238b8a6113a09de851db98c19f8cb1ce86af648b20fa58e62d2299ba1210e405adcfd6d4feeca5225acae6e86fb055da454bd3620bf62ba73a12cb73996d3a1703ced2d44bcc56a4d76da43f1ad7e7424168caf8ad8877e73fbcf7b6692962807a5d2fc80e739d5dd478ad0a376f4325905f3b8bc2327061cd59f60ae8475b1b2a956876d05849ef3103d1b6066ef5b69ac629c0ec99c5d5b6d19a25f42d2a1e94dfe641175452d3f75a79b416134bf3b7352b2e8b2fd18cf60cfae744514b50827b23e6a90ff375314bbd7ee44239d66c91b902a58f2442d2842d263015ceeb33fea673bace74bc706432f203a1094dba050ed663e7de28a896d920a9673e2caba96c87f1657ae729eb6351d28bb477d977b3bc1c0cfae10e8382e39c8ddc8ecf5bea48f6f8ae87f61742ebee50ca709f46207b307e6e79c181e949cd910e88ef394a5a31eca42e200735f8ca511825c37a18f5ce02977afd284a6a6e064f4a4ececf90508e7664467d15aefc814042fd037f7fdcc6ece7996a26b2ef4b16b650fc6d8507d7380a5debf74b210e10aba1d668cc967369f5ce2b622b96f796ba2d23672479f9ba94b824458ada137eda5aa333a31ce5239043af45ac8d037057a95133171c6a52a65467d0a04478ca8dbc5f8ea16f77088eb5a0a5a7cdfb9c8ab78bd2e3090e7e5af6fbeb69b3bb919c8a673d739ef1d71a57a29a2319f61f167339b4fdb015b5991ea09f0cbbd874abe5a9f649123de7169c413d2b38ad8f9b8a6d5e621c556dc5759ab973a0a5a7426f08db5cb5155319c4c1c8c25cdbecfe67ef202e9f7100d7b04b8677a067d3dbacdf621412497643b20223d81735851736c4aefd6df63e6cf0971999ee720ecf71a733765968c67d9510a740d10895ae7279762992edced623101f171573a84223e5b18bd6326d107222b93baf132ece4aef6f398e458335fa2e8ab5b28e8f18c66526cf5d6b5fb07e310e8326c8daaf0164e394d5500d34ebf0640bd1631898f14ec2d511647d9909e4133c6dcd00a12c8ccb8a5a48ab7f46a9879673d940048f9b2e39cb6433bb1e71bb2f74c709faadc83b4e92f375a0ca74c416ac39b6e652d74e31ae6fcde19051c09a149722f9f5b15ef5ac3f32d3424150d4498a48d8d10786805aa325e231404df5974419c1d47c69ceec543663f12064a579fc690ca416ae8d2251f568724b848afd9319a7778b5781bcc1a5e6e700de089ccb397a645e7316b3319322059c3b5675330b9f28049eac46b42cb822c09e71ce006967d894cf69b0f67229634452dc6801b1bc0c5dd7b3f86f2440d9972e5990a046ae6c0541cdb096b4465d0a0d8663c2b4df3552445606bb1503e1b1994f26e99bb98f4126a88930bb0ada5aca20aaec3108c051d9b2c9dccf413c661b23351e8d996cf201c5da30ea211ecd s14 = s15) h14
+  let s16 := df 7 0x25010060574080304c804020351020102264100e1ce8080710b9271ccd2e9409b4ead45322920d6433093444733cc86744c838eea2642e928cc40d000
+  have h16 : P s16 := pe keep (by decide +kernel : rp 2048 0xaf1227c55c6300455ef03b7a03f2ca508e4671a21bd549a2af27d3ae2cda8a7354534210799cfc915507dce54718c46b7a63296b383a8d66311c2a9102a224a3cc14ca559e5546499b3d4e94a9886e70a14545d00351f8d366edfa2fd81e4dd0c6a340598d4bcc82e60b47da19176a507bacc5a8200b96294b3b2223b3f2203a6c170d114b83a451ff7c70d84a8a58c17a9356d04a5c48f1a90c5b12a43e2e615a5a2f5017d4cd84a7da6ca7912c633d781a555939c393ba2981057d1da278e675838a63f82d2bb32102a7fe228c222dc37d1c03c99ddce81d5463332277c9c8e4776ea6fa75891052c889125d495d38fa21bacaf5516444eb8e3e659f4679751da5a2c8c1cd675e2ded054b228c4b4190530d8769b34567191a8194ac916cc97ab5c5a64f1228c41deaa4c8803994b5ecca2c0ee31186a74a008a5f206bb9a951d5a7ed4b2943a923e84d8d3dd33e94cc652d41cdd74533003a66dabc764d76d294acdab32030b1894b4ec5cfec8481f8ca663e1bd79f416b2b0a5889779052d01f74ec3491037de352d7b13ad29116c68b9112204b56446a39113ada6126f4b294b99af41990d82db83385cd06c80711beca6ca29ca5d8cfc71a9e95e368d06f2db75a103952e66dd8c6e572666742d7bc000868b6480581a85c74a59856e68fb50456d1b0314f113352cf7a741a2d2253624452d58780cc8741f49d905ca1c39c52d7f622032674aec847388d4cf45de80f3c4c06bf64b0897158d785c8943138d5417eb9b2b235e2e26c8494b4e963c798c3c9296aa85fb4966f1e3a838c5253856a69f365382a8cd77604c32591185adc5b266e6c6f19c948364cc52b92916f2206bb40676ee00547b70f755a046e9dc3c7718e665286becb6204018073711a9db46b23e224dc8d466b51a237cce626340a296b1b6b32abc405178205bf44853a16638d2711f2dcef329508fab3e678c72ee0a78e42370e1eb41b99c4edda5f51545de3ae24c6d46e395381b7498ab3e63b8d45698f039928aecc75bb3094a909668fb95670d2d1cc56c4b4a5b8bc1e382dd0eee77140ab24f4db8992aa3f36458e72323ba1268814e534bb8976202e122072e6d139734b5a3d341212e9af2893cc0269dd5933b2c3cbf4a873942a889d43f00120d48e52d525c4551d212f5a4dd50cdff1a35fa69a7ba5d6900b8d614c7ccc157e37870d2b948fb39881b97e97aa5bacf069b9221e145d68c4886b75d923a4711303644eb3a0d7e91b997d370693cb674ec3356a46ac2e6dd8472d4809c5a0c9b29c46460a7c7322d408a770e7664a89fae3735090cc396d4724eebe768814e8e8904d26c03e2464381a10e6d144341dd684b81b62d0dd02e45192ee46e0512346d04c8fec4fe4ca1f98c503099323e5eb68ae80d90655b64e1c43273428fe4c7e841cb87dd5e1eb8278168833462470d725b179cf7885609452933949ac55a0c665b3cfa2125c6253449eeedede174b06c6329dbae849b0aa2f9f3a9bf19134c9394fa712eec1586829b39c83c84571eb3086a03be0f4ec2dc3928049099dba78dc0f6bc6ac762556bed7b03ef2f31e739298d46305dca1e63ce7412676cec4b8b148068494882421d9ad6c8662124473b790688868cd93f03633674f70d331f47383cc17912279cfb2cd99bec64230319b3794b9ad64ad4b2d98e6ff516413eef790d037091391f35238f969add5df765758a3b361a917e11dac95db5731ebcc26dc863904cc738b2efa21cb72d08df31c848b8d7a8348c71ad18993a16af25ddd2efddd88f335b36334eac0691767173b1786c2611acd58ac9c6cf453843b0d5e34dc4628d4970184687c4921860912ab9f33bc459cdf663175d6c6dce634d74965d4728623499399470d56a21e2a56ad065c1ee309d13586112122c8806c22831b83b289add90ac5175b1a0e23e5e7aad80ad735885c60593614ecd5cea929cb316480a3c66359bae2ef7a1bd5cdbe9ae92b96c0572fde1c1d60186aca1a18cdd4882f91 s15 = s16) h15
+  let s17 := df 11 0x940401815d0200c132010080c88080588810402c65b0201639a8100d20e60806926304034b7d8201a696932753e289a8a645241ac8661269f656319d8e66a5b2041c44642e928cc34e000
+  have h17 : P s17 := pe keep (by decide +kernel : rp 2048 0xa8e085d717fd706a03391880ebd91d9c3a35169e6abdbc60b0a7109ee459eb3a65a3e40db439a5186456c6a5c0efb1c852b2119af2df2fc7a5857b8b3ccf18b116b7b9f4614a8799576446da94dd8cc88b5d8cc3f65032d46617e6112d32023ddc732bc9099ae8773b1c8815898551dd156465b8f7615f396fbd163aa971d2e9d84c954877d68e1517199bd846f4faa6cc408020b9bbafb3eadd6f5951239156fdf9d8c87e899f42232050d166e72db67c9a573a00bb761520dfafad98eb8a5a0ca862fb2b035dc5d6837ecdf5eb403e9fbf2441625554da5d9a293769a8e97a765fe64e8fbdb392e45ac8776fb237d0c7cd47bdcc8ccad203a2818b9887b33a17674ec3c7d02052b65a8e96983740b739d99c13dadc75bdb6e6356da438c63313009d40d80dd66709574b17b631cf8d4653ac4231af2dc8ebd65a8a04201c3f01491277d2a72203b33c12f3a008c7a5ba05ef59bd050e645253148d36dda26ca6509a297264137c79ea811e70791c01b6ba1c0b73ad76f115f052506db0538a2d24cd410d8288c6d3c9608b86122e2c37a01a08c71b3ec800c34d7157ad7d90b3144a99d110c98c86d351c55b3398f717c1fd50a67cf8817a02c98e34baa9b142c21461dceb6a425f0dbbb4cc170026b44cc08b61de69e474bad43bb22da22a4425c6c77df1a96bd6746a899811a88b310a44e7a595154b002b6217166a7e71024d477d882f677e4a7025a410cb73c948565c5ccda8c9b2368500b70415c550db52eeae5fce2f540b66d2fa5a9107cbfccfb03f23982e4b7355188244b866dcd518c32cbe93215e4527d9bae34038761bb60d477a65b2db320aed14ae208d110691283fa8eb9c5574000b5d8574391554106a291beaf7c75852a76585c8b176be4738b676da4bdf78fc81308c4a328a52e464047398a7768a0b1973211aba2251af3a501ee3185e1df4cc1d8d46b236995cfcead627b9302aea5c2ad79a44b81358b7e3088848e7bb7400530058dd41100aaf4f59bc8e573a90820044339aa980c2511525ed062e4449c94905b139f8901ce0f044da68edf3f99c91aa004902b1a2195675c8fc77de2d203eb31c4ee2d8ee1c50566e3ef1a05d8e4b6d006cb2cb202db40c7db13402d69860d3c9e4eeece70aeb72ddfa34182afc653f3be0c240266430fbd508500cdd7fd4a7640d1161cd0c5b95714409607dc8017b796e393040208031a526c5026727aea968a552fcb8f2792addda43275c5220f790b5ae6a58cda7d221e67b049797196cfbb890b949b8c40615c0dda4ee26a511391310281083fb39c76b58e4e751a5e215ac643b525f6530acfa57622053b0992abaed564ab2321df731808bd121178860a28a6004ef9eb40239009b3aa5241edb547358bd791ae8b07651848bc45cda5989371f138d281f50007daf6c1b5974598746008c00236751bb5105cabc512d03eb8721c533ee78da0e95a6a005524aee60376c574ccd400f55b3e62048aaf30f359786321d69e7b4712e4066ea3965039a29779ebe2d11240108deb9ca5339024f3671e65371f8e26e72919d171204ee1591052d0157adf1d6dace6a6e8766900cb6b1098b7940aab4a6d30c8499db906c860c3c475318801a81486da00f3e2169a58cb1b4d1cbace0a5a837e5a05aed63ef44bd944b83e79d447bbb7388f72d1fea7c5da963119c6d877c53f1bc721bb2ebe760e68d25c9c58570302c43a0ca5a26342345722465b35cbd390012c98b3ac88bf4994cb560ffda7d1726681c390fce24404d6669c390fc6bda360b912236636266001a813730446cbae806950485b0fa652d005355541b40117359f97c6f686a25e44896e3bb6269a1a42d0bfdc92171dcecb4033d5ee40bc731b3c291b5d32ae206945c88898159922e5a45cc4e717651dc8af7801aa307a5242ff7393c187bd98fd0cc55456b20e6774433154e1c8615d4000791001d418462efbb4944dcff5248b5d2263bb586b814d6a3c2aa1d971f1b19000282e5a s16 = s17) h16
+  let s18 := df 11 0x250100605740803048004024391020162300100c15cc08068d200404095102022537010112cf8080898b93eb0532f38f191a49b79321a8a645241ac866126926cd44abd6c7c6e28a411f273998122402e928cc4d2000
+  have h18 : P s18 := pe keep (by decide +kernel : rp 2048 0x7438933d5a2acb294e0d07938aeb1c42f562d965b00bbf2e314a5c1cc68ee88224005174f1ec22c0ce71c5be9e055545bb60cc036b35ac600b31ad805b78c3c88957bd8af33a393791ea022d9cd9e9463ce0acc0e1613806a674aad5915a98c27989304ec4e0208393b76a39cca1db95dbe92e0d59b08c45ea10e537476232ca95e6102096dab48718d3ad2c12c43916574bc962d95b13106616ab10366ef64d688b40d16c2188bb29634df8ffa050491854ec2928c926b99307e8194ca0d485699bb85aa4436d6888970a1c92862b66eb6d345be99f4a5a99f8d8a5c56e8bc95a34db523a46b89191b4e64ecfb6430cc04e7a6dbea4e2fa741302c3440cde752c84694394d5815d936545d846d14ea3593434923b34406af2a9889c0c27956881792b228c6d8534d8cf600ab1b9f2a967445453b918fd7dc628f7659e8f8933551479db7593e904f70d453325eef6c75451089ad48a31de174903be4d6b0c8c916e238fd4a909ad7b91e13ead4eba62a6dc919c4d0131d2cdcf88b7b6313afc40d5ba36956b5a86cc1d90d1ac317caa620c6595132f5875e4e2896e548df54cc43b58e071dcf198c6845df458d0c4048f680dc779adc2e7d229c0d0b302da08b2ffb1cf5049439063e0935510f7b11eeb3031f5537f4a1b736610422170e5d8c5a99b0d5af562f64567a91903c8d4659a9fedd982244c3cad075dae5aca643bee49d40d98ce2aaa4da90e07e49862e7028e37ad2ad62d9891648eb08b6213af08b89d034822228937f4a6bd22dee9645591c8e000d86915b16062ad121b76b6310868e675b58fccd21d477d6c2ee7ddcc45342f6d03ec0ed006c0c370596c40fc371e5c73ecf5ec8663aa3def6409ab20008b3c4d5197a2d9b1f889b359640ffd3eb231779186b561e87ee6836207c84fd83f1e64a02e2a42451b9f76c91c6c949b1c406e56275a0627756ea9ab23bed8c9b28a7b669174c201521be65aee13b2a4f55d5c9f732a6f9a7bb621b6c015692538acb512582a2dd3445a046a768910018f9d8e501e3c65b02a2d9e84891ab26e329bf8a52cc20a2ac839b9d484e3ac9b53616c7cd11e0689a8498eeb5d2c2a2d977785f46b524ed63818117622e88153c8b0a5086cb031e79605a0e8a83d831d88da6a594aeb6f3b1af908e10547c9ea21868b0c8f16ad2352c10fee7448906b6591ebc2df8b37de8e4df087a0c9798816b4228b32aca85694946a88499cc04be355b76e1d96c5011d093b3c9a5e728416d8cdf2cf35a864b16f265f2404b35dadddd5e3e17b80b81f5a05c751f687e371b98803a229de172ef6b21ccfb72750760b5f57546332b027898a07a29043cda6e0b74e84bc1e8a04405ab3c972185b21d7b108b9b0c9621db33e408a5ce81a26e310e93d28eda3ec732d16e7d6aa0af23205b743971e64070f82f6d44cdb05b742a5b4c8ada373002a36a05d3482a82ae77c0846d1077e864b16e203f31093acdd117eaa4e195f71d069d7f79d3d8255a4d9d231f4538933c366c87127cf6923adcb27fb99655bc95171b7c6430c8e9000f2e8fa7b03e9d663ef04d8fab30a1e7906b24245012aca2efa7a138d0842d00c685ef207961e68c4846e1d2888223d0043a200c529a58d58e0d0b56fb645a96d49421a15bedc66205acf866169ad6834f2005eb0699694fa4cea9a69732d3a7ec4cc765d025d53cdf001473d40c5164cf4dde002d3ea11223724d87cd051ae37d4e1c251cb72d3362ea7126764a69da034a71108e2390c2bab6f3206b1004da2f1b61fbf3b2d3da10555e79d9da5e440b38d34b02c3da732c8cff486630a71e6dede1f1c94639af8aad606ca68158870a9452bd99d80c7e5b0e065e6288588b1dc76405eb1609e42cf2588426c799d0e714b16b8da8a25a0928c6c60586fa7d284d14bece78b82200658d29352f1d58c303831c936f72a56a96d8051cb9b89bd12dcd2a15e3e6186f7c6913b213add734069a170ea59bede544074a38f31790008bdb72b744992 s17 = s18) h17
+  let s19 := df 10 0x2501006057408030480040243740201a2968100f1944080890c9040589350202e61f41017396c99269d57ed540b48ac766048936f2643514c8a483590cc24d1855a5b5c9f41c6a272bd92a23e169d0e6402e928cc5d3000
+  have h19 : P s19 := pe keep (by decide +kernel : rp 2048 0x243eac1a7fad5573c93b18d7bde39aedb2fe8a521e6af2c3cd21fcc25c72e0cd5356ee6566a04cc75c56509e029153b744cab7e802901b645f37a37364d47a26c3351434731b7cab66d5356916debf16b235d2d495e701157336ac4bb8580052d43b1983cb5c16111976bde02fcf846fe73946c83fe942d85825f8f4b3730822d85a4a661ced2f28ddd641e624efa01ac02e14b4d451aa771b0af4803d937d5ae38d2fa3665837c4540ec1d766a8f26e731f2c9b8ae832582621c2ca50a0b8ffb5e5ca9ceb779d4061ae2c74c345d6b18748a8eba56a1485e7dbf7afa0ee417b6ece5721905d1f32d446d6abd24f184f7a90dcad4abd1f31029d2aefb6e5dc516d47988302d9bce628a0b7d405118cde44ef16d972d1a8a38fb233881a8ac24bf25d9e2c66d2c167991e642cab7382a093aea3283ac93c8191238e4780b4a05f2522cc28f939c9db6ebe1c70abd469ae7251165abc1a516c6ebc8440c62ade4770ee8f116f238633de4066ecc084b445de521712466722e3ca0d47144accc86cbf172227176d123346894b1005ef38eba67587c55187272393aeaab5af747ce426278edbd3b42edb75a0e0280a8934b5ac86915975beac8a8c64316dbd3dd5ad77c3c8616b26fc4edbd3f67d1531c88a1b439cb465117182da82acc8a31e4d6bf05e7704d890f9747aa63e0deba363100ee40106a8ac58408e891575881ad44eb2c0f2e851d06a36af19c52887c73f5aecca21f9691f5106a6bd67229426ece313ea0e00028fcf69dca5a4f88a8d8f9b02542da07d49357f6dd884109be1956099b731d134d4a7afc43a881ef999bf284d80a731e43496f8b13ccf2c1ab9ae908301488e9503bde3f7b088121ce48685596ae803dfc7e09b0d92aa73a03273eaf4a374d2f11735d0f45a859a2a076979f4673e5fd92c9acc600d590f2765f88030b43a8e1b386cfb09043db1f78daf33a5250e44ce704d8c41e7950a872198c1d82dd12d0bea2be8687bf67d4c1715ccac21edb2c107c30c1f9a76b9884119c9898f8dd6e694faadc84a5004408c4a5a24c74abcc621379b26d47e362591e416879185222ece80beda07d2e5eec864dc1da4df0d270329a4134b1f212e6954c7255d07aa732cf808471e279c123ef66eb41ef02b21b19d3bc4eca8c4dbaea092b39ac6c139329cc394e4a9af409c9d723c698c2ac2948b32d9bef265b21a83ab2a8e01416d7716ae5212dd81542cd629ca57397219e425727a7b3858776aae652772ea729d8f65dd73946ac579260363e2bb5b1ff4c680e80aa8ea59ac5b5e87c0059f36a78f3d3746cb1a578b21932aeb58802ccab787dea19cd8e1ebdec726d945c7c6a837111ac47ac75cee46677976231c8c702c58e87079550e19a8db895ac8c5b6cc9652c6eca45a31822afaf2e63ebe2090b34d3af21d5ca3556a2db51448d2b1a3667de9566bad12daab548b69715e73384574c733c869a9e8c700b54cde388aca609562c6d81bae8d71fa633620d1c8ae618b2913251ea8ade815a2f32c653e1dd6e95a94efef47c8e0a9747cce1a161cc0932791593d128b318d8edcb50fbb456cd1da2324eb500c6de8b6d5a0c9baf0f74404278e51c8806af14af063186a5ae540b3714f331ac0022ee78e2dd1a1ad41d14ddd8c8c32358a3a21baf4023a323f4c13bb5cbf93b8a5068313836656b0a5f1b452e58fc9015145197bde35e84a5a8f87b9263a1df46b100d623ef8db30d75268329c1223a459948059da2648a802938b65e9b32047d4a3767818bd121edc15415177989296264960025c41e5813d68595801b0703101010fa3a7a8b28e6473a58f51c00e7591d1d98e34946924f6e7c2ac18bd1310c021bc6f9b09b92960e6647b87c41176dd18c74bd9c6046b359597453b605c3bf32727ec194739dba0e75a5862b7650a1a2d23feda730a03985d857d8ba73f071d195b355a031c555e0c6dba4db5945ebefa90715ae3793ce581c0d0e1d76b50b8e2b7436215702b3022b2b94696a8359 s18 = s19) h18
+  let s20 := df 8 0x128080302a60401c26a0200e1be81007115808050c6e0402c76a8201a423e1ce97030190ba45241ac8661269474711188dad5372b1d0fa6a29928cc34e000
+  have h20 : P s20 := pe keep (by decide +kernel : rp 2048 0x11b43e23ad8aabdd0c470d33c8eca6d8b63ce57348c86f2b662872126d6b45c14f0e0b6005b9133260e665e72d792fb33a72675712e665609feb240761ba8a206ecf809f2d66cc8faca13c40f535ac88e4b83059f3a2b98e8e713719941decf12e80ab7193ccc6be9ed695d2778c7cdea0f239d05a5e28f37d296a00be4029f74b2e3315de9a0a95d16dd5057601a6cca3e802006a04c43b543351ef6630ec6a534cd9746949c550a3e328ce9a582d3aa9d904355bc973004e764d88a58e90a1918e0c867acd98190e40d56dd09bbdef565cc6e49c79d9cf788361b24fbd35313d6b3568861ecd497664a31f98df17aaae30aaa93a836836921d479beb53605fb0bb246b916dbecc619b34b968b48f08c7c70ab3938c63e35cea6271622bb6d9feb4414a453c0743a52f9bb3c1715c014b3683ccb22eb2ab023782d595a588e62d22b721bbb46727114b996926111c813b962d2a993608dc7b828b7865208cca6e80cace20459c861f78db15cc808895316cf73dc580b820c5a22e366eeb6cc17b9d07ad0cc02c62b6401f9aa42959a80392a8b995670d2d0134414171816050b30a3723c63928d7a37d1b400b0dac59db8822385765c410d0e563d667971b3ff3f88a5d2ed059841abb70b9a3dca17396798b6283226b70b9b511339e43910b35138f215e6e22af30f3a0a7215a5aec3443e8ee32ab6d012f86ef05a44e736570a76472e0e4383f7409ee9ced2ca4d5c07aa9ce0eecb2bcb2cc6a028a3df7faa3299ec0d29755640b01aa82a3171d5b6940344197e172c531d3c60ce0636ec0976bcf328b1cf971ca0414b0793705d1d99529c092f76407cee4ffb904eec0e0ceb1cdb741c8872336e8d15ce886b3c402912b9828a8d9c9b5221748e650d5336062206837f7232d5418f20abb6edc358dd8c59065de865b4a50b34d8d9cd7697dae4b0be5256251286a9128946c0024002d1b4b634484b8e3b92573caf40253e036288017244df1c33753895d988baf9b0b90a317220006573980f3d1e7142dceb02a9539e04ab8dd703804f76cc58ad864d875b09ae234a2880b1db8bd1b9cc09acdd12306c6e686b7b200abab984d66e81228c48775d55565bce5c791e07c341c637cc7779825887cc436adae411559b4086311d2f3d663b2b561ebca45a322b0cdb9cd43a04508cdab2cb7cacad27b1ab9d494385b00e89df7a3994d58796e8d41b690cb3e2c3a171c48a025beb92973608f3dba69ce7517a8ecf30e4a7ce6ce5714a574249597047716e631ca169d0714ca7a192c43e66df1104a5740e3905828b43a478c92ba17e8a7f1d0e2169553a359d023063884a4e8bb99eecd35239f214874fef1b89a17625210e8011a2beba512c8ad79900732bbd044202e3b6271e283d8de1667e306ad424d5e4e293b2c2663e479b18ad8c4bc0145ccc744b2db9a2898f7a126c8a190585c149b304b319a23e7652074a73325510d1417645dd466aa03294e1a0d1c5891573429cab5a9f1299e979519059c938f24dc62bd7651ca9990e1350de000f7cc4db9ccb549096332d7e56f1b0c4527d4e6665f358527092329fb936bb2d44b4b51a00444b5443da6a83d9ac6aa22f65a6a27eca6263e3663cc8cb9d6790d82ca5bc810e6cc765d42663d436e09446bfa218a8f27d35d8745444483b8a482ecf1a713355662344587bc41f380338314fd1cb24d927ac9ecb2b2ef3d698d3701f304a98ccfc60545cb35594c22d1118f3ea22b48bfa39c1e49b6aca3e24cd11b9cb0d70c84ec8a5775bc6672516aebf1a53ed410161be9af07a5c69c45d9a7aa31c9f4345f0e2b888f2e68a520a82ed5bb6a238ea529f57ab365c7c815e42dfd941fac34184d88026a8b8f82ad92f00bb01f55fd1b682da857be30c86a252e24fcbfeef6201cc716737d908672832596a38122be75e6c8040f1c6305d3d72c5274069739cb7a8326a1741df605b6c6bf97f3660c2bdfed0780eb7985af1766a3226feb48fc0d99414e41dab379c949781b39de4597c2ccdb s19 = s20) h19
+  let s21 := df 6 0x4a0200c0a9810070990080406a20402042b020163409f4c13bba502d45d22920d64330934ef704655af3873a264e611158daa26429928cc391000
+  have h21 : P s21 := pe keep (by decide +kernel : rp 2048 0x27c86944360262c199cce532b93620da889ef501039cdb1863c9e700a9de4db6318040c48a479b2762e39148e62ec087ce6a52d076034b6b9a1f8c67982e3672cda01b80ceab5b39d79ca057a31e741a85d849781ef24bdb1868ab4f480eb14e0388f7e16ed88eacc05b9a684b00e659599db1131a26d8b4fa811134eb81b0f27e329682d4cc79cec6ce700f4d09b1794f7e6b90191359131c539423f4f305e808dc84f0bd5840b2ca2ef18c1886ccaefd0555337382399e82ef7d16854474618a96f8cc9f3b07e28a0c673e501df638a13f3cdce74075b2a2dbce28a2977b952ed8a5a19ec53b95b6198a39ada0aeaf2f39115aefd99fd074339fa5c02b9a1b229e7108f2fc793084cf4e686c28a72e0837391b1e045d9ce0f02b2dd6e33e39ae379f0ae5f0781996aca9b846b1cd796102c0e745f6569b3b0940b865338cf57258632033220328c516c2b3762a39033f18d1b211346de00f42d580e02e773642e6440650237ad4cce53d298d1bfe72e6acfac5e37741dbb833763ef7176ecfcc07706e4060034430644265623b11933190fc619f3cea982af430816411df80f381212116e1f1ccfd802d76ce2e5237767390054c19be0bfb71f58bca7631f7b8bc877bd94304a347d99016d64443286633dca407bcb081725c37094e1a2de31c940066101a582948a5349b09e7c52e440b959e67d5d8ca594df4f5c9ab99a449dd67ac8f15016b18b646643b645ea0206371030fb03cf55cc11a4bfed449021d295b7ae62c53b228aaf921c702abd664adb7fa1a2ca921bcd1004159f13bb38d22cc2e7249485cec3cd66643e9c4d7b01b7c06b901d0a3c8f60f28ec8b9d0c59f310a32888da45c47b067d829c4162427fcc27f30bba561c40878fa0a58ed51616b345d2cf151fbdc5a064030fb4d34bbdf650fc6cd8401aacd1e70bb52348aebc0020f8e0a02ed4b203ae5c0505caf56ee671621f0ae8cca1faad883ebf42dbcfec88c7c90a38ad0c1a232d33ccc4b3d4e4816d03101b3d96d96012b608a7b66d0331b5c891770d9eeda81830cd348a039f25046d26d6d921cd16da4ee6fcf9c0c8775a0516421b8a9ae484f00b6eb07d8ec50fb5c9e9f21d50ed37ee2fc6e76a3908da6917b136c10daeb8faa31f6716192fa6ecef6d638edaf72ef1599a00096f3fdc3a26dd71fdc40f6389a33c8198270eedac9e3168f67b60a2519089a6916641443163912c675e388923e9aeeb35ce89cc09a0c7983fed5ac055dab245f8f0d39805463ecce2c24df8a18d40b1aa8a7019ca1e2756009e8e48a20538fed440db724030e35605e97158d799199199119be92241b3188ed1006e0244025880905dd055c030d5a244f7a394c2568e49b205b5a6e498b04808953b213e3927a88623724714f98f4d8402219c52801a3dc1cecb6eaaa3b5a1b70a151aedaa00739b0fb5eb72193ccf9bf5046625be6473661a0010e76206fb4d5b621740b05457e46194c93e432c8e6ca8f48ecc98f53ccc8faf3205396f3b92323121a2b96a71a6e98794a2ddb881e74257b31cdaeee7d98550c19239580443a439d0bb356ac195986079e7c691d3361ad1d99543a984623ab60e6c13e2455d69a1174a7682c04e3db6754b7295ab98ecf55759b643335585baa9b33ab9b8a771958e96f4d80f1b6ad4ad6a245dcc66743b313bbd6ad89dfd6e736df5d90b440c22e798fcdc1071b933a633bc4c716cfb960bfb1add738b950df72879108ec28f562b56227beec37d2b50f1b6682ca226bb00ec5cfda2959ce87305322303b896418b0e52171320e2d59f30c29898fe5df46b8f77e7531d08415d358b471f592833081bea48d0000bf6dcaca68fddd16ed888b2212674b5e34b3811722f15e34d80b7948466c8270099a153834528a77517c0b6ca71004402df902b8b0c59c04f5db95fd6c4dc0477452e382c496dace8659fa90020917a1a1620f448b4b475e78019c930e06875c0fc4db40e4a4b7e8627d4090098f6d1b6d5d859aba0 s20 = s21) h20
+  let s22 := df 10 0x4a0200c0a9810070990080406fa0402842d020142a241010190e080892760404cc700202669411e9c311f1d27573265108169289a8ba45241ac8661268613256ad9c076601a90e2236a24b4fa6429928cc552000
+  have h22 : P s22 := pe keep (by decide +kernel : rp 2048 0x104cc907d49b962e53ee1fd7034f2e7ab11048da0011822137e90c2412c8876da8b57a96ecc231a4074a4613277294887ca7256a96b5c1f7bd4e8943473ba85e8353ccdcf8fdc7d1edc6d240e91d133398f16b3317cedb631291b27f1b405b98bcc32dd0b1be1cedb7396a67cb5d6db0f9a0244df5b1769a475309bf506c38ca2e576db6d8915cca8900c890a51f1738e7dc31984c31cba726e8571745e69bba4032b8fa1b8c853c96b439debbc88abf51092ac47d4b4165ad98fd0c8dd576fc88106c2fec329dc24c5ba25b26a8008c94878815b2609da955fd912da4390f28abc88017342f5bed0000668b5a81061e51a48f35f0e9abf93b859c3b200644b31b205b592621b08d0280812eb4b75f23e5214022cf1091815b491c865c2f40144ca41b00a400916b0ce5322014c241552df6dc420d4ddc1ad88c7b639202af44a79b9b35356131e5afaee3e5afac841b02d4344da5adaa08cd1021ca674e72d0b66e7e688870c1b4ede311c875125c35758ad296b2d24cb1a11a0ef13581833fac26cdc4d984656b47210f67a629d25ab91a0d8645ce51db6a91850b10e245a3764c76288e470d0052478e42ec98e89d5e3812db9dac9141b651d0c0915cca916448b73c3a200cc68bb635a83008f920b6d61195b6fa801e384d9bc9731200caf0239640896aa243c8970db9671b4a5a2886a126c2595898e94999e9105b6963176336dad40015189d6421e478e006ce7699b186537a85b690f2601de17f03a16ad2107429b6f2c31dcc09b50f2adc55b89e7f256a94a5c9effdfa71777deb72035f0b92217654429f8c2f9f369b1f39131e6a3f31f3bec84b2cd49dba2a375b1cfb61fae0689490590948d876c7a09243816c9c8ae605d103141da02451b436f8d21221aa1cf3ec8aee0aedb419094978cfba3bc716ea61308a07d95a4bcfd38dbc43bea6dfba5df7a7e4c9f7a6f2fde2c72100cfcd1ce75b16c866c40c9f5c968cc05fdff489b3a5423bd936391017f78414f06a6b473ad8d5a3f263b8ec8af2d22eca45b14f382e3cb8a18e9c96e0a12cc2ec42f391103c8b4450e28594a2e1827de2868e7ee614e471400070122169333c051b6bb9c874ca504ed01967c7d7ef160643487b98bccbc7537de4feccc8719de2e4888f805da63aa214ca197d48501e47ab3e5d094825be3601d0f696c639c62cfa19195f40286e6b39118767bb80a77a76f7333bc4b003208964e0b179a0a5763b28d0638bb1d6add9c733b318c408f1621b9f45c750c359ac6eb475798db118f967d91baae812dd117614bbd099382c5e99b9222eccf7dc2b3513bce8966fb6e157b6258442d76e75965456e1a8a3b37d91e6a9007b79dd72f10caece87fe9f7cd08852ba233294e6744233347393edf4c6d79f2f3c0e47554c4ce5dbb023a223acbaee52ef635bd87fcfcf6f1ecc8f1691fc6834aab6cc58c40597ccf4600b58c04db4cf27a968a963a65b51ba12735346cc29b9c1e43e15998c6d8836a1ce8c72e89ce58bbd92c40d97b1962b27fa5732b0720ab89652d2343e6e64286283df722a1d45c224da3bc5dee9693f2cc82391c94b9829b8ea07cde36cbcc3b71ebeb2497448db1a859b399ad0258cb5b6e0cf49dcb58d3dcf0799b91ab09de5b6922057ae82a4202b7922462116b13600bbd38849b8b5b1cc1dd5d28b6017732691fc654acd121bb297d6c5a9d696843b47d5359160091e8d144ed3426618b7fb837472293c5372552c6aaa96965cd9399f4c317262c7b4a93b2d5126b71587f17c02c41d6d9159ed8f8322535ad7ec8c8cd6126c87e33d019462d02e3a933bb710ed2e040fb4384a70df2111527a17356454c3bababb1c9f0ec0cc42db49901d2b408bcdb6ff443c3b562873229d69eb04c0645de3328617ec04ac5cc8a753570b4ae21e70b030bbe87120653b67946e1816181533e8a6220a2c0095b91d220bd3f1ccc01910b9c98cf4a51d5fb2a8a81e26bde91c265ce4a67d74265ce274439d9183daa0c888da521af4b7d87657ce68bbd0936c58058ba77 s21 = s22) h21
+  let s23 := df 10 0x94040181530200e138010090d4e080488740402c560020163460100c2204080712e604044a3116a1efa6922158c164351748a483590cc24d39a05187cb00e8a77029928cc44b000
+  have h23 : P s23 := pe keep (by decide +kernel : rp 2048 0xf59fb8991540950aa03df93bc84982c694a2428844bbb61b953b08ea723cf380029f276638d4b59360f2efa51a222e8ef9bc49e3182c719c61048021d48738cd54bea0e2811c06fa699744093895ad16549b36122e50e826036495c105b49d0c62125cd2b22e7aae925ea7dace3e79c888b6bb4306e21356b354cb505743188272743518da330f1b24ae03d675335dd902c52ec661b05ab27503998bddf357148d9cee66b8578ffa192f2b0ecc7b9a90e54525f6e936706cd5bc84ab497d66a942651715a87549648ddd5e8febf4b6cefad295d9093a97640b44746d8bcf8e748fce8422d71339fb8800e4293b3385aa2127667085b2eb88a21c1064da40b135bbfb110392e46a913216a016e6c43b194eb31f1779689d157485b36e72e442c2499755596013295c15d59eb60511000adf64398c6b20abf0f4769057ac4375b71f36639864896ba57461244d760d187205b92a36db9923298639736f125b79e0fcc1e8c030e3143423b735b019e89f4a19196ccf878b584cd44d327c5e07506be400dce38a1c0e74db56bcf46b7e4f78e38524ed39d853271e3605d47b65b90a549886453de276b2200dc48a66a7e23a0285e57a15622f0573093fbcbbfdfcb5d37a91eb23c9e73a8da8c4ad29387f3a9bee4df1537bc3ccc8c0ab4e61e444db6a15cbd110f19ad52f54a366e2a14944be8e91edce1ac94b1cf4271388d264a8900e75979d5b66064fb9b424d5fd652d391f3b053d550556ce4ae43573e57199b2aec3ec8fa384febc66c0b6d8cd6900ef1030d1ce08e76ed41252511141946b117f3cb79095cc35eb161a4f8f6c70f3362004a321f9312f156666cb0a9ba092970964f58488df47685730c91d9888cd84c33375843101249a694402788102880713eb3adc98f863e603a9493d7ef62566400e96d2905ed4a487998874b70b5842f9f1d6da7586025c4f5daf5eda002f06198045f90acdebebce7596c3c85c97097102cda97066426d2e4709b9d75fc809592184a18d640b4245a76223bd5924b2e25bab839596f027ed8a5b8cab7910e4361a0c0b319ec57655ecbb99e3122667014b9ce7d63a8ecd955e65058fe2aa747c04acee31d6a51225cf6fb745b88709dd26a6225e05d61d6e197e04f61e4e6a39460f40a23ce3437ce293d611d35bcabb36d9b9a93d75a126af26d81700e7c9377f203a577ad2d007798d9f5a52a664a3e48eddb3431e53067d737939c85fdc8c27925b90a5125da9d12f663ad28fb18a31f470d7479adb6a2c9899d0bc3c8a78779d1287acf523a8edcecad884bc73c405ac27ea428e71797249b02d6cb9daf3d711f64c29d496ab22ec35003c44c3c01c011248671fb2745d4c23a221443b3d50e466cd41e005d76e424d5e3389d44efef239d975519b621baa82fedc1f2177a13c92e1ba75b6572216409211ca60dc0581beb25cfed354d0879181ae7261d054a5d52c85b6c72983662cfdc8ecbcc17400436f3921844b22f378b67036390a659d558e0bfb91c97995b3392974b3102f80a50b633e74bf5a39c6a761cc0cc261c64e7ca4893b0ccc38b02df1a6d42fee4b04072f0ec0a0cfa81044c8bce2122f295ec4452ee196a21f2912e478e8750ae20adcce7e2d3b10f8fcfa67e47272201d890012de6d4d51552510d7773817041aca57b034760638721843b8e524c3496e001cc406b8824fee4700eac062d22584ea6cd89dc43616a53ba021dce002b6887812cb2f6ad2b500fb6839735d76606d6230f912eb5c8e64b4c8dfa334a438c97536892e4f48084a240065d4a06091205e78f762e2a62c93989e98ec4309e04213d955cd67738d3adb1d22400267c554b73ef33172d6b065a8910c06a3fba3a65b36893d31e6bd197b7944f1b6e1d243880b2fa26e8148ed841c5f8ca351f5a2483b0ec0243b32005a693365b6f93bf140530ba624901f2664523b23e6e805b71ea54ee236fa63a4624da557b67bf35a9cfcf4645db12b6218e8d2dc70e437ee4021f44e3106579d5a054a44056c64bdaef922e66a8 s22 = s23) h22
+  let s24 := df 5 0x128080302a60401c277020224bbc101329f5185a990fa886943a68e860b8190d45d22920d643309349c9041944dc243bddcc07cc896d583a29928cc551000
+  have h24 : P s24 := pe keep (by decide +kernel : rp 2048 0x1721830006daef4eb45162833691dc973485ae30e7a2d11e2e72185d4e25ad66378f79306cd8c9e704002ed5d1c9bf686859c3e8849d56ae9af4db9c94b640530d81700e31983537383665725c9662969d5af97400622c35cea0622186b73cc508baa816038aca13d6952ec2a4cf502e75f58ae72cf0a952b441720ad53c6f254c839d200d5a0674e754d784ae653676604467205c6549c045102916a2ed1ae6d20cc5843a20c6716b52310de50b1c566ce96cda3e7359aad8db4439a1e68bcecc291b9ab6226164cacf4061314e8988a882b9394e0936190967051ab71529714dcde27442c8973bab6aacc39152f92cc5ceef885216605ea2c3f024c223d923be02f05fb032ba29471255647714a6a8882c513a00e1f80d68c41be04e1453d8ad245682c2575fa015930af24ca18aacf150950786c0b478bb497c84de40e155295af8f86ecb01126727eed2ca508b3da9f7fa946c0ad46d880970e9abe3ce7c9d80693ee2c341d39a0b577d20860250080b575beb3f646038c4520171eb958dcf1666e715bb66a4a17c088807b6e51b2d596b6645808194c9300ea7d77b29cb178251752414f4639e31ba33a84d8b4fedb36b8b943cc294e4710daeb32400835ea0f1b18677b243c0a48eb2b13155b22d1afd6ae9101d2b116a32bce94032b49c17ef214b54ec3ce80143db26b28130bbe0db81129500f7d9ccb2235795d2015da1971ab6689c34648b996ad20cc40cadd0c8c91219b5cd5ce51892e8e41537661985a80944b93865a84cb483bec04ad8526c296a514c7217b4af5e803019a00a05af146d4400a0cdcca24375a9134cac26573b25990e40965ae2196a8abb75b5a3ae2334ad78e5103a7e9c2d59667bb83d714a5366cfa51edc496f9debd0b551a972806382d40f7999ea22074c24dd06cf31082726aa66702814822d897bd01240295ab2435ef8f24c4196f8a5b486d4018cc405098ce8bbd66cb483283488a05a48f64671c53d0e575259501d1ac31d13bee2f0b081165fcdef64028cb5e3a44ca5c5af356120b43259f111007d525ceab3e00a0b4b1229aca9832e677449128010d2b325f22d651c99c5c401e529c3a99739c5ac7b350594035b39987cd5849ba2f8715b1794477aad11fa825eca2dac3aa002942962e3525c5812f1b9c4d999ddf4a79c967c3a23ea3a128e0417925d2eb308fce22d064fc57996a4bd50046110313450210956627e3296a3511ef406cbcad2b45a611b567b33c62d66e6d9a20f7a09982e20a5c14c5af680037dcae88d280e414062ea9420efa0382cb02c9743a09daf511e813bef54d6c5971c544ec88a80cfb9414b88080be28aa089972188122aa19f8eacfee474d94b4e60904881d02ee20936d1a85d7eb55198100313aa2f4f3135ed2aaf7175284a98665cca0246b9da11ee87b0a88b1536b5b354c9b66fd51885cea1f8a08b047d8daa8327e3ccb366bd7d031217b1c9e6b5082d59e8cc2806a7212f381238068b08cb51990633875e1a84b3a5a17ab38be9d58241bee50c821c6abd741301816ea62b911d0ce85d22bbde75ad749bc75f720b0b6033681d4dc8d0a5226afd951081ae2948a286b214b18899b913cbcae0d0b930a57150267bd594b568d78d56377d9d8b87e09060b110940ba2cae2f4e325f8b00484b58c6aab2126725b152bb0566fc71273f6948a5dd147c8343774258536122eeaa83b56c8d4412c6251e8240ec4b7d159631acb7bc58e79da09db145632c08958c6243e9d3101153752ba98666924cab966093745b3912056d567a91e71a219491ba34040b28ae061c362da41f4635e5b04beadf18d028ca45ca24bb064fc753ec425812c900728b73a2b392e8efa302417da1b56a5001c9fd54d9d9a08a977d81f389bb842ceb6a01adb684369a68472ed847bc1242d8fdc3281a1e5e63e484882a1b8bb6d5ff4fa53d821a6c47 s23 = s24) h23
+  let s25 := df 7 0x4a0200c0958100808d40804885a04024540820143200100d20f87639a75469951299748a483590cc24d2d414804e204b46a5b15928cc3cb000
+  have h25 : P s25 := pe keep (by decide +kernel : rp 2048 0x15458c5c1168ab1d5507ef6045bb60e554c41a455c22d55e1c0d4bacc40f525c51163e2c23ea4432e86e42b9f36636534e4488d7e6ca659a3388b5d716d3b198c2b35219b7c50952667aae631a20914ea9068956ce4b51763e8c7238d6c035ddb40d35a050905431c84b38162535ac83d656dcc69e685801573b98f723aeb4a5d521a49b6243e34b76d5201ca68369c8d305739a2b1715392c5d01ad02670d647052c1a6d58cd07df5a537683b15c664d510d7cb0e31a46ad47a5d017756ac12e52c058807eb69a7cbbeff70a5acdae5a62f95556484b54d56e6735cbe53144862e999baa1a56a54ecc831d457319db580ca32a94ba39a4aa88c9f863cca80dbc50e884929a714c249682e2998ea2f91b5b4c2452d44d2eb75402df23216c34831888b983b647f37adace25d2ba30b00d547ced8204a8d5c32fb9e34364e171621daeabd55ad6fde81c137678f0374085e5947c31f8c071c2e5d9db1f457ae24a421a8ab35057c91296289c59d3d3ca84c0749da6136b7407b696bdadd01a57ce82a5b4ca529efce44eb74153ae73b6b5680d9a786b36b65a03d2d2fc9ced895a509680a7d3a0b8f4b296abc896cf5ac8ae4a135b3c700455da062d7610c5aa536b58db6d03aea198dd575b3547a1b73222db5ba1a193d354a562e1d101faf6690080558ba09f4fc603cf97764403b014ed3b8b62c5d30c0d29660b3b212d3994a0925dc98e567da309e431c84171824aa8e1b688a10d6164653c8f2263991b33db4b91234af9ecc326a5f8c3b3e53d86a6ac1ae378912ddb405812825a29b7607236b474b3da5d9d5806de02ba6b8a868aead732300b5560a5d16ca7230d4fbf5b4c34591cd250cb9740b8212d71d55e255a2ac0791d594b546c9700c962146d56a901c28f3632ef14a89e2e41dcd42516e7435f23969a5a8aaf78c0798a7aacb26c8b908959223089503feaf4327a30244a59590ea4878c333d8ec0014b3303aa70f84899e0a90e43e9db12d220022d7e884894759c5f897b6648a291ce6f4438889eab43547b101916562f19c4ab582a399058c71e9175430914b445763a9f41639b322b63b6b05153b67990c12a8b9a378e44656d869b070c6adacc99ff593c0f39151ae5700ed0af4a28e9770c40b7103d69cebc01aa711630d086310adbe0fa9021591e7ce1af216678a8edf5a6b2701e47428a4745a405331f8cb920c4eaea93e0360e716cc28c01b122ce221a5aa4df4f66d066a3d394b42c83f5c398811f6066d1beaa0006aac8a2ce91695466f8b594d9b39d0d73a316e10cc703fe956e077298821a0a208c626ba1dee72ab036c42bd019169958e6622ab523ef047114754c8069a44635ae982451541e8c6a20322c325f4ca58725a945034aa45ec9f4fc1a2251d671715983be80a2c721281d6ceda71a128d1696b0e35652a7888d886208884416329f4eadae513fd0c49a21100bfa30d36a8d114b338fa3d30aacfadc68b4d5ad76d04646bc4c612eafd35dc5d804b6d5000c3961e28b232216de14178dfdda5ac8c367c0c631f3aa1a6f3c7666a20424c912ec2b21fe81cdab61d5010516a9d886314cdb440257193e6443f5c4b545d581ccab9cb94331e65ce60f552463c513720fba04a2b3ccc7d1b42a58307f200761dc0489147fd46a02cf9d6b41140fd84998c6383b8333b8c4a038636c652210e4701ad790517f7845168a3ed0cc7452e0fc6126f4b294b91bf128b50ec454fd046380cd2d8148ebf7b2a36a148a8fb037253b0141cfaddc40cd667a852d1d7305b13aca1c4b9012ccf6e3823991b482807baa8ee616cb18b3644a364f1e6e8b1c80c5f3c01d14a556f22325a3ee6a7e9d068bc4359ce89ac5c47cf9b3684b37bdcb38df43718b63e612cc8288760ef665643b368218c5232120d66cb96e014915b084fb9c8f459cb859e31e6cc3907ce2ebc79c34518e503bb1b3922c29bfb2e3e61a2d8b1ae2b02ca5cc6d37c9c8259d37477bc99 s24 = s25) h24
+  let s26 := df 7 0x9404018137020121168100c0d00080608b5040347538201a43a1444e30220aca65d22920d64330934fa733cc44a75aad8f8802d1b928cc38d000
+  have h26 : P s26 := pe keep (by decide +kernel : rp 2048 0xe763188429092234792e940e64174669cbd421f788b8e472893424ec5fdc49b91d14f46e3c400d79b1d809b741cc4683988d66c645f9bafe9e959d525db3e1371a80f1cea8c56a52ae00b9dd639416c529aaf41655b091a499b5bb89ab698c8cb9c35b3d6a0309b0d2a43d024ab2744231ca00d40fc71401443d2db4d3ae8121bab296e7369b086a7d2ac7171592977d726b798554e4ce4b7ef55615c5596acc5e7172b5652f200520cf357550574385c90ab28d7d366034a43582254015883c326f344414715712b356a610952ce779c5508b340f99d9004528ccb37776e910b51022c28b71bb3aaf980d43392e0c26d601217c019e84d4b2a6eead583b5f8269400b392751ebd5160a13686c8aeaa429598209bc3180c6be6e2bdec7c05ef2126cb284a54a5c52d402775ec85b48169157ec69906039902f8c46965aeb015ce285fbe391e57b5b17bc8565fb20a8ed722b5dac218e065b90f1942ee3b10f7d5a94ba0be28857b53cfa2f32d13220572b0e9c42d5c401984609a2f59b529724cf5d2c6ed9eb5daf1d8f6da794c6aa339052d07a3d81e3294a6196ce06323d19a88087677183f194b03862f81685703294a362077ec8aea07881fd890eab98b608e236e480b1ab8fa16c5acbbb9f9d5a14d849b2ccb688aa14ec6423735c94db6423735c8eb0cc93128dc874d9bcf064b59c7426cf2d8eae52a07ef2bc83ab9494dc6df255798255e620af5f3666dac9ca7199cc4e9c56192e479d5fd6958e86125ef0431c8645722a50e78e46c51f167404034ae9167d1584a12992970594b4e7529662c5ae740393e76336115615812f30c2bc4cf5f82d8e5af8a42ac83912f24fe49f3a8e01d45ed56e930ddac454cca51a8dda77837632ec961f64798512cb9251ff60b49e1670c44739d0e83b2210d055d767376ed61cf57287b5996e877097cc75ab5c16417e825aa52bacd177d4854987f375ac8def21296edee5694b072e8c8e9a4f1d835d1a1dba968b6631804ff42e700f286c5824314ee69beac2167d450d73110033938c507ecc95b559286a6e3aa63684231ab56c9c288988cc629889a72ac962d6b10c94389f440315b5bbf31a845af70eb8c1364e83a29fd7919f3531a6c52966d58308836b3a5c4234c91405cd368b4298872ac66a7f71828c05a85e6442bcc203ad8c517a35c7373cc42a2e068ae9cc6362bc7d755ada35b078db411a29d0442341222d4b4f6748174ef9ac63561aca2391c0170eb6524804a523ce880126e9bf2f339da1167886654288ee30176ad739de41701247d88d65c2984b0f3e63ec8d6381ec4485497682cfac307b00390f4a6cd142ef0388191539e226e644bbc61fa97a85a97180ee7d1ce46a7d41c8cb910800400d0008917a093b17130430051381a4867584bcb62d982540b9b3129d6cb3da406b208df443c8cb4850b9f3256c21ac580b2db84a9294fb61086463304857685be94a6c1f6e5666ca5aa1c1610b3152d89495a2210a04398c4898325caa8c4e47f5c169a640e642971024084fa83c7ea52e4bb7a800d56cc5932b5ec896b698e8264548bb46c41028f866c2e8904c6b0bb73b527d810c5a65a029a13b45cd64dc6870296b490ca5a6ad4900b298218d6e2834910385362db06126aa7709de4b4738af63ef40659adcc5aa92d8d5afd68815e4b324a6e6980253e6c978986ed6e76b27f3a2e369a0c3dfb3630d39b079859acdabc6dba94689912a264d67200031e66c6f6edaf5a0510fa31bceb55bc3ad7a8d05d27ba7c18c4d37b45b255cec008a004426c3a6a2f6cf32e4b207ce5c7a3428da1f005b541a8d72cc520926ccf3c53dd8601971ffb81b60d36b6625f345ad69f91f3c972f7ada2ca69bdc856851882db14cceda143f1cfa0ad344b862ec4c5a599ef83681e7bd6d6214b4ded78fda1663b4e7d9edf264e65006600d42408ab975d6af68b0b9d2b5b0655c8ea946921a0dd6cc024b1a72d56e15b4ee9ab367d7988af4962b441 s25 = s26) h25
+  let s27 := df 9 0x940401813e0201412d8100a0cd40805887404030669020183a00100d20b4080694e028139906e2b299748a483590cc24d1688880691d0ec6a5b1f128cc38b000
+  have h27 : P s27 := pe keep (by decide +kernel : rp 2048 0x641a41c3ad7ebbec2965a9f5260366a295aaca5843bdfeb664025480092e7433267ce730468a31ad624954cf18d06922016b0d4031e89c6a0738d8f4bca39db58c78b91b0760024cdacc50e405b1d857b3179c623c78b0a34ad716b18a172349b047339157ac400822e15f269ebb221733a2a3e429d48658dcd4af0ffaa5df42ccfd5ea52e8a87c9169551009ab23ac4071662c0843b04c9718d24e4d2b552e30f32ef1a971c906dce260554c1b35f2ea6f26e8b9ca5e0e46eb9d171c48bb38e5d18c51cec194da71cdb8e6aa14477d10e49cc2f1cd14454b1cc6234318b21ad830c6d22d4391d3fd85f7e8359a9212fcd11c7d81b935bde8d7e341e6429b0b904e2644270b466c9249366e762691bc79d01dcda419b4e6d8414ba2bb52dcc7343e0c8020b4883faf23abaa4539903af6b26219cb7359c48e14bd3434930225a34c0113238349e00025d934bfa9159265d961c9331bce9ca98d67d6b5e6a556413889116fb1d0e6604bb9b1f4cf36b30316742ef9fee2452e0c9456409848a1f25976587a9f6d2a978c744a88ee624de571fb4014e224614d4b8bb95b602adc6dab657ac9c688c88ca966dc8c4bb22239fdab4e27d48aedab3608c8b73a8129810884a7d962d68e6ce4f04d26cd16359f41d979d29c2dd890b454836c4a16287273824ce5a483f662ed6df25265918005f3e16bcd9ce8dd11b709b08f5e50c0cace5cfd5c10634fa5385b3698094c3009845955ebb4b517892f252d15a2665aaf664be5a29b2b934fa52d85d4a9f15339094ca5aaaf846d26730de5910a18757ab3eff422302019879422943e5fab884d2c70e76f463949ef0c5d01f9f5f037068b8e4a92bb489a41760f2db775bc8624e899b5ece721229dafddfba2ceb2e5fde71a58112cfa35c56e4a59ab916feca548342273d10e4a0549323820aaf5c2652a5d11144088369c5dd3a6492961c9141b9d2599e265db29567ace502f1590d0a58a9c106b3940be235696ae058c424258d67d085b312763ac1e32d6384ec01ac2595ad49762475b201c8081443a3dc0f6cdc508115d5042c9758694b15141370c4593336ca6562d4fb99137c46c5233231cb312504abd6c6d0d66647400b8767ce8b42a0f3463544ea315507b2cd1eccce3882245c4fac1f470ebadaee35db27025b77318a33b8c84045e31a5ad98a6d38cb7a0ef28938a972f790661cf67028c73132738ae544118b34486e3cc456fbb8e5a203c4eab27c9e728e3c1d9f3765b6a28cfb42e81a3134d48f16c35ee0d6566ead072320959a2102c8c911cfc50c523df3991b04adb9856b8d37092fc583a102cad2c9e11902383ca3674212a0f97e3ab04adf2523b37627988d76eb3a7da420e251948202b80b2127f6c8ec46b962143e81c63bb8b7665767d0526e4dc218028d7e6e06598c020d26e2850e359f63176e78ec049b2ec639724f1907814e7602515d73311c11f1c3a12073833ca3b99a1d8717f5833271c9c3a6a8ce16761ad0790a6689783679caa02a68223e8510d02c44f545b32df1849abce6df013978b65ca3374792edb2e98ef5f47486dce5f2d971b54085e7313c8e91696049b2b733608cf723ab66cb14b9b2a79566c7604aafef6b0980f021a0c2469a45102b212f3353518bb0226cf66a4670f17b230aef1ca2850a7e6048489120a39496b23386db004390e0a592b50ddc4e2e00a096658c871d9db738b565bbd70d79e8a11d34188c88e30c2b128c3a1693a668f16bd4c440b59033a4817230710ce6a8ce431190434699d6885b59c11fd25f01318ba27953ee538aea6e46a3cc88b166f70b344172adb9d8c5d17447b4ac7567fbe49a175ccf47ca1fc17ce5d9e22c6c320d12206656466c5d83a2408d2567212aab2258fbfdc57b23a29853a20d2c77b8631c0a4c1c3a6878bb300312a556dd4ec630730f9ab97a356a631ca26cab78112bfb0a75fcce9f44de6ca74e96bce40a6d4601812440ab1f94be455cec4620322f29c s26 = s27) h26
+  let s28 := df 9 0x4a0200c0a70100d08ec0806865a0403843a0202232d810151d90080a90d20405498c381a8e6311b5366444180f86e2b299748a483590cc24d42da4c85b1d1025a3b27128cc54b000
+  have h28 : P s28 := pe keep (by decide +kernel : rp 2048 0x652635f8e031b9a5cef33794e3366b540da58d379cf9dbb6a38a352fc701faf29b976bcc2d6ab27a03c64aa08c4380c58943e310efd234ad56a8c88149d8f5dda880c43868b8e6dc71767ab070a23bec6d6ed0d24ef0b96a358cc739296c2e07238c72521b3913bfb452a59cec76155048a0ab3dea28b80795b6755dc3c878b06d6d451aa2402acab2ec0ab2e56e7c60099270f54d9908e62182e0972585d916d389d0440cd1ab37245c5a9ef98008c00140e86b319e864adc0dad7d968aec0d65769b0fd9f7321f368dbb3739d6d94f4022e8e21387a10e9622a8c6300a35d5380b940309f4f6c3b8a56c2969cec8d00c2912e689cebb270349728a7b514b9f7ae049055cfce06d395e61152ea877c7187d70d645d070aeaa3e95b131bc0e90b8ad9a034ec440e46c234b670634ab2e21969cea494f730bc4b9d98c1a0bad0496895cb9f06b3d0ba253daee2e81c561c664d33a93adc40ea474fde9ba738739296c2e39807452babb024cf605565c949eca436c06e052ec655964aef82c97517555f6731b41d1f6672a01ba3e8500964a598fa67b97d715b3d10074159d093fb7640ceb95b0b9b9df375b7875cac03a49d0ca5a76482960a4bcf920b9d06c546678390d5e6d0031b60e46666ec0e69893c57798c58396ad809c10b410565ab094cbdbd2bea967b8984b8219f5fa3ecc9b94a42cb274512976965050c49d74d798e0a4f14253dac2cdec0880b30483661f432393b003e94033136e5b587f3a1a4acda24991d128d4250d50c15d9a408558517cc1da04ea2ff352f22d094d246d974724a28b22475c5bee05fb2349859abc886a8493385413618ca19522ad2328875828c9c2dc919934039552d2fad5d9f0be625d988cc42149eba50122db6e49a56acbbab14a87eb691f4cdccfe4b3ae4b797fdf1e57e4efd50e756a160905d73b2092918da691aee10277193c19526409ddb134a42817064a17ee2646e40e242d5f8e2a31aa0b5ce77347129d7ad94002a594da65179e302eb9c6c630ea0da4deccd1379990b810642c096653845817e9570349a9791d5b362b718c32143573b685d0d5c2842cd5adb56788286d2281b10fbd9d2efb5a0e9366e4798e95538977a6cc16d62582853eac73e32a06209dad683c8eb58c3a52c4cd2a18c413652d0482bd494b53ec0c821a296b87d0fb7b15fd60382f28093c079e38d84394150ba2a4694bb182fd2d5c94c4a5442b9d15a94a21d4b0f3a1395a02a07658d6ae829443a971d19275693dcca6eeb173e762f5dae19fa036c9125250baa59ddb92960e1f0b4d4476cd3731eb4249e80c3bd8c296939572534b673aa5dae5281cec435df3fd5b62488bd888a346a7d22e253e8bd173ef1e2c9b61c6355fa4d990f325a549af55960ee6a21149564c128864e445531f23b1536ae900f05b921fdd521cf9a43843d48e061deb4da7bc466455aae945d2b659b2cd122f46924cb67aac936ddf296c1db1a03ee9c774d4ea0d1244d86ad503b8a2e611a863ccc71622531b10f973ac6b20ec62e34c650b9631c2ac31a8b4eb342b59ac44da6e7cf5833c8b56d6c0c54b53bb3b371295cf3086b51d110ce975ec9e424b96a136361abe2d5a7f5c0e2e62f54f7b1d0a2d296c371ab567672ae4868608366232a471852cdac3b65f337f5c39a29966c0cf8f842e2aa5b8f6a10b5dae069348646c11df511ae7e2a6eef475954cd15817ab3445ebbbd9d91f388665ebf599c952db18ad80bd7eb0ef40652d405b4107155b3392914d29a8d292d1e35d01d58088d569bad91353b7109426275a064c8df24dc715a5cd9b2afb10fbc848046a8d023e4b4d2d5adce52ad0bad8f4cf5ac6a586a8c9711ae20035c122d4b093f6a46d3a034da862a5c485c9019955a745d88948d172f0f68b5d4b15c36656476de79eee76b171db6e4b9855e6b1369df592d4e666e2992f150958d8ec22a7346e0855d44b1552e21dba8a50d4fbf5c72456ab01160673b76ed8afb756 s27 = s28) h27
+  let s29 := df 7 0x94040181510201e11d010100dc0080809180404463b0202249a850c82d27110603e1b8aca65d22920d64330935467d2d8ec508646264e03a28928cc48d000
+  have h29 : P s29 := pe keep (by decide +kernel : rp 2048 0xead52757a897fa981b159bb700310e67cc3f580c2d4b9d92c3be154e4480cacd95052953813493baa41032541d385fac923982959baa2b984b0860b900d545ce88e640d71ae6914aa9d9ada8d2c24ca6ea229a05cb3352c8ae6a01f367a1402a88142da88e57252d81d994ae488743545852d0728a5aa081aeee4ab325cd87721c2cd6949864f22aa7021fad7bfd52cf69f3b8929a2ea0b21b006e7ee4b515134245514dcb4e8481c1aa8b511514ae7ac39144001920cf09157bdcc9475bd6f8652d6cc25c8e528667fd9af043da95516a295dbd2c84bf326e2ada37de7648e656ecfd1991c9ba4896e31ac94b9105db07c5f600557002ab93329b03fadebca6e94e6d68ed0550fd4639903deb0a581c667182b36e89a4421d8951aba21cb55c590438d90e897829cd9f0b12ca523bef345317f05b489e56fc85b4b188c56e0b1fd9f63130746c7981cd7fde6fd9452e0e212251f8c6b8afce8cd7cf6ce3bb4225c5c64ba524a12519a588d749264621131b6dca63d5c2312c8609d01a2c6b890d7a88e2e0dc10c44a891744e2c5ab346734e9631852e63145ea2a2e89934cd8b94dd3b593aadfbd1f615c506c6b96f26dd468a58662c9e6022c5ab338e2525f2916897d566a9a458ae96252c77d3a8442c4b441674b01d9f39a024400b58a1dbe4c8347d34e16d302b62332ab95689c4250589699b609b115ce931a74a5aac688c4d4a4758ae89978c0a36c4920a936434b5c6fec8745dce47bac9b9ce2af7bc0b128d654b55ceb547a41236f151858968b09d6350e969dcf6cd94bc7d69486bd42fd703c0ec46172727e6b0b18fbc40b32d566235542ccac632aaa2956b8ad26c5cc42cc04ebd7cb62211cdb39f1e97590a0d9c47224a5b2dc73a58942ec95a6ba2c15ea70bc86adacbc66309848a959823e6c06e2cf0eb6169296c8ece6509ab3912599e9fb20b9249b8de851eaf4214a5aa54134aef5507c09a276069ab2c476605293b740d0695d0fa9db82a8f12635f4708c488b9591eaa8b2b475daa06086d273c26aa2296667a4e884b4db2806566a2daf9b0ba966096a103546e635525d7058283842633d436c354c1dac18319914db8f329487992b588e5d7068384e89df7a8b410a2462a565eeac80937c35e8334726f8bbf5717174b40d51f26bc8b0f084cfb34408e10e4249d8d6f892961fa8abc1e0ec8adba1aab785a64141e20b4c1850d9364f72e2459297780b6b0997815ba6f1645ae807452e0f9b602e734558af16cb3bc1f584060995d5357e3cabb248cd18ba2ad85a5315665f78112c94bbec7d41052d137a351f3b94df6b2874ae868be980eb246d8057b99a7472ad1417ee1a974ac94e178d05a4c273101b2f20e6107c16822a294303e7065f3855227c06651da5916602886e1cab9ea545c9f83025a48a9b6aa17a7783e448add81022829e048a0bb10e97071797ee15f1bfa9b30950c4039638882667211729e7a80f54b89645661a612beaf7fad109aaef085da612b25385e10cdc4d012bf683b56493b00a711c58cd41e300bfb84a71a351ca295c6da015c8d544078c190be7200aab7318dbadd10014a168963951ae2e4253f458c6a43bb12b83ef55c7bd330e63a02e58d50702e0fc74e0a5aa71588773904b8c6a9cd12586c438110204a74b0f8cb5486b90221189242137db02da1204e46a57488d20a022e318956a1aa29e3a55ad425e38ac6b8d8f22cc00d5a9bb4a69641350c2fe2e1d2e043b5af4325a0d7046ec28402494e09621dfae7245d6b35162ed621b120228f9134e94a1e8c4bcea4db338f6643d0425f753ea84f226db12f278cdaf015db220f511e0349284246c4eb1f1a6d54d66d512f36b5f274cf4db620d1403ce400015eda39d18d398334a03a7abc82ecbba75ab0af42bd1895d81e0e95696312bb02d352d9b1c94e4725bb6d0d58ea3995677a2e5e2110971a30684a588f4f35d86392086a2c9eb271f36637 s28 = s29) h28
+  let s30 := df 6 0x22010070544080384600402035d02016224c100e1d38a63bb2158ee3e25114906b219849a49888daba3028910cc388000
+  have h30 : P s30 := pe keep (by decide +kernel : rp 2048 0xb2c2e7348dcd0958482f9c2e886ae3a98d52fd76624a1094f6b60c975584b19273756b1094b4612b88d70d0e5073f64811ece41ac45175ef1d9567cd86b4c3a3b67043ade3f6acc9602c85ce00f95c05a28a5704aa705c63e4aef516ac131332000318d25b01d604a265aa67a0d8780919a2338c0486396e6ca5449a52c55a3545a7b2db09c0ecf558887a0dc7012d534cf633a2e5a7be9c0d861600228e62126359042f9d93b98c0d8792644c898ecb92dcef5ccbdeeacdf50437ecf930c61968e5a12cba0967bb2092d2e4aacf025b9cc92406b725ed79d53591442e4f74b66b7cbcd14d30e01a89559768f79674a93a88cb32479dc47b900fb12b42392dfa5c8693c118a5ab25ef05001be4aab6a508a6c735bb2566f265ab8a3f41a4b8f71cca36259798e4a8ada2acb56c84967b55f87062e687344141222e4d36b73c379074822159a018891791ce011f7a243f2f1c35cd74310090efc1134db522f30341a2d71a858453d4424bca680deadfddf4b30ea426730163c4fbcc4e86f7295914ec75669be3aece8b544d2288a5a8a91a95da79133b41404f4621fc899c91652092f35829446039fd6c688a5c6e31452c75629e0694e6d848fbc3b26002167cd24621485848704b50507569e06640f10532e116741a970140320fed118203cb59daf13d98924c13f878a294329eaf2c39f5b664a0499151a5bb85911708a22f28dcb91ec3070c479c2ac1c899c59f5564b2218d8f8ac3e1689738b82b4b766e7317117194ead5477360e195459457c9b1f472e747d90fcb4f136718b94b36ed501b98f8b32ddbe80db566cc099f9c987d2c7db93192f0b8e0551790d42663fb202a2e386d0f08b8c87d59eef5fa03f06466b5c8ccf64660fa96766bb08b445b9cb6b52d567ae3711e35cee78aa94e3d96ee26d55ad8c4bc19f3b1243c7d7958217b6edf462e709b322772b67800a3eb8c539080cdf2380fecd7ec3a57604cd4d175ded4b199c4ba3304734e06277eb583be694c077ed56d858276124ec2d1c925d68b6e485cf094019c4a07ab42256959655b92796a530230c613767cae22db67ba40bc21cd9307d0191ae6ee588c4d71160269ad68c7945d6c4621318c45e7f464f31999b10844da406914204e6ac75d5345d52e3cb61d204cfe48a6b53194439ec262d8eca3d2c17318fb944bea86814e538e5d674637418c76ce09ed6ce668cc262f9cda5a688f400782a571165a219750d7885aef4e257252fdbe80f7b41e0a961c397839d2cb1db6560809a61da1054d00964565bfb8d99cf294baa39ca6ba656c2dd6b65c16d637756da8f8ce499ef8752ca5a4c56e314b7a2c4512b126490b89b7b885af59f2998305964bd98c4329601e73900026bde72b72801ce75943428159f5b0daaf5110f9231dc1fceb72b85f31f60456b189174e324eccb2c0e703b1c2f21debca9d79599b46178c4668e867de8c203b699c865bb88e5e96cb3996d663dc472aeb93b587085ddece4a023c55c967d8191ab360c41637360a544cb9d999f5f1006fe92516fee379cf3c1744597251168d58048ece632319058e403b8a111fdc47819f52853724849a008f107a0d2e21259cd11711a2f16a3debf6cbaad0229cea672c5c7b54d1712067460d991711a0b30c62224687880251a0d6cc623400ef53c518e01177733621b4e8d2fd1800290ffd069ece7802306251e4198e1cfb034a48232590c196208f5083243c209121745eac621445c3f407e341c57430b9d8505894a6dba18b6a1b6cec71a1d84b154159c0bdaea87398f764e0a501c18b565e9963ce8096acc0998d04ab2811aad2c26b5653cacb4edf8a86904ad0b598eb852915c58d19e95b32b0a510f51fbf311285a29fa52d47c84deb5c65873a75ac76ba5a75a44e95f3aac9b78ee3bb7cde8c59c15eb4fc6a5842cc99aee73a562c732d7382bd2f1e06b9b5d3ab973925c12c2ea496aead9a666162135da21afe3cc2c5a21b5da82ca7270b74399b588764e138a8c48be70719d5a95b225 s29 = s30) h29
+  let s31 := df 9 0x440200e0a98100809740804066e0402043e020102a9c100819cc08050e6204030a3a169a8c85125114906b219849a56188a0b67329cf86e5d29910cc30c000
+  have h31 : P s31 := pe keep (by decide +kernel : rp 2048 0x45fa9745c5601d48314075f4f4ad122067256363dae239918f98d7a341b1755a56096da5d8e4aae7801a5296484bfae09254f09665834d670a5d25e016db7633bf30a706bc4b66579903a2952d273ab31bce5f585296c82ae56a870a58f6783eb54d8c600891d1805d93174637a013078a245d404e7e349d0ff7eb8ba022308877664157b7c1224ece0b5a39467f71753eb43e2705c6ed1f4b02e8733c406192d80769715f640058e1761c86c396e7a27d22f275bd0194b51a4f111687c0058c12aba74201d9c5aa779a9c14f6ed849413947c459d225bd9cd261897c0d5785853c976a9d835d05fbe306895a8890258668dcca797641c2afb5bf05a4b2b4629a8c6df79d012ec2d7ec8f2bca6e76e6355cf0e92216c08e074118cf6d4cd41dc458258d89e54ec1ac0b79d9a23dbebdba3a1681d10f3562b66ae91d506bb5d3bdbf6e66dec1adafbe884bf4adbd22cc42d1a6c2816c180012e167b9b6b111248c598a0162dbda4c9f773f42c32a767bc2560c2f392c52960343111f266d0d1f48b1d9b82fdcc5b9adef8c065e744aea2442db5d535b74cac345d4eaa6c62cd85675d9d9f7a175e81da84b664adf56636bb680b49643a1c84bfd01938d4402b947696a219d286abc2d8a5ac8296a38ea38355b1497085a47fd2acba36d699d4da702ea28770290bb11cc75f3ab7414dce59c52eda754b7d9c3bb5bfb5f70ee77bde80fc7e2ecb00388e6660a514a4f32f223355a816193bf78e70d1785900259c89f9db49a2b66d78974272bc98f7b53700fc7057d7d4b361a9420bb8e00f0312fa61091062015772524734216a082a8824e0b06b0486bdd90516e6441c080722ca582f1289c4887fbcea2cf67dc4023a349603739a92f4ec4018654624581a579eada8870b30469f9ad5e376652351cb0d2c004dde6bd189175909dd86bdeafb63511c4001e1d361dd1cc6b2c4c3aac50e90f05ae2ee0e6ef12b0452230fcc80ae733252111c8f769f53b236d66a20e50f41c061a2eb1339473ec4407f6ce08db5a00ed106707e6192cfb9596600b9d094b87b082764409d487221973a0c2f0d0bc81674834b3d00e1ece3b28b086283df5d123a714a11404b46bc581704cd087108b2ae63869a12d2c2bb0d61a1c4086eb23c5822b69102f2e800d0944fceca008fa2449e288e18437e385ef5dc2173566d16887308430c6172241a55ddbc0841288d28d70caac19af3253eb38145c938e33a4b34d4ef8bc71c166ae9da0264e5f7ebf04182b98d5649bd103631073a16aeb9cf6744d3b3469a12c891542d49d64d9cc8d6735bef0fa651c33b0856354b59ee6d40c088582d59237e28c699211b9b5931cd0c1cc0e6988ded71c2ec5d28aac108d5071d1028f86381bb3229d6da06d2799b0853af38c0eb93deac06d9110e8889e1176647aa512a56cd899b92f44016b3d3439ecc836639bb5e4e64946c832ad41dfd96058db6b32b1351b81201a85d4b26da5acbec44d7dc1605127ef26d0647183da593c0b143ef6db6359c9101d1b9e3b81bdae18e31a02fefce212c0635d014ad91f98165ea20cc4a943a4115700b0b8212dea7bd85c88c292bbb5da0f59e400875f30df70ae718d6631619a1970f75c80c200d930a443213d93da2dae86fa21e8932e0071708b5766f3c466d755a35152ea9e51a35dbc3c747c584fa52d604340685727aeb9f34761205f406171906354ec70fe0ca537870c701ad07357bc94c41361654605c1cbe98dc38488b0124a51d79023ef60c2b8f20f61989b5488a1dc1096f4241dced13838630b8c064d9e886b26f5725a43ace86b1d48ad4b28ba6100c9ba21d9f30d16fd768a5c86a7ceee9e444e744412a4c2d85cbab53d037d445688c35e1e8a9d55d96d75c31e6a567387b2d6f43e32e7790008ace992d2070b8d3de8db1c88cbab2a3702b3c4ff1e85d118f830341e4b068a8de868b7ef88d8e512ea8a3996027c0b6d61be80c355e1695c42e73a28a576583de376641c0aaa8fbd13681dae44 s30 = s31) h30
+  let s32 := df 6 0x440200e0a981008093808050a5a0402c6640201a3bee68d424439a4ba5125114906b219849a8f3bcf95207bba88146416938fa3129910cc3d0000
+  have h32 : P s32 := pe keep (by decide +kernel : rp 2048 0x24075b51c36db95ae6306a29c6b0e66406a69dad2c570443df68a10766832b0c80e269b91b304b126e4685ce8e04703c16e7295bc20e340664884a10cc8fdc37727b0260c62e3708c031492f6ba2948993322d3536875b0761f6231c8678310d990e2c4c663ecfcd02ebed7b12dcee6559bd96c20a3ae8b8bdb0f813c5b5c523f5078f9e04e002cd8fec6bc743452e1792766317c3e676d80e765ae84cc76f725c7435668e27bdea2b53e61e68c324049836f1a5c38be77699104b00f05821733573bc3dac5b03b24894b9d167983903deb721c0969a921e246e8c022e4002474d7044f2e91ce8d8c23da496e34cc099076156807cbf3983ebccf566213490fb6f87b58bbed0f76b93102d0373516f516e42dd1912e8cd886b25a10f965eb63812a2fc55c224c1586463900e0c30f30276969d68e440b8018389b5c7d56fbc099211a787cf2ecd1de3781daef40b6da8e1b7f2206bd2f11902925df5bcbd6ae440028094a9892a769dc5d220fafc601c966b3f7a90a34134d059e6024112a00eaf23a176c400d20af6b82fc18cd4a5cced313bb0d1db5e13179ada0ee0badebf72bca22adb92a616ce77a3102202079b301a6d00404a36817d5f0d1307ba3737299f111cecb491327a4188085cb9d086759f5d5b1a82275710e0d61b6831681b9091c95a01f7a18cc05a83c0e5b7166c9778cfa00aa3a3ab50bc85ac1a11b14486468783c43a21906f2d10847040b4d0dbc5cce2208809dfa612b4012b35d2c28ded7409684240b32ef476a72abe6d0c6127b595f977d41ef279ace778c0693f14e6c4150b7aa3496a78464e663728ce88057cc3200fe0c733096bec92abe093aacd93ac4a8f9c1662e193602302004240510406b31ac3b1c9dbec4ef0345f6b02f793d8e1f8b8fbd6916965a0cbd572378d7cd905b496e76266d75a908fbf7a4f7a065f6e90c4b4606a17aaf58943e21f9a80307054b9846188a714aec6085c479c23e2bad22f7a3c5d22167b40c870ea39a4008901b45c1bddf9dc5a16451ab5d088ca35e0d64b91b7a83bbf15d03f1da5485bc5a44e768428c3baa256da00191fa2d0915ba1d0b144aaf0e243a01cee0903a8134a9b8d3051033a8d2c0037cbca03f04eae470e4460b052e29c4fc554b74f35d9c0d075c13d095fbe4742f6b3ed1a12f7bd44ed85bec00e2f283d04a5f1a106c29ec33e89ba380a0c34840c0896d70e3985edb28e14190c263daf7a166363e74682b6b0aaf2340c35ec2421dfae9223a1408a44f4241740424c81732621c5a37cd12aba2d13df563960ed75228c48347e3c439f88221c0e668713c5fb20100f93ef7b574a9d9e4a403d11b9e2078a352a7712cc7c61e19917bd6c3e80cad89550262d6f6510087e49f42943ee8c6130134c4747005c2db58730b4a5c0d1ab3145a82c49ea76571f53be80185d8f9b7b073a37b3a5b50990619c1429407415c2bda01e34adb1d21a5b78bb7c993d976c63f2f6bd2c31c4488142eaf65529277c10e604c6bc7063a340a7657106f55002b29bb6cecec5e788018840d5a4c22c1a84da34eb479bf2e331f3c8f6b41bf4341efb418bad36b52905b39b69b5ae30273ec94b518c76455dac92b5e36e1a6cccb2b59ca3601e206c5ed849c0ecf8008a5442db7b855aee317214dcb3a29f7b28198e603ccc3aed70382ff32d56162ce42c4a247f99a6a140a5b5d9116ee2e2c511299a28601110b744ff368471462801cbbd095ebe404d43bf49d7665599d0697223c6b880bda7d3f79b994246c5d0fee3594eab7d10c35a06dbd286320278b359b1b90d8dc96421c25152bae20c37c899ab90d31dac0019a261d05179c6a4c73d434b39045126051ca39d130b6e69a273a03212c10e950fa31eeea837bef78d34a0800bebb88aade0b67259ed8bcc9acf92a4742d46993dc673698ecb90fe38ccacc0070fa35e650f3cf010e72a79e3b8a62b922d47a09ca0c9e67914075678a597568f37b5c391c51c9f998ee73ac22d4e s31 = s32) h31
+  let s33 := df 5 0x440200e0ae8100b08dc08058630040447273e9dcc13b9f1a4b053289288a483590cc24d0d1d09c18399020e372e910cc44b000
+  have h33 : P s33 := pe keep (by decide +kernel : rp 2048 0xc743fbcd46f72b1a008b56c7eb66be481fbe866f68e129475d4fa275039b3669fbecacb123148f66a3a50d48f437185e35d98fa7566834a09deab72bad73c97ea452353535b1d4a12e898078aed354801d78ad836b57aea61a706410bb11b33a8b36722c9ae20a2d9f247d5905cd97557c61096423abead6061156f673166f2066822b5e60cd7ea3a80b86c75758886c6daad10d1bd92c30518b163999d268d7a34148e6455cf30bb7547291debad972f8980e7ab5c4c2128676726300cc7c4869672edd5a956eb8a0e7e31705b0bebed6a29664451b92e88ac29718833a2d4d9a8a53209c02a3134664d1e4c7bd3d4f6788b23b9a8a4a69a8762c9e6e386df678fba7e4ab0faee99b399af6bf2e10c7e452cea46501bd9461b9c7a89c839cc63c34ba10be29795aa4a64685d95a972e75d4dcd8e5c6dbe8e689333d54ac77d0848d4204c00843766497df70e067a893429d73f403c731dc3a4593f7f5e60d6ecc8a53ea740c3853dae468362eab763eaba12e4ee72b732320b8c0a77a48f9c01dfb91440e087208188e844dd63660dcc365dde3ddaf03b3602e363f6123ae25e3cd013ad5d5362db1c13ec2162ad752ce7446a7a4a7da6d5b7d4a259d6ae82e22aad4ed78ccea11b7d692b25378abb013bb621d298a74419645b1233681cef007764034cd2806ce2cc63542377abbb6dd399b3dc48a475cedcf90140b803fad6a22fd9e1aa93f5dbb5b32526868d6444352ec820d666803d9189192808216803ad7512ecd8e47f2d231b9ae91a0e0daadb6a511f32af0379068461c52ee20d4167ac5b7976f5393f7d4f2bc6cc844c3428d9586b756dbb727edd7241db6e2d7656c5b9d70f1005dd6e15c52d55b6174ad835bfb02cae8c2b834fedb22394b4d9937797aafe8ab69596c0af32a206e06a040f836b4252c52d625d80ed74c249a772aca5fe6d4d5fd95cce5cf8d20a2e88a8478060e29233b236d09f5fb2324ece38e88b6dd0e94b387c066cc8ecc2386f1756e82ea8717b5bd798b72cf2b71c733bcef3134e63506f8a23e9751ca4261edbbc5b95e1015658dc3a35930ad4ec8ab75d16dba1e90021deae0e4415dbecaa00cbb383960c2d8f30dc880c415e76accc5e0970d981e0660ccf1b734b2b7893b82aff3f5be400b6b438516700a12e0fb5ae56be7ce2a00b81e5a00b38e761250eb641401a0f1a592b1e0ca0a922a8eaca5fe723682c447ab395a2b50aa0ecb11486a8805c5db329a1f3c3facb066872845a8f30c03fe703fec17045c392a75530451ce8283b58c54ba0b7a22000fccfb905856dd5191acffd41a67d8e11e45d8de5ae40d8c19f79869f065bdea62d2c03b1652ce2de2ea0c831201aa11b806919a94b3336f8dbcee40d5216c5bf7c1159914d65eeed83eacc8612dde5c6f7c693763b454c107b6e963d30b88ad91d985d2887cc7568a50d99a1288d1f5318c4295d9793168025d619588dba588e9c98fa9112dbd12dd752160d50b521647e9d0d769efd9cbb22e809eed45f5203bee801e0275b1d5afab3c9ece5267dc079e46635480d3ead46bd18cc296e7ef97516cf9c801e341c0f351598819ab6908f380f68beb537aba9e6468f582b21f505d7e4e994267f3645a0eccdec961893327398964599a2202bc7b1342e254d233415d0108ccf398cc52cf4013b3f4f20d2bada9a4ca9a668b4fd8659d65a0d03c6a1a94f96bc40f74c8221d8baae3c3fb0aaa351bc33e5fb3ec09e1aeca9adac1a82e3c296882c57459f3905b6bcaddf1b46a404ea64965aa646d341a075a8320490e360c826a2ca9540add1166c634ee57165a6a0fbd4e5570a01f8176f39486e809e111873a92928c03a000a7a16c86a930bf0f8e476a50fd605a95f30972a35a5c13c670712e910f0e53eaa296c216181274702614aa529ae48cd10782e6e352ab18f3e530b4180f306b4a550b95a21d656749dae373a404e96130e49744c92efac4e74aeda45b6d471027dfd9a99438401f7b2b22eb5a21a526b9302d2b9de s32 = s33) h32
+  let s34 := df 6 0x1000804026e0402025b020101a24100c2488080614304e1d932ac4425114906b219849a40b9850ba27111129335288f8e85b1b900cc350000
+  have h34 : P s34 := pe keep (by decide +kernel : rp 2048 0x5160a19cbfb0e2f5860501882bbecad4bd86a539052c5ceaad83d38a41def7b9bc9b790033864c4dd6ca5d3f9b8bba3f39cd25e131adfbdef737555cd063d5dc8ad69a666eab6c1ec6bd2d7d6c6424add578a58a0447b2b586f64f34d296cb39674fa5b20036e1471f984227c4f089f926b48887132c044d76d03d374f78f16bd69d3571ced5290cdb4d356c2a254c7d1013529b4d4d40783e0b0e9b635db7689139d34d5a6d77104a4fdb737cc767c933d4acc2b426976c3359bde19af46b5ac9b88075a4dd96a566c036aacbfabfdcc8ac43f80aa5eb00535258670174944a9efedda8105497b21989ba0ccd7fa61cfde052a5fb39500294b28f25f568787ef0e8b91b82f9c8828c0124020f060107fba234d0e3a0d820cb46a4299f653a521ef1d0f9eba613041d5748935a7166a2586bfe9416c10a2e030d6b621a706655651342c948ca844fca6f5e73b312b47896228c3bde2ad7a54a5bccec75b3e431baa93a26e1fa0886d64024a9dc348eaae9a3a65cdb5dbaa80079ad5459444439ad9d601694b08735bb8d6555f5aa31a85183c51b9544e4df0d06db3c1aeec4d0b2511b91fa06ef796e4a50d2475d992e574bebeb06361a962d5701f5fd918a4e6ddbaf32f926d47475a98c4d08a8e8311252b52663b4fd4005dd8c638bfe96064c18c6a8da2110603344e66b0240471ad2a0351ab7857a311399b04cf8ccf21471ada67b175d095486d0a9ae869ac3bee0232453b2a21ed3b42c3c980ec178870881b026af65562661e69f838bc93832956f861aa4a0c62dad627891feb499369aa2959a20c9e8b03643b0ae780879d21d36b39a204887d98d5373580b7560af227fad264d906ac16219c51b7adc888eab6651b89768953b6b04d6f4263e0a2237d459959da96af27ef870835ec6729f5047d9912d9404d4874b3d0084263e61b542c21eb58c6b281c9a695a94c058843804b187260d8a05393f765a783cb4a402c45e4bce85a255c4b06c7987980f16bdfe953c15eb18c67b93a1c62088746ca70d86e2361144006d18a2d56c82ce2527daff5eb8fa3309c1f40b6954996b614476562cbe312c859c1c83505b2a0d7ac090722172d394fdd38cafc6c5a96cd0e0805b10230495ab79fb9563494e42eb8352a527a01e825286a7947703b5c0da301ab3b5ac4310bf4a01ddfeba129a798493decae6463fbb683d25c2dce446561b4fa1c0d087b194b595b73b40706d14f68d6b5a6281199e1db10960561c88ec3391ba007d3c8c42e95c1682da379d3b20854318a429e400048c48a03cb43cf39db365e8e2e5cb43dcd095b27bd0c13382e2ac8c4251cf6f5b29a969e20eb617e96ace7cda46e8849a2a7991014d9c3ac7d04c7dbd9c727b5a86b65dd8f93e2d5b27555495d08964e28ece922e40b6f49cea5daa01afb2d6a36e488346110051ce5d70e975db24c04d4865dd73988e672324eae9601eb4fbe535f2ddc846b6856bedc9ae7ab3d8da25d1bb54ed4e23b58c470a0d20cbc2e2e0e82142e21f388f619085cce48ae273ead74b604b9007d1100792bbb1442b0f812cb0ce6beb728d79fcb3d459d117820173bad2b956088e9bba4153d6bb1dc63b5e73d34634395a8d53ba7188fe3c862be12ed538f798330d25b64cfb05968e65162811fa217522d96943a53a2c5ecc421820cc5b230a352ba922913d17ef15a1f838070762ada4424c21cfad934d3a17308e0b7ec56a5f7ab9cd38b526cb5009bb002b54d00d36c40df7aa3d4421c2b6656cfe7ea00e4896d60c13825e34e0c673641eda4a588ea4b94479107ee1c6e74880524b73502356fdbec417025c09d6a173a36b2a51d119486e45dc1e021aa17cb9f310fe37072ae73769daedcc8c82e0b1ab9c9b4da7676b093b98d582bc9007453d4e27587086bcebeb1070d1621dfa1ab601b128c7aa586f8821cd5c55212e9e4ce483e30863e42086a35bf49b090ccaa7169a173bb5d7b2bb21b3d59f3a0f6c76120fa9c1700791c0eb968e43b3558b922b1d8806c8da238a7f3acae0b8 s33 = s34) h33
+  let s35 := df 12 0x100080402b60402423e020141a88100a112608058adc040306350201839d8100c21aa0807144304038b308201c82d5be9d36ab0dc884a22920d643309346153ab48e5721b555e763537126a23e2d900cc391000
+  have h35 : P s35 := pe keep (by decide +kernel : rp 2048 0xe1fcceb5839d684900ef00638113392a8bcd27597b30311c461dc41d08bd4b2143e52487ff74e60a8a4a96da99b9925d150a1c83c3b90c191b1114743f69d69b9acacf0d7582f73686a243b14541640eb5395035ad4e25b12e0e0bd6607540c39d6c371e27a8d0ee0007128741a1a6b492df263919967edf9001d8998b6442d6f990c3b07b1b5a730d4b2a1d87934a21082f390b68ef22cd445d24976e392a56ca7b3c949dedc0071d5c937352d0137f5e0deb81ff7279140d9e752ccfb85d9535c91c13fc48a107b4e6478b467213a2ae06492d3a15f5b4a6afee1faea0aecb2439ba350c600a2e2b41d6a52e6405d74cea516eea4110df58b9d81a6c4295586442633c5e3b1d548620ed527ec2d35eb656a455ae60d99a23152ce1ac9ed0d16fa65c76acc4db6621d6d7b55c25212249ff5290c23799e46f44073f07160494e9621c3214d9c3fb80844bf55a8250e17061c8841bf6b5a849348941219c073e0af79b00ad51d8d90e5ce59f2110c62508c590d8c7a6171917773d9768192c43f97ba51387d9946215ec5173e42bd0d1717116710571442ed1733a1d16c8f92a0e9be1df607195f8c310eedb64b9d119ee1d85046addbae956566c77bc440118b8a880bf9919c891f24d8901be2d7a26a73e368b4cb1d25228e4eae671a60b8ad130d76809e8e7fa12e9e4726473616c32898e20e6122299650b26e59c1f564d3639ce44d6299b8abdea38f4b441f5dce948a58a588422e4c9eca9442c97781102071bd76c0da8d352ef30e1312286a5346c8310474fb232afbc54282cf534b326760acd9c5e5780cd1243592e701460d8a5338a5da6b2295df4e2316e716521ee1d883ec0dd86ee786448c7e795906ab62c40b57659c158cce8a6724035e13964aa8c0e1d9b0e529bb51018a66276cd4f9d000d1f262217de57f5bae95750e08e211c6e7326718d518b3d63134ebba289dbb3ba467d764146b4181ce9d4b3614a05778922139e415d8c57a5c236ef0e06c53d452e47a926d258cd2494d7a0aaac122335132eb2dc99d38c6e2548c77866e8c0aa88249c7bc5cbaa6d84a2494e408974aacbb398887a2c1df26160f20b14873090a0ce2d22e6bd361a0c1321d6c80e66b56e2437397515bece6f63c5baf5d3cd66129151e5eb5d3a71a0ecbc943b87fd7017091aaaa48f6d298a7474e0bcdc8ec653609faa31368a2486942c973a2a3c089000b0d0f910288abb4b9ebf6504241c29918c271a8a22ce6bf55d04811395bc7155381d88a1cf5835d5e87abeb3afc54929e0d94671b92ce9d191e0d2bb527475655827281753ce3c36209235eb4e646a2073e89145d8df2c41c8f64c39a038e6d2c7c41381e470ce5b18c6888c79aa0f9123e0d12054d44226af18342160f038d8e461536c3bcc4d62cbb7b10a38c08d44488783d5670868d04474fa7ef110188c6088ee42fb8f88880238d5c406918be6411ab64407c80480e48030f548c8dd0e88cfdd621d2ada030bd0745f3f0039103843da5d2312c39f96b8725023ae83eafba2cf72bac9770095ce847632076c446c5df79cb82690d89b1c0aed9cb0c8b036acf5c12cb41795e178900550d15d1108577aac00ebef82488195fb22de89a01cca8b6227669b447dd6da7596a5391c001b54e6a9cd8aa179d4038d91c02a218e6116b3853bb3cca1452513d4a723b2f2b4c89a681214170a3d6e06c32b1c243408ae6acdf2ca57066b0b0e20dc9b7821c0223f04dad63cf10c350ebf636572beb4700cf4ae8a2c1ee0d5250009880daf9bb211ce0f306bb00246f1ca02a040b4c3dbe5a40318bbaed047f6fb19452baec26be40a35abe8a681de0ef149568c3ad71c893403609ccc5d14f9fac439ad5ef3d780ae5dd65f9d74fa6f8888a21934db2c2c06f83213c8f1e74263de9ee5655973486820051a75f8ae8cd1a0f09bcc3a58c4adb9f8b30ecf8aefa8b38672fec275598009972a5326e482ee5c6126e35e862d6228787cea223d6dc49bad7043f88be s34 = s35) h34
+  let s36 := df 9 0x800402015b020121370100b0d3808068a740403c6438201e3bc81010263c080814fa36a74d4643e2b0dc884a22920d64330934c877c79e4ad439d138766e2d900cc40d000
+  have h36 : P s36 := pe keep (by decide +kernel : rp 2048 0x3439b69d6ae36b588d7d3a2180c255007621d0979b4629fa9401015fce310c1423012a6a2c9eb54d4632ad05c69be191b4cc94e006af9f11e1c5615ed1656ff1dfa37aac92f10e76fd4455d446bbb043d683d62b8b2f5510d771abda2cc4e7547b5350a21e0f50cc54c1aa3403558ae235c43425bbdb680f5006637b3391286b96d39d6a949ce9c6c534d91749da2b69aad48619cdb512f87eb5d13ce1d0f45857237559a1f384fac5c6c52220c1f463591c46b01968354c442e0066af17166cb96ce7e0eb618f0e2ba71a8d3ca4c211ae634d90043166c6e01ecc4d70f6590275b0c5a8b861e6444210d561e0ebdaa4f78acb8707d8cd4e0d161109178ac5c1f7fbab1605078c643c8c2e06ac1873b3993430e0b44acf7234a730e07bc0093dc41fe4d7cf88d28782e71d9652e6004268350d045c6f8a30e83635d975362920f2f18bf802cbf47001f936358d19a51f7a847f829b8e402bc98bb2c1f3011d2683a598d0fd3ab3079039633640323365c683325ed084eeb42ce81f6470a5aebd9035e2312b3b9f1068a635c974814092cb18e35188118d51457e82f2e87299aa022f9ce255b0002294c712eb42125f96cd1035d4d0973aa1992751870685379723e2fc6dc290284766350071d775b11871244aa7872308e94f8b3807a315beedc9ac8d386b598e8b0affb84ddd02d9cd82f58e3c2a6aea0a3593e5d69681eb68c4088239651b18852d74ce36206960b4f64829b47383ba2fabad8739682eed96b65d342837d50a4702aa9a940369b46b66414dc602d4505d44a5ab6d0f11ae8d4069d320d57038c2f27152a6bef603b1215a2fd12d76e4ba9b96e0abbb33390022e25e21a335e1d42b9463588ae506d527ef5f691be0153573befcdd5c29164b712c14f3735a068f6146a438f7a9877d5e94db2b504e270e673aa8239c566e3f0670b3f0f88d649f65d196c180f23312d0ee28e62d12af36e176c3cedc58269b2ccad62cd9c1c9306e6cf0910459664457b40cd911989a6c1376d256a95aff6255f0cdb6ae7421b55f5b71695ab3246b6b90b0cc8003e59aa459a352acb0765ba294cb74cef175a8684b75453a045c5c755c5d75d91bc4b29521c6a82eac5566d5c6d5a69373a586ae1a1002ad033395b6a22f5a77e6bd8772ad14ee57f32c179910fedfb11684024e725729e2ac5c7e20a22eaf9ff6b5b6aa2173abbb78be631ae70679f2e8e368749acb4d85f6222b3f3ad51661a2b6b5a0666a22f5a77e715ad1aeaa895361969776d3478b0beb84b9157a828d222af0d3fb4950045af7274ee572088819aa2d48110253faea9003b1beaf6ac7f2229fda52eb30870aca7038f56b1958c63d55ab3aada33aaa855ce6146304e2483ac908c5d08f942d19988bb0a90dc3e59b2b1344ab3bc5e47716b58d67cf9290d5e7d389aeb83eb6a6913694bd29df580220ad22868aa8957ce4e962e8b7cd330e9899f35485d1652b2ae22c35b8d69d21c21e4cf9aa3f6d90e16e669e8635b9f88a8309d4045d9ec6724eccc47b99e46bbb86cab8cc48d65d19f223b10e30dac3f10eabdeff689b21c90c3a576f7d69b10f969698fd969daf9d2d49bc02d555a9a79076311ef4d0dc17104d492c2260a97b731f662f5e6a8880d0e47a0082375bc84d0bb0c848636e4fb14a9e10dd72941b61ff77b6377aa85ca1aa4b92585bfadad40694ef71ab0e835c9e435d88e76176736246bad31af5838490d0e716410e0ea14b9dcd13b617bd87ef91a21d144510b65470bec1339cb570b0c3e956788321b2bf9d523b1671054799b1d00c3299876ca76714d9df1755c42178965d22085daae323b53cfd52c76273772394a655c1750d6a23ede4300e0310fd91c0f25afbc5c5dcef624b3e73e7a3b702556e7c6f835ade00b749f0417cfb7e0978d2ca4b491f1b132f29775566df464b972e89837aeab26ea36ab6954b1d12b0594744a522c0663ab6eaf3e3836b5513667030f4e1d290db445b4558b337681dc6210bad0ae514cf192ac7072ad4032309853e28b5364180151c2b5e7 s35 = s36) h35
+  let s37 := df 4 0x8004020158020161110101221586d3a28c747c32348ec565b1b9109445241ac8661269a68715009f818792d5b8444e9a9cc4e512c100cc512000
+  have h37 : P s37 := pe keep (by decide +kernel : rp 2048 0x332125097ceaf607def38b874195c2425a2d7a90f643eb2dc75ea80694d5c2a82239e3ba728dc5d9ece0bb3c66fcdd56e8a5766106b5aa52ea270bea7de4d5f3c9ba9ca50f6c7451b752ad52032a7793539f3bfd08e05179309a0eabb2c425b34a5d5c02350aab20f9a0cb85e51d4bb2b0b33dce9366c48a294aecf1b187514b934e16702d3984312aae8099d0636ad9bb2218c2dfad45a2b9201591910c56c05aa0e224f260450c6170d452b81b6994b58939e2429475ce37d129430231b4223e6ea23c52cccf57b5af88023ddfb1df54a28093e1fa0b0e406723def1e94ae6ac2b4bb62560662462518969690af6312f4e31b725628a5b6d74b9da682b5a965a19a5ce00c3f11642eb8845522344f8dc277587e9e84a838a2950399048b9d6952bddd76e4352e70477136263caf9b075cee1d63bb2efbb7674e31b8aabf735a8b774649b854abd74cb18582b68141c476e749b04dc5dae07e1cd1ef9aa448204a50a6b5b342cabcc8db1f4ca6380cc00c85c684690bd65ba358483c4e8472d04aef874673b112d9e2d221b1097c5a2aea8f5c52d5006521c6dc1c8641c1d6eba6895226c20c63669f13970a85bbe9e473d757b384a7f5b66205c0de6cd6b69a56b5aab621666edaca17356e0e14225c11ce4ba105452164b809aaad5105dd6a22004ac03728e62051d18c8a5a0cef49e36b2ba254946188580b7a4dfd796a442b5b1bc3ee3dd669e06c2d1099e9765af4182893b12f00a31400282e888028bcc98d79097ff3a9fc2c622e4b144df125b9808c6239e84f1d6f93c5a0592ec96a83bca52e296b3b3f07a7be368169848ad9e346f1736c93202c61f2051693ee18d69641071b7d6d920cfbc565a51eb44448282c441096273b689761a2ca2942dcd4171363696b31c2145d24291ac2ef4b020a689bbab89041c715b4737b3e6f44c9a9f1062d5371ceb7d35c6dd6eb838ae25f58053e7ce63456585a681484293aecdd88c55555ac44f4b567cc26ea208ccc0b8a217ce1458874ab14e4614e6139315ab378360d02c811337fba8c4b6b3847e8261a00f7848f78d6b16e4460361703196689b741bb4774e269616ad26a0b673c4c761c98715a8cf42bdc9a14beaa24274c8a18c2eab00f6ca1a09212516ac61226884c3212b2e2a401122794a9007270c8ab6c296ab22ade774bdc6e31a2943c1d8a573abda974bc4a3118f4c2614136205ca84d980022a2ea31e9f9865a0970b3da2c8038e2b4861c48915b24fd559400e6dde1e0744944980494ead72d1ad67003421f2245fff8b542186d270f4ea0da455becfb8ae514be42ba21224ad4b0ab5221947d5ae0f26df588724ed21891250a75afe72dc7c9b482b58d7a0218cd83884060c122497f6cb29434d9433d05daed4b5e60aedaf3210605fa212e23bece4abc6af748c6f0a8ad65e46e4136bfa950e163e2857a5859214e7798905504245aa894b11f5b6d02d7ee99206ab8c2d829a2dce36351884a01871a18844bb22c08355b138d289661c10872eb7d1981208978926df5ed169a59900dab5fd7189382130eb6eb81c79187138256da695a6d144df54a3ecb83412c8ee3fadc18da5130cb08f268dab5d96010ef6c8bf21ae02892f6d97128b47e9947293c6a016d82f65901b783409d0d57134d08f87c8e182b16d8c56b69c44b26d6b45f3cea26be68937254d469854bb761446bcd07a3120d7eb0ac074498d207bd18afb74450f9ed0bb55c6a9d6a0b8cacb82cbc1887d98c7c38584b8ab5579a225620f45eab555812ab4bc80068d556833e42a9b7b1b442ede88718b5145dbd45c685913455278ddb7701731562bab7e705f9db0faa50907a8b5bedf7612d5206a346d6c7c580f6c1212f0ab9ccbb63ce169b1e70b8d7a5556e6daab2171a92f9c8c70ad5564869a1fce5d1a26dce9aa301bbc4120d36b504b38eaa843c6ad95f990783803a59115fae1c39d5666600e62db8b13384d37cda5c6d31f4ea27b18bab85eb220dc24b8e3537c594b4d82e9ad6271 s36 = s37) h36
+  let s38 := df 4 0x800402013e0201a1b981011117262563c9a8605d27160565b1b9109445241ac866126927287cb81920e6e1d180e63e28900cc50e000
+  have h38 : P s38 := pe keep (by decide +kernel : rp 2048 0x6aab94c7a3460068ab2491a94861fae2c25d05dbb31cf8d36987ab7c008da686cb0f44e21726c64dc59d96f1998692b3a4f7ad82fef12378ae9569ff6d86b5a15ba4e95300011cb22dc3e209b1f37936e79435c1903955d18b64aaadea71e77a683561f1a9d92665621a06c4c9b323b5cea2418e58ebcab17711eb90971b8a232add38a69dbcf10ccd1d60a1271b9b01e567b1ab0f4a004a5546cba4876e237d435faddea8881b50d68a70498c4d044c7622736d5913e3181b8f99bd6c4d0fd663cac294b92ac6dc06b98c0f99d0458eae43019914155f3fbcadb7bfd7eb4f3f384ace0ed61ca8b552678d731b6f4444350fd6d11601fb22ac1af3b2320fa4dcda4c9d18c16c9ae20b6d98170a3a9673550712df0550634f38c60e83c58e777140f78669240048568a9327b39824ab3453bf5ac6d9eda5ac15495b7205ace974c5b203b8c7391c1b0d8db49181a71bab5aa94c075d8eb1811e3db9cc4019de6ac26052866bede65d0cd142ccb1b50afcf1c4aca4b275a0240ac9a29c8b215a5ff4a7bd7ed678083c973ae8d23317acea725578dcbb1b489931a8fbfa89c9c3debd450da46abf8b136d4c9d7929df2630ee4fb899a4c5fb1859f29a71956841693b21fd5059a8c5ab60b6453213bf93bcdcfd902cb4da835aab8314e0904699006ce93c40627f1b99aa738013a70811e3e480366d1f26c25ac1a8a663945015c728f4f0caf0121eae1ce1ef11fc9dd250d90f75d30ecf9dce9188357446dad99e6c2700188a9407def92d118593591cfeeac03760bc6ecbc8791cc17656252282ac9512ee324694726f38eb5b20546ef7a7930606cf59d9edd9939456a3d294f6bccd1f912b6d9a01c91d3a8c4d6c73901ba8e45d06944a6563ad8b4f5972ae7669381189552d36f052622394c267a94f8a39ac62d77217a9f5facd9816a70869e048228eda8e416383626a9f791d8d52e3aa72b66d9b6489528498e1679ae4ba66d6249b1a6b163afd6da6a63e4a458f75e4ab6d0b788e4e5d39e86ea594770a01289c9258351057cf6c4223e1f4121fa11e68ac534bb0f0351d967b52eea4c1d2cd981124a728894a6dc34e43f5b91c82c70a56d35aa4c4806493bcc964e3f4fd4b1caeb826cc60b94880798c6b163ad8ab139d17bc8c1f255b685bc474d667de86ecb0a73031292cc2526e48216839c9f265be058e0098ce4a310c62936dd49686d3ea4d25af238479a2a53b2ec3c0cbf3519e95793faeab41c252e84c511d51eeab3422c67b342c94c00d3b0b33c52b53f754194a619f02637e1c4aa56acc56710c08497b58141e57554901ac6f5aa743e714620816a53c0acb54a4272810d62168022b08497a4388725108aa310b93c1eb02e4b8f2bf01641522d96714c30450d7311af02b82c8113988054a5af05700c965aea525402441365089d0057a66600128f0e2bad62120c971a491710614dd70bbca40d524465780946af425685ce46e4d922eb32cae1f90609e0963404bdec1c70bc90c975a84febbe94b001f15a528c52d48b49d1549df8dad5d1d309c6300a3111fd69b19104701a2183596a4ee5643b026e2288c76ea1148d710243a432140e50d20f6b7edd225357aeda3216e97e3190c2a5e3e8a3728f76fb29f3c446a2be1956859a558c6dc2f804713ce5e6aca6de0a6bac40385d185b18d54812025df5c9193de42bd82e90a2908ca6da2f02b29a4cf4ab686b5ad636bcac6da7154022bcc8ad720b80c430e3a8a96a2120f994ddd50b55109545b92b516a99c4e2c984880220c1d6e8b0c0f4cfabe56d12c5382c2f9c84be2eab10efda229483844c181267264c39a5c045b02bd49a4a5a7ae97040245cae2a4576cdb879d11c5f06b8027c52acb95941616c42122c287c2ba6dc312cd571d6d82d5cbb09515d0a33dc883a00b2bc220886ab34abd89e087334b408730bab887ab3e05781c59fedacafd2a0a50a2a92b1a9e745b815c472bba219a42bd29d0769183b552b3475b s37 = s38) h37
+  let s39 := df 11 0x13808048276040242580201219f0100b111e08058aba0402c6690201a42e4100e25f6080794f204044d772b21ce6300c0ee6e40221288a483590cc24d561e4b66e3ed72d2142e91e7c581d938cc44f000
+  have h39 : P s39 := pe keep (by decide +kernel : rp 2048 0x1569b3aa8918954ca9195d474895a5753655d647285ce48f526d5820a06dc915cebadd99cce75c98401b25aaa348803c6c3560e34d90e621a6f17e300f9634d256ca22321ddb5c78bba3cbe5705e42c694273b6ce0e30e4b7cd9ad6fa855eb626e629b8db9aa17c9799d0afe5cbc6eaa1786c9b9b3848da6dd9b5951f74b92a85da69335b8b7f755f0d06eb8d6289a8dc1d54fa2b7254be56571019852dafdeae75d11683b412bab18c076d48045683ab61dcd5b00386deef556d7fde5dab5d54cd646d777ab72bfd5e80d9b4d506456279749ce0355baa9fad2c3edacfb6e74b8e49b313ae6674b55babe319c4781a39a8d5c9452e5711a2db546cf4039b8ba582762443444d9c76c63c1064d34a6795c6358c6328aebe88f35cefcea2e16d5af8dd12ee3554b44dcd78fc01cdf4dd1110c07552501af574a5724d8a5a8a02c80e24ae0aba146c6a931e4c93af7c733c0c4b11736ad6fb516dd2c15a3eb43e71b128d78001d278c039bb43e46f5af0dc507424dab950fd794ee5a011ac045b2ae5507d36994b599857656421182f0bd1a0f1bbf32961c19cba33238588778c38b0df5db5c6cfa24ba8c737104325cad31a4da5274d710a340db42b9986ab88c4b218965c61d38a1f585287131cc58ec84ef26b877278f26830a6d9206bc631ccd626f3a1a015d55791e346e44d831487c6e3702c937005a6d32622ce802b8b8d656eb2195ba935ef344b838eb79182dc00d9c591378c4345e46210aac200c60b707c61146e44e0e38c23b06ef8be874ca6cbbab521e20e244685b1c50687132e047146425abb2d5a84efa837f61c921a110f55f0dfb968c6295b6b29f6d2ec3534db44b14d6a75e6fa036c85fd92542c41e27886d735f9b86b9b9ca468bf6d39fec3533780adb1be0a95354ce809b1a069d78ffdc52ab34de53a1360b0e773a33063ddb8239c8668e68abf1a0eabacc86392a5d3adab5514c456bd3631a06a31a0aeb34d80e0be03726c6305c5a2ecac76705868b8ac1c05c965a5df105c2479b0610a37daadce4373b4db4e48a240a296675c876ea3710191f74d8226e1067218acb39f38a9ebb7de24eea221ea69ac42c33f78cb30d6bbcc56bea4f2b0062fc3c0e4784c168208638e2b242934a97471d41c256827044166a0802df237084dae1e6285b81282223be857a7ac1e0f9e42b05c6551ef684007da6fa390090e64b4b4e7509294024c21c8a5accf69094169891f513389214b7164cc1ca2c9982fdaad8a9ace9b339deae400105d1939a5dc9f88a59c8b54ed2c355e05cd5b2531204c2fa943869c10f4170e39a4a241c10ec06fa89c1c826dfb0885eaa74a55d865a4d90c96200b588b612c17b436d57c32d441f714e958f027579cae15e96e399cd21a2dd10c242e3e9d26e61c08822cd8224c3f042159705cd6e4cec933b22b7328acb0849bd55d56570885e7557367b030194b58b9c498e103392937534410d14a1d8398d7cd92eb4d29beb92147616d8005565d55b32c5a482fe20e42ead58bc0c5d6610df378de17869765460d04789b1ce6aacd6328bf70b37d7128b307867bd3a02b6789cd8294b645675ca5d5e8f8205076b3905e00dc37d5126e26d96e2af78290a5074325dca84815d046254352a31af05a78d8480190a5cc4322a134f92b0730fac9314b424b02c6d22ae06101ba6b3d4cd72a06b28dedaa2cd7ae63167011586574467d416b2563c1b4a21c4b52a493a0f52c42e0c1c0f2b31ba21014d24067a990014d85c69b4a1c8c59c175311deb8ace884b93048c4db66cc2d7939cd24f4216eef14d227e1a782bd096c2c345a78d2eb6092b8da247412575a90408b7992c7930cd6de8b78206d16569094e3c5e21a0a6672255a0e755452db489a428b99bc39ef38d91100427716ff7eca3aa31abce01135291886a8222ea926e700a8761d65653d2d3030d56bd09a1eaf6c24ce49ef9344fc6367cac240ed336760a55793b2f1bbdb4add059a02e32a20b6b735e41bd45c17fd80a59d8956cc s38 = s39) h38
+  let s40 := df 10 0x9c0402413b020121300100a0ce80805885a04030577020203b201011211e0808947c04044c793523ce6532d9a46458201109445241ac8661268dc7c2423d74c8773ccb474601d938cc48e000
+  have h40 : P s40 := pe keep (by decide +kernel : rp 2048 0x13512dda9e8c2f140944c8d048efa6d341b70f06b80e3b6ba9bad700737685c94b690791b5003ce44f6cd0907193c7616db8e167c99be899bd33519bc73b6bc29a8f5e72989ef61a894ce744b786ac1d1553ec98d79556dd15e8dd5aac88e175c5b85cfc9edf82b8a527ba9b017a510e72d5f0cf62e4a6ad84d46da01f22521f78b0347500c0a9b5c30b176d3513f591d689eef3dfdc251ba334697894dbe680b57594ba00960f0dd15d4db2d59f90039b0f66537739b32e644a53988a4046ed10b7ebd5c7f20b66a49723493a4972b6310a4e9ce573e3798f53fafa7e4c24902bc9664c0d6146d84b85b24b3728d2dd368027de862e9486b542c97f71462e81d4c7924bd2cc4dda1006ad00fecea100692f467acd0e4ed695a52e64ce6d646bc6201556f31c81a90a6b0912a25de6d408758ab18b51354df04255e63ca5f10a34675f47c8a08e41505cf906cc7911998e1a6aed2c86ac9e90f3e2c60d92a836a37ae5fde6b10c162d1d3910d50c947c9b1677c4d6d6aa6b132dea18b6a635b2784d5589bc9be44024fdf148f568b716083a96e0b34c04439d80cb34d422b106870d0c6d8d3390a283c9361588469235e5b30f7846f5cbfbc9c5a694ba3302919a31754b66e5b894b39deac36d8a4b74528b63638c592b9ac0b22c11d3318e3056d5342c10633f1df41285aaaedf09acc984ac2494bbc5dc7b9eeb232b739326ecbb4d34a5c8d864b4a5cc5a05172752e757d100591a4aa03b0595db85e27b65afb0173919c334740a3af7eb865cedd5b92a7541b24c07ec2a273a5aa884bc8d99184d56d59545310cea8ea2988674eb4ce1a50788ca5daa000b79cb35a593b94c523947f66354a50355a2574e281a944ad3d3caec2c49d9f0a8c148196609b8344cc78a27c38afd16de665a93d3aa2e9cc69a5d940ccf495b24d39fab69184e206ab62dce4a535a084ad3627854cad54f19957242cc149d06a019066d57106c48bb70c867103f92236b8758629d992c0269b5942d2a19886c9a445ded3432d9cb294f0c43c171a689d3d30195281a46fc78584ddb7db42d5ae24b3988be3029af9d605d005dd691253e8b91ab521d78c246bf6df0520d012cd0f37863e4c20b2ca820f18382bd6ac62e570d75817357108a73f3851d90199d8a596ad5a2ba8d3bed873f3f18380b0c62401d6c9c45a400e57837ef89232e02eb686009695812bafa232b5b39b696a902e8a44314b137c59a6ae182cf3b8bc34d7468ed28b405d1a2dd10adc1d83a22d6c47e998d1ab21f64447590e5314b8300f063161ef2e48752d92e56234a3a9d4f0580346313945575a8b18a649e7c8d45a7b8cde45780ea9579efa65a8a48a9b7324165694916d85825e63e2ac4d4cf70b1e3989569646311e1de4931b0075fb2316c5af22946f5915e03a6bd1c52b3959ec8c8ace42f3f922563ca62d5d1c3a9d6cacafa60309c173d5c85298c7290d014aeadb58c550834e39349e55b2af67e7598d064385ba6bc71da91ce9ac85fd5e4da20db58517556adaef3b44ce4daaca401796b8b206a2e20c4f51165693318423160979a8b9126f91346c7c7938e8e9d16002b473954ea3d5c62d813aaf87a5a5310e09436626672a73875719bae8dfdb2f72d0b9c53decba218d4a0d6aceb72cb9c2a71c198e31118c4ae26ef275289e08fd10997aed6d9835bf71d892677afada53b4b6d609e380b00ad5dad6131a9dbb3c5399c9116e78236ad3487939bedae378b31d36d0cdb8365dd0dded0eb6893f6d58d364ad7d8f064e76d625667cd2e34a8d9ed0f172d7dfed16b9059ae594bb247348d7ab638c4a8d7d5e8d60c914259059c5bec68ba99b018c8cb9d3bab3f60b3393a20b2972bca80042f5b57da087c9a8b9032de32f25c209c8101196fde486cf84b6a0cb4df25716160e684fcb187ff7125d2df7a43817100803b4229145e2bde486803b72f1ce73198031b4ae436adce4cabaf8fa9b98a5564b35f8f3109725a5cadc85e62e48b6a73ca7bc0591662e42c65761e25436dc6f45c1aaaad0d1 s39 = s40) h39
+  let s41 := df 10 0x4e0201209d8100909800805066e0403c52d02020323c10101ddc080a90af0405895d020306408d45b563054ca76a348ac62511d0c8b040221288a483590cc24d3c886ba39bcd5eee47968dc7c601d938cc60f000
+  have h41 : P s41 := pe keep (by decide +kernel : rp 2048 0x2b1aaf345919e06da4ce73fd8d8e8219f4b79cc6206b8232da07d686362cb0f534b99b18a5cfcd89705366b12eacc6363a9bb32bcb48a17d547ab3482c454736cf306aedb87f25694b9d5580aa8463144c1556e569aa02b12dcae97551c1ffd855587a9d635e8eacec6a9ed7c3bea055d9881694d32ce0d9bfb884b6d462400c6ae590d504355879d9886c6cad291cb424685c3f92b4d665be6bcec2ac258ed85c3e0d76b1b1db676eaea2e73b9536ef6be1df526c5a52e4ae4d8d6b116cc8eebeaf3e791d31fae01a8cc29aa93518a11722e96a71749598b81c942e20ce12d91d0ed9147ce5031f33a3a5c457696e17c8054b7edc17a8b4b37e71e75ab3685c6c617d4b38dad46ad49ae82b9c8ccb73f769ad5c755f9d0ed922653db68d6b6d5b5368d8c243497b34952d850933e55ada86a5b10f58c69d54bad5f7ecc6c615bed64bfeb908d26ce690b108ab044ee5b7ad0b0ce6ad0cc6a1dd67469c5d40937113deac64da9269c1b6abdaef9c9a7111272e4b097c1cc22dd13a60b594d03c5de796c5851197d4d0442b62cbd2a69bc322c40351ce4c220664b72511512180354d70910b066ebf19eb8891b35ab575ab33b2646a4b2dde30740c95ae97495a076ed5c09f38306a5ae8e0420e9474ad8ba684d5a7e28cb57a8d726d926d855f29040c9178c6c6d86907912b7757f5e16b1157557b5d43e96e3ddd5f3a12015ad3ad896a4067220015af0956053b48ec0c6c5d1fbad6bfb55e7217f5605495f5e8ce84e960d99ac7c5aa637ceb1a46b5ca9d57e590ea21e46c498d605a52e2e0251231028fed56e484a35ae3be0ba81e70d7024cf1aad8b44a99563920a88c1f8febc1ae1ab9d5586bb5bb2b67ea52e00d79d04d0fd073a39aa9b0088d14435c873f54fd9a5cd352b080304432771ef54cfbde351231b1d476469be44ac43a5b1eee340d0fdb2f3d90cc4f64fdc4124398d8bfaf3390ee78ce9ed701c6cfd5c57894baab384405b1a311af2d87b0d365bb61795cd5400853e9024480195dd5749ee317c3d1b9d109400d796697a3b4f564121f12c12039d3cf028f62643b2c498d00bfa0d101ea7d8384fa73bdcf5045c30a55a18edcead62101997c5d149b4d0b509318b8882d591ee1167024662bfa35d776856c76e774c1db4eeecacf132d6e1e3f340de34c921ae8634d4070f53acd17096f3c3c24a8b43398f5c62e7222031bc344cd1a567aedac668509d3c8b9a6c5d5621d2e6e85c9ac27dadd5a9681cdc49d9a1590892710b4ac67ec87621769c059fb113728014348908f6d44ace3baa47790851c25a94e9d661226644da7944d84528e6ab593b44ccb71369e960c1e2e73932210292282268d9c8c386636a25cf293acf71ab2b5cabb911b13bbb7a601494109922aafc63faf236b4af02eeac315a0d0012966cce66a86946b86960ba2bc882c8e634f3d73362d491cf25e7e1e0948a4a23d88eda59106eb7913cb60e2b608de2897ea7cadc411161b684043369b13622c2ef5f86f98b8af86959ea6527351e59e2c412e46a6e4233100d4444443d0021c64fdc077ec8c5a68360d5795c44522bc191535c630849d28d694b4225e72773a76801195885c52d27bb6062365bd6b090045a0c87e30849d2915720bc830045b20c6baae2685b01919934bde720da9764a78f5569cd67cc55d085facde82c06ca0872084b070e843566acf52b26e33291bd4012e4d630d3c9054483edfd69094f168e2df4e34bd3b400202b72ad113486144a6d02a6342214ab30020221bef2701df075baaacaa635c7bb8c051906fd400c76541d2d2d4d0fb7ecc2844d2284ad465f572066ad0d30d68360726da234216b89b54f955c5a6006ed7766ce3ef20458d2a464b8c27bccd2d91736c339c326b4ae3e4488f10f38fdad926b092ec0750a15906ab6ac86410960cf467930075cdd5ab61115b8596f8a112bbba7e70262d7390f15a4677b42b236e8c021d034a124ca6d4c8a762a382848efa6691259bc41b70f333eac0ec0331106de8f23a5bad20074252de27739d4da s40 = s41) h40
+  let s42 := df 10 0x4e0201209d8100908f8080586e00403042b0201a32d8100f1c68080790630404ca27820285984867328a4d82ba2432180b040221288a483590cc24d1d14c3d0a2d4aecd2798d1e345b158c0e03e1d938cc513000
+  have h42 : P s42 := pe keep (by decide +kernel : rp 2048 0x2f83d1362a1c82a8d70e85d5d66228b07362c455bceed1a6b87ae2dd86de7aa8e74383a244d5565807f1e604a58eaeb52c6415012238218c7c73a0a85d5a946b5f5e1139e73c3aa9f8ca691e824a3ef35039d1b7d532285c473f05dea04c267365a4384bdb19069f8f27e49462174cf83e0e8dbab6ec9e50f96f9a6d2efdea8c4d02d5f424457384b00f55816d16c8797a28cd5cdc415fea39d96ce959d51b3c6312abcfc581094ae74561b3d9822e6e6136dd7530c17f0733d3885f3ee7a81335337522e00c905cc63c375d171a52c145e4f83fa2dad663518f171f31054a570ce11821f2f95c71f3805502d901946e9cc0af3933bcb078caebe88c075cf6cdb4a1acc012ed2970473900010864e83c715e51178b00cd2bcd1fd5c56a49705365473b3ef642998bbc6401094a046da912afef003aeccd46d1b7214dc52922ed5b49ec63b056cd8e625a55c4319240f5f6193c67d95c9cda66db91158f4c22b571e639f01163829bf1e4c07559059d094b56dae4b966aa4c1b5dc63173f57298b8da6f1cd533a345d371cdd7cd539c8046c6e3c8e5aad6a98d9888cf9466a46d40c8b75936b58ff6a24db4c2fbe3622738033df0b335c7d9a9f88082129483de96c90a20b904b65905c88798a27676003988da14d98caa003cdd5da073cb576a9736e49b41bce3885c44db3c193390d723114ba8b34833022d2aedce56312ce48fa6b5c71c4277a9246359e36b990cdc50e796e4de990df382ec2eaef397cee2d5d5e8d747512f4d85f702b1ab50dca8eaa6dc5f8f27558166a26587b8e63eccce211be8b560d2b02cfa3a598c008a291f2e9290c9f9803364d6e3b8c1263327cf22b433e88ba2e32f1c6a1553e245929cd66a5bb31ecded48a7979549ee5b2760ce8929ba9b12eaeab4a74be186b184652a52d86a27b2091f06b94515000fea69715833252d1ccd153b439c53e7550d96d026ba436a9da771adf51d2e8b8a52275c397b597d1a4443beb4f38685cae8009911f7970ddc6bc7ba7180b7d54ef545df0336392e79dc5b5cc56b066c2ce44028db567e8d788715b888013dd3088533d67b9588c0d4a47453823b307425846b910f7203a89e87ea33889d388d7220c11da11ae19be21eac91609f66269b42ecf90bed107966e71df3716db5d16407d5476600c00334ac9b62c43fd75a83a1aa9dce7102888b735c51ac7d1ae0ffd473a332d8a5d6942b9f5a801ac8296ca31b9d39321eb7cb8d197f3f91be5a95fda98b7144e18696e9b3a1b58800b62813bd50b86c68f7cc79d116c6729c8f47193d667169e647a7e38e402fbb739b248bcb75cff41d4ba2e328567adb3da387cc4d76d02aeeae00cc199365f35fee14b51bc96794014bdf670811e1e63e37606216a67355320ac2f2c1e749e4ac6cc08b0d205a94e0ce4afb10e39c40416a67a95bf04547e4c8b2f8b76d75581be76447393752e8b8c9b8babd9e2a899a22899825924efe7237ad8fa7fd2292258d490412bcd591ea02af0f35fee683b3e2046fa9cd59beb4a72da5bbdecef07e326ea56dad2b01b31214028fb912612d59eb7c16a6200526215ab9b2a02d64a056145caec895695830642e966548e1cd44ee9800638d349605cc87257dbab26b5a93725957f6ab04a74bb2c0b96eb9ac76735c08c613e7468b84d611cc6a53c0664a6b31d91551f186a19be948367eccf8069b8334a40243ff5b3cb2b1792cf16cee1f28ef3830acc2310f5ae433f46b41d57b2b9acd94b37af0e2b50bea39d5aa690a26fb43d78a9cc187ccca59d8089e446f5e372004b38c5a79a42d546ba591ac16d1669d34acbe1e873f71115f6603370f462d30ce5bc976a98efce0486f3cb65455e207d6bd65ae31c8095605203167cd205a8ee621668538822f1fdc30aab6215208b39dab2ea87b5a319ba35e0e6f3339885f91cef4d2bcdcfb5b8c43d56e56f496cf56b66c7091322b1aad5353d1d56008e8c84a99a1bb926a35142f68d710d17b289f09b0f3ad63702a2b44945fb2494c4a170f5496f17404b5717a s41 = s42) h41
+  let s43 := df 7 0x4e0201209d8100909a8080686e8040384408201c33b810111de4fa4d9dd907c602c100884a22920d64330934291a4fce63537089f2ad5aa9958d277204c0e86a1d938cc455000
+  have h43 : P s43 := pe keep (by decide +kernel : rp 2048 0x1e63ee6c5d0820615aa74500b65de446e0695ba34941778bbeb45b7ee34e0b1b513288dea13869cf47aac256f9831884a9f4f2c11888f4bc29b67212959340f9c73be7cf9ce75fb95a600662f3f35317e36b039d3752ec69936cc9a4a36c192f6bc8a25b2100076253e2d97746a1d18e36fa7eac8a5d31c42d2f0442bc9a52d9585131f00065bceaf8d76b26734ad69a29590c243f8d034014d4c8911997244949ac20041dfa03744b299d89154ec7bb8ae01fa180ec5dba09a2e7b5ea0291551baa56162e1acfa462e2bbc4045e305d1d5297558ab11002d34214e59a8d4e46aa7348cf74a57915907a863305d0c1d90fc66d266a8d60cda9f3de44603a77f40034fdcfe78b1442b0c9b80ab04ac621a84552d853002eda2841356cfcc2540966360b55c22a277c4a7c430b6da9a53fd04f83e3d740a1a2966d7024a6c93c4a5921b521494dd649878e86bcf7922e58e33187800956b4094b6070e315857a494b644001a1d8c975247b0d4727905a046b8d7cc46be3b2b4a42e8e7cc5c57977c12002117ea07cc94963518a7af8af38bcc6a17d09f4f801d76acec608cc7d1c95d91f66393801872a682f787e30df5d6e603339186bb5164cdf1803607259918358abc605acacc1b36640325585cc5c6eb901660c2dc874d60dda37776be1c639e07400476308ba20096490f1c11a0957315e54231bee442b35929f025cc921871c6d89760757ac93447a831a0b018053b19929a68c623e5dcc60318c8ab0f0e973dcc2d91e5c4700002fd0a60e38cb95a4db12e680a44c42440cf374b4d38c6c7956e06c6295e300436398c625cc6d019d113b11acc7c6e0ae41a1e2e80286e14f86d59362014d1cb873aca6a319ee3e3b42386c63c5a5974addbe2e3f4da4cfbdfec032ba3ccd0af98d60f2215e4c355d60459788fec08d6ecb867cbaac39d357089af34f961cc4eb78d447b5ca431a6f1e4e1b3b507d8c5dc3e402c198acd0c6ab06194c6c61d1e20906b75ec76ecb70270a9fbe361670caf23ba871b9ac80b64cc3c6bdc9ee9d989378ec074f6be1a33aa3149015cd286d054d87424b2e5ef0f06182ad5b288b0c4ad73502653be7618c1346dbaf6e1f804ee1a5299af9ce32622209481603f18cc216664e66b64f16c98a17ce326285d2030b6241c37e8576c6489d4dbea0b539b51b51c449e78016b3318da21ad077d35958d400a6e394a59bcb60b8c37d4ae4b4a5201e04480c6a139f93ecb276886aed3169c72ea6808a78d0af70a7c1dc935e45d5b630c14af877d4a48ad6b500032350016a71f703737df19606bb8b5678847fb0e01d7c0dae8377b2e575ab43e6c938c54ad814a5d0b349a1f656a99018c42fd88cf62d6e6cf1a8957e8ee22215f8d2a00cc722226112c1bbbe9a3dd0e7e6c8464d37875a857a1cf45b10cba29aba17cfd8a00e728005c5a7938d67211a08d61ca34739adaa8c36400b028d3f410a318874070d4600053a3c3ae42fb4b3e78538d5294a525b228e4219388b606cbb88e79a88acab68e46f280d6f1618e4d11b9170d2c53882d358e00445f42e3aad24551ef03e8a6c6023d2925c94c6611a1aa80039c125647a91aa2c5a64c5eae8974f26f9c165714c6705a1918e27c11689c673c11faca494e60365695b1798db918c4071f3987eb62b2e72ae70d6091b4a5c194e17abd34c368126bbd8135c4aa9df9a8d362230035d12ad71c6ee11339f7f3fd322c2a8603111ca910004d6005b136990031d2bc9e8db1b1a7d5c70b1d906d9441379480d17634da305b2f991c9e638b4513ef4ec69887cc88b732221eb11d9a316017de2f22bd2c6b64b9e7bd10c962d758d59d95cf912aaacc397ed05142f269bf906f1aa6e7533a4cb92800559ce087353a59b21895b2ae17c12aa8bb26e0c4020441131ac8700b732dc7082912ab2e637203af82321f86ce22f577d00eecdb7337c7fb7144ba21cf9b6006aa2b51af01b9b30577ae5e66ace54221552e691555707c1ed s42 = s43) h42
+  let s44 := df 7 0x9c0402413b02012138010100cdc080888a60404c556020283be1cc8f40b057477793a1a8c83e30160804425114906b219849a833bdaa87561b54c6e701d938cc5cc000
+  have h44 : P s44 := pe keep (by decide +kernel : rp 2048 0x2fa908b311b772c1547a048940b07b879592520691149903a5f2a365e802271ac9f9569b31c223ca1c9b6c8acb019261cc6ac3de011006a96f36248112d8b11731d577e82ebc7c5e2045c94a77c30b8f4b4acaae60cd86820792659d5a52e234abd64b29968e52e56c41aad8bc2f5472041ad71a671aa743273b444a5c928e65a39c826daa86fbd139e08762f12d11748982eb24fc79585aab25eb15b81c52c43e371a694b4c580521d2ea441a46d92b2ad5d1674087aa0a53332b235b32d9e359f98382bd7698e9614d864bfadc734aba33da670c90005fb8e61aeea88884d750428005140e969fcc9db2b490847da41d1ea9ab548dc10dc03ded4b3a344006db9d40639c66b18e623e8895b54d9e19c71cfaad6a5a6c627c5f0e8ba9133b461a0a764b259fb3e48a5846059157f6ed96e99e28955e241c85741ada5d95fa83b0049243763109045ced154927900aa3a1beaf726ec6765b10285c4ecfa355ec085b9abb14b5def06d22ee96318b55a99cba54be618a08297d137d16f1ccc81df4473e8b44ce3a5cb759e02210d224adfd31e4d29c084a2d5d5977177810c971c8780214b6a8ec4023811ee191ccb4e7723c43c988f33c41109addebb6c774b870e775d5e83b1f114f46f6cd62093715cac62bcc4f23eaedf3e1e3756c93faf2f36cf1a5d97b9b39ccacd54095e0917978c58bb30bb25ba09d98e00127c43a6cac82d55f3ece6969152273a31ac9b7bc7059e80e25df9214788cf3b9d11aaae56db5082681dad87ada219cce68bdf1bbab0cc6aa6e9adccdcdd4b30ae8db9881a94c628015805022daf0e887937600f68de29156ca2191d1cd9e19ab2dcc5d1560cc44321f2d7c90f2b98a3dc80e6d40d27312f8e255acc00ba35a90fc6232d76739ce1ce44472738ac762d8556150bfab10ff5c5d1ab442b01dadb9e2b6d78dd5649f4d982a19eaacf6718b01d67a52a202f78e64638118d5802315d3ad5e27dc3e222009af2b3c39fbc9444326cd75d8e3576c46e356213e1aaead985e342221fc9d308d237c9063ee1e4a58e7ced584753056da3441ceafeb7317942b9d1542a4b9035e3733616d36caceca240827c2e741a9622e6a6243c38c6ab222019eec910121cfbda5e46338614046f92e885c6194e4a3b138d566a67dbc9a421551895740810953ae42a084aba66edac2f4f87ef64523b494a5ad0ca14ab0aa095575401feb859853555890d56bd5ac2b66141ab04aabaa76cbf90d4845c6b3a94d626c9f390a68830d884a8d071d55c1aae8b8af036c626e43a398ea94cd74f2643488baaceb6b26d0257a1a24000d4323cf4c4f22f18a52976e218e631094205466d8f0c2d53a49174ab8feb75a063c398c7cfd3739f3aa3192e02177f403e6402365d24f4015ed16959f78348948e88002426a73f4403f5d03434ecbc1e9615f8e249c911402e75122062a9677bc99c9429f2602eb59a298ac8cabb6d4d87eb476268e88c0bcc51bc680b43a42fd46c039544022896be7c90e2a96a2d92433704354b4966ba9f4510d8e52c597d615ef8e92b4a5c4ccf9c28ec8005fae360b9a410f357eaa4285ce1029cfddab69359062d5fa3ea888ddb53e92c1a024959d652864b191c0683a171fbc07331fef0060072201e84ee31af70d82c0073a64fe324a04da21ad789dfa3546a256008d882281006cebab8bc6843dc34ac9b62febcad11b843865f78a69a1aae32228838d309efc18804870e13478d1070ab7097eae0b29b3314ad8c50d7336a789ab8004470736064325769cc0a57456eaad13c1605452b893f92d88dc4074c25954ba121dbf7adae631c6600b5b1fa4dbb91f2f195e9c6f7a5d8b62361d2feb4a59cede72c00eacb51ce0863d576b55600a6f29377dfbed65e1579f5abe8039039baaf29deb5a73a2b896766d239c232c647983ccc43b6daf1b1601c25e2aed76cc81aee36df2244029343ecb01a1895d104dcc716f060d9f7abcc69a149f15b7ef1ba318db90f9c713b7871050c4b91fc898744256ad268c4ce5eadb09e84b6f3 s43 = s44) h43
+  let s45 := df 13 0x9c04024153020161ba0100c119008060a44040346810201a3a3c100e20dc0807125a0403ca600202058a01010315e08081a611529db8626a288ec804425114906b219849a36ad95e2860168dc8f8111190e8531f138cc450000
+  have h45 : P s45 := pe keep (by decide +kernel : rp 2048 0x1812f3708bbcc170e6d8df309e1a6a64fddf4a7396e8992e5a3b4c95bc11b7d475e4b90ece4dd4eb37d4a03682732bacef8f46c5f0c9d9319af6b0cfd1aca791db04b15696ee8afa35920ac6d362d9ac4d986bf8dcbb2936c8e7b5206fada82cc55628e4d842c79dd82b5539dcb2ccb299e7ad29408272f1635936d0900cadaa62de674f6b4afd18e361a75a51f32876d2918c4f2853a00916447354a4a1380418542ca40615beb32038ad0b50a2bba15e35bd5536ca31a2c2b2c4db8b9c655f6531cb257d7cc5291d231a242da26566f3127163edf4cfa525e3e4ca04178b4c621e1dfacd1f07b7e44039d677482d5e6252485da5d79c315b4e7590000acf4d5aa0cdb5361d628102ab1cb32f5afafd7656798805b6e20a82a231967447d6555ba07d72d1c2d649abcbb30a54da14d861226ac5d4b55b93ce6e2880cd98b5081ad50210448d35ca97e4464f34492cb3a26c34a5d85d4a0bb52e491edbacd35e22aaddb1b5202c793cb7a2689eaba9e44455d2222b35378040526629fab2eaf78a7baccc9e8dda34b95f11ec16cfdf1960ab2a78015199d3dad2b0a71c99efd5b6443d936ea910208bc6397da495798913e847d9594a4c39eb91280d2e0160101a81f3116504259f20dce4fddb989759e90d3eb4ad1bab20e64222050c79aa26c774718b92d985c56a938d467d7d872b63b98916e9e70f214f2896dae61f5c022c82ef2815b728016d65abd2cb13c844218087c1a45762344cf873f697633b1a6b7393ac8930c58c4e2d0562d08eae28c1b64a98f9a3847c14e2b53136c3de9b66f2e4b415a6c325c5622276208b22d79e920827113719da745de088b955c65b2af355537f594c2fb445edaa74b1002c73408593f1002841e9fd8666577b9746f1a7501a888d98c6d0af1e532a117139db3217d3f71cc6adc0b1a4ab668c09babd5954c81dce47b294fb29a9cfb0762567474748ea457dadd0eca5a48485cc68f6d230f94acba97662c491cbb29f260576d1fac9bdc4ea7569d73d33f71c917cba9f156d94c44052ee755771742172040c8058d3171a8145a4ad00bd4880b584f20117279a3fd6d09cc709830254e879a5479f530f8d775555eb0e279f1e60bba93114bb9d9ce8e2aea576b8a46f019f30f394b8abf6551ec513206d31a589375444020f1cb9c6fef1dd5a25b130e45f3e48d44879f79b3dde4900183bab5eadd942803657e1d2975a56e73ef21501a3ea00a2e92c76ae70acf8e073c43b10511d44922d70f1b5f94f8ab8836cb1cb8feb6629bf58b8ae2390b88a2a8212a95212895041bc30c9715b9c94b88bba89cc394751202239a95b401e210081585fb934c2ea248541d204934911d0af5d7726f8325baceb8289c1f8d2909398baaddd5b3335399b2219362568e350046310ac6ab043282dd0d120a70292a3dcae2b018069c9994df734d2c88b05502778855413976ea4323197c710cba1b201cf9fa009d873479dc901a09a96cac862301f4d2eca93b2208a8bc0f586a9d46b9232ce28ba150e6d645e947c0017ee5748df8d9275082e4168e533154d11b73534ba663c8f54e802dc94e0c1332535ad802535e056da32b086ad81a6c9b57520b408c4380c8217ed0b7492e00c5f1b65eab860041bea5609f24821ca9242c9376756949553a3d05839df1bab1b84ff335b9a2af09d4d00b770070c2cfb39550065618f3b1d31bf4d4ee58c53167243e71616cbb8a5a8b54402259ac821c179289ad941d3cd775c4012e027a6562a892bb7391026e2f27e302c25137039036b57212731800ba0b95e4819b49f93e713f42da5d56cd819b985dc6f1ce057ade47733d18844392644f6ac44ee13583bc6a6d9a5c39709572359138af33b76d3b0408f89c7985f19a1e489366d67c6847d13e9ba05e9c914ef005103a39282e1046af46a5948f9a58473ef3a122a3ce390fa39d2eb864de4090299cbe6a3481c3f57a689009280700f164cd926e72d72cc6a78418be4a6a881a920b011385d s44 = s45) h44
+  let s46 := df 8 0x2701009054c080586e00403c4370201e2c18100f198008078eee0403c851a6590b674351447640221288a483590cc24d36d1e8982b34e8f956c08d4ee60418dce0531f138cc453000
+  have h46 : P s46 := pe keep (by decide +kernel : rp 2048 0x661794659dc179645a466a984c9b62febc86b1cc4852ead4352df3350ecb587220ad6002b1265f053776c2e67a03dc66776f2e4e725b2d092a6d8c2e4c08db8de421b407657657b23b1eeab2428a650b54045596cca723fda7390328993f78d7d09a6642473630f18dc24736f2febcff72609e3b291b5b27ed2716d775c906532e00f667b3acd9880f72fb92444b6508726d9d9f5b9841195c54f0321827eeae30016e69c669a11f879c4891557d16a36564806d8c669b499811d2aaeb50b3a5c46296899e7e44c804c094ba127737375b36899260acdf589b219a78e6d15f2f46bd62f3015545f221ae3e7220915a94f67a2a538ea64f7dbaaed40c2f8db99e824c166234d4d0b1906df4517888485ac231373211a2643309c3a5948f759e542c5935e8175a860b88b5a3b34e5b5242fd0d2d9b558b6dc451924712b6b8e2108603090209ef665e75d84f4188bcacb04bfcdc59b6db7d556a53c9aee36d87f2c2dca1b63b6d44a6da8cda3a3a725be89f82daa4aff41dbc4b42b064159ad6d718725677d90695b913413861c4b7db742667b59adb57d88f802daa9c72d94a59abcad239e04a96a71b4467edb30305bf46b8d5e3ddd4b356a12084a2182b36bcca58ba926a16cda38995d9226ac82124bbd1c9692cd1e220b16b31088eff78262a7af07360e46b456e6bd1d5643e1db553edf1471ce8dced25de6c894759546dc5b08c3b7ab785fb7acf3896608f5aaf48b12cc904e14a721a2256e7876a42dcc4ca7dab4603b31b5248f3c0879c5cd1b7319208a5dcf0edfae9b02f7aa36a727a35c66ad6d24277d6ca58235ecc667893222169657a375b97331678d78899355f323cc2b2d95cfefbc35936995e09be6a860a4434259db192e2d209678759d0f953e5bcfef7b2811c947b7ca3b72dc8f57dccf3ce2043cf652b067eda30d0b2fa4865cf73f56e79c83d6893b99f3b1f5c558d4f9a36d848a355c2ac4521e1dd7eba04ce63052470e438acf4d088163cf80092c59afb710fd70892ac5b33890f46c9584cf83b42359dbc7bd6f942c10324c5c8ed56626d9bcd7874899ee0b5748899a9bade7028e6fafed0bd0146faf3ba4dd0644657f3f66bd159ae01e0baadfae88af1a94400d90c39e7ddd33b39c252e010d16436e28e60454bd5fddd7333d0a4c8a5ba29cd18b3168f5a4eb7d590015c5edf247626feb75a1259bd769eda023a5728008e68e2b338a1389dbea079fb3975ad95b6204e645e80e045103226454f3cb3f7c08a65a9129344085c4cb0b373d671d01b375d576186cf6ab62d9c435ead5c688e1406ce4463344205443b90c889b90b61dac0145f7d755b7d35df4a21d86daa709bce56c2eb4d55810c17c334ac9ebeb1e716723cd9851a61eb54d3d36234800be0930d73cf94347b421d575ac400dd54716da771a351ce6275911e7ae3b3c36b4fddbea90571475adc5d57a6b776a807fadadb1d431aa9823e30fb539b4ab380767220cf0f2132b3b62495ee027b0a5a990bef21146e09ef25dc35cb5787569fb8adaebad86b8f7710adb115afe64d5c00f05bf467e34a5c52d56a10b8821ccfad0b55c976f51a98321fb732dc33c3bebf73b5fde342233ae6a0b40454ad42d56806029b55e10cf299cd4ee285ade767eaf5d01ab5bd86835ad449a3786c21cf50030a6b6eac216a9b3f4b1676bccd7d68f1357202b4e809e8e1c26941b510d66c652b3a9eb2eec18c21236d87ed40a2d691655bacc8fb3021a8db19a99baf86bd375b7167a0a36c69e584c667a58d1a5e6b459635c752c3ba755d5344394cd4a5aa0d6e835b2b0d89b6a6d8bfaf2a148db4575d660c76775505601452e28827629e3a74d80723a54000eb8d92f51cb332b1755d6b69ab3b5a1c5752614cf6e4b7d96e73e74b1839a7d6560a1778816b3224d8b26ac238da2448b3a0b51cbb688096c484cf824bb88231b42df45c39a118d5497d9e05b3edc65aac43965bc835158d1eeec71bb565821738b3916aa95bb4329c45b42170fe85ae4bcf346587a62 s45 = s46) h45
+  let s47 := df 7 0x4e0201209b8100c0ddc08070a5a0404887402028543810142d36733123cc8ac5d3054ca23b201109445241ac866126a0d2c873a1125a51911dcb6371f138cc50e000
+  have h47 : P s47 := pe keep (by decide +kernel : rp 2048 0x5f53653611fb8b0be9105be435139cc488b511c28d2cc8cc165dd4d9a5cce5bd14762566c0b8df3a85c2d6969dc69c7a6b584c3139e30d71340bebf5296ad1263e48db524d528d9aa29886b0016c6b2f7d0572a46265c9eaf5d177a2508ce26812c7a28d583930f49e85e16d6566403ce2e4a8e621aa17a25ec6312b72a300013a2cf69dcd251b035ea42c383ad6fecaae635458268796cf3c62d53dc121dcb7130a4279d2f29dc1b2c76f3715306394d4702906675d8e27b96ed3ef9c6600c02a296e534f92c19aa2cb33d49fcceb7746d3bee4690b10bcc62559e7bbbea9447967ef0cbc1973268a32add0ec893f785a32976692ef9f312e69f3399a7b4922013970ce1e6d42187a766972db334d8b3072dd1f0215b9a58d35d86319ba14e717f59154bb4486310352e1cf68eb5acb186e9b007a41bc9ae2209addab76711df5a795d4f119d2d39dac4abcbadac82d538a694c5c9e00edde6eec2c7d3624f5ecec9241cdc85591ae43ce5294fc6b3416922158e5c879ca529ccead3591eb2a077085451dd41de6375d8feb837c570d6c94863ede20ebbc964c2f884664fadc81a82d651d29e66d6c5a59bb18b79763e9f0c2170466be442a9774f5c94c612a5f9b45adc94b80a23f5b314dfad1a77bc0519a8a768999c89fc84449c5ca650ac57332653eb29f93690cd7b463a94f718e4913c390c3d0e237379ca9d756a49e7260f59fbe3f1a976334e8a0a19ca4abc94e69f5e7dc5c557cd50f6cc52a52e02973220e691e806bf2792b9ca816b09d05503652ece9b29bb3188cd93686bd40268c6c91c8668c376451121797c838f92d62280eba202db2473a022d1ae275ab7929399b0ca6e2d43dc5d53644f5a642318878893314889392d54470242499edacd33b223101afc718cb6b37552e2b1e94d6b5ea8e0f3d5d177d1ca56a44f5ba50167367209a66b5224bcf1f23f5258cd34a5c53c2f46473a88f1b98d17754747e3ef8b38092b98792212cb214a64963aa4bbd1e63d8173b0bfcfcbafb72de1d52e7c90e440772566036dce082b66a66aa3c1ae28684d8c7341ce473e90dc69cf2ed462456715b490b463e82496e2189b652160f5495f497ae3a5418d390d6af5a1edaaa9d62ee1ca8d0b891a3b648383219a9ad1b0eb4f3a5bb66100f1797634caef67ea2c42d9fb96ced216a767c8812ddbe636dabb172062d4e3a6f9cd1c865635ed8709df49a933490ac51dc851ebd7765f23b9eeea7bf393285e8eee725666e6bb5cd67191c3c736f9066c1d7b6e6aed114b5ef062ad497dba762a570ebdaa4a2876a0150e21d7552da41a46e3d74e4adbe20e0c676309df52b350f9231f2c43967344d9b7c59aa25492309b110bc78be0d6b0987b2fdd12b598f2db478c63668996ccd6c6577253ab8bbf2c2158a27255a525acd1ad74b8e62cfd896f36fab4cd5cba361ddd1f0f229622064c6318c017db1d5a55a97870c6bb892133f693b2ad5bb02bb10ba4e49c0535d65b3b927175ade0f9692c8b72e8acf3452df5a25aef398c7eb8b9c72329509920412570e2ae6629fe6e888b7a94802b22088822bba06a889b877d48599d069164a5c9a890dde5d1e1d4271a08d167391febfcc43e5753aadce8917c848bde2ad62c15445189578b529ba518e6a8966c0b24f8e65e1d9f3a078a35ae57f5e3756c5d421274316c72d7d6ad4d903b0e6a949c27a68ce70488212442afb79894d4a97cf5f260110fd8cf128ddc55a90462d9be816bd6352810d52613ca87129cadaa56880b4b7975312b68aa28430ab062b92b72d1bce144ec137ebb3eb529eb53698d99d0e52d0e4a2248a9a45f54b73de5be768f96f4ba8cb85491ea6a617c71e2606d8c130024e94bd9d5a0cffa177cc40e0ec267a93720535e76090aa69016d9e6d440d16225218ea701489108272740b7d3cf678a1a45e9995569b981a0adf564554de538c41e77918340110b3b8d6df439198e473a9328e5372b80340cda816ad00b93586022d71b3aaa42ef0371f215210036c61add510e5b s46 = s47) h46
+  let s48 := df 6 0x5b020181968100c10e808060ec004034981020225c623d067d1d890604e201109445241ac86612689c64813b980a33a26d125a5b288f8cc44e000
+  have h48 : P s48 := pe keep (by decide +kernel : rp 2048 0x21d19b9d059ea22566cb0d5012e6ca5626e346b57b7af4c264401ef1a5452e40c06017df1e133ad888a578a0bd3c0965b0b4a3734f472ed237c861a1b2c96bcac108390c646313c11fd6c94c07cddeb7adfb39b9c43312d206c8b2d6d8eba6ff52393c32d5a1f73ebeb665ad0640aaf177902323de42ec62cc0b50330c685d1a2e4c66e9063beeae060827c22e4cb6cdc69a8e8310c251169b55c03236374267bd466d2c72633370bf4ca45ee684dd57e5e6ebc6396a2bad0002b75900eb4cc0a75d8c621066c932b61c4b281996c5b00cde8dcec9e194cadabc22b165101a09d8d67740326d2b663634836de9fb136c357a3c80ca26569585b022309a4f5d005ca9db815b8d5301c2b80d8abb32933559cf903abc226433e747c0e0b566c7982040c8220cc10344891a3a99ae5d2c891d5b0d28be6112b4f4d28111b367a036aa6b7c2b65276e299a54011b58641f15d118af441ddaf19efd4195ac8d368dbe41bb2ca3eb99a0d5e56810a6bd0db47c49094639c9d7e37240c1c251683409b964aba2ee69e7c6e67cce33c8368a5488c237320ba598a5136e0193d7744d785087a796e4235971ccb337d0348b0120c952895c09a99c8462091b5398a55578ae6458015769dcd40ab1b65862903d14a15618536b6f67b2f2bde80ea619a2cf990121f159d9427dbc108735de50d276255f8a334a5b29dd17ca06731cfaf66f54d9ca2157bdcd113a6a48a703cad119b8b61b67abbe9e7af0c91413b82ce631001ec4957dee799b6cc7bd401a7b705c0b083359cbd6973ca110567345822ccabbc9765579e82b33134ab394b9c788b95da2c27bdf2ea755c58bbbe46e993e22b9b6594b59e2c4f13650a5acccb9b5441ace35dbce48213582a6564e4de167d6f510d91662501986dca005f422d846a0797959ee492a41623af2c0129e78d6620a9e053645dd621605458699c97a6c1040a9dceb0220a13daf24bf17f152173054406a0230d2858c876310efd933c910cab39e9d5695fd6c58557c4a9f64fd1b51338ec1e51066324118f9d19287707b8977a713f2e777396a9b16522082e5911ad4db2fad84f34b2d82e94d6164eaeddc9a1dea45b6a5215e95112daccece129a05057729736d7cca480d888e15a1a4a8a5a80438afb319f60710536e830b9916d54a8a1a7f5af6b166ce1de14a9e98b755ff6aebe610a05c8b36301b0916364613cf37cf59400b6da8c5c91189d10c67e39e34e0bd38727ad3509c1ab5cea8bab922b6d1f6bdc2c2078e0efd6c17048c25f7115836e8b339c884d091a6ad644cc590c5edd64de58b8eb525e9ff6210331cf8283d5dc7cb30b8c919c54f5a63b773a4f394392aca9c59cfb38326cb256a4aee9b3b0a65ebeb234939ab3598f6148e10b7cb97f162e2f8da2896117339c19bc3546d53cd9a06530b62c067bd018153b240a74420311e78c43a62e87619a9ba15738311c6caa28f9d34d3ac273fafa5e5df9510fd08531c0fb7a036c741536a793535a66e1f4803c1706db680aa74d36299460e11ccece8d8e69867ac4ede57d9852454af1d974b5c8a140383f4fb4d50941cf9c0700765d5b3bb9a294803d7df0f1e1ec6fa83118b2474c1d73b0a705c43315338fa9ab82976ae956df64d89f52ec9afec74536fb0e694cd52ca65a345c4fb4de71296629df52eef64494f38d34b8ba66b55ca33ad4af9aefc59a0ca8e31210e432a489d4dd10266b958a3d1887dbfcf6a526de47846ec5089d1e6a7201145f827549b6d64637c7e47a3638c7dea4a974fb0bcb248be663d1f224a7fef877d5ea5bec9b1c962e96748a0006429c4b30f0b64b9fb536ccc2af9b5e6c94b66b4d9f05b1ccd58d1d4d1a296f90cb78366781beaf7a354545b08775b4f3f66d666c0f52783ce5acdb342485b4f2b4e157cdaf36e9df7f320852bbce52e6960419f9cd1b9d160562634b46b2924e0d7e02c48e74bcf0eface0f03b54c16cda026907d334babd2b314dfa94b66461d6eb33a6e34d3273a76ccd6af7a3152b6258d34a8ea67889b4e3c1d2d2dab6add2e s47 = s48) h47
+  let s49 := df 7 0x370201a1b80100e11dc08080af20404ca83020265a1c10133218d4562e94cb05b120c09c40221288a483590cc24d1a9d087833c95f280f301dce037288f8cc4cf000
+  have h49 : P s49 := pe keep (by decide +kernel : rp 2048 0x144864db4d0a508c5da81a41299a4533385d8a96d70cc157cf54111e82f1440294d11850abc80f5e708801ab21bb05e000b1439f70b596eeb2cb2ba9c043a3fc05d9d894c438293452c3365e8a67b33e475d6a99fadb092620e3ad91d749a9bcadb3d9e9b39dfde99cd991edc4b2951e2cbd6544a76c480b5840d72959d9584cad544e6ca6c12a33ef16bc0e86aaca4bb0899d09ad61108513afcba9d560e26a294b5801f14b551f3515c413ca0017d1ddb85d03cb9f652d1673a5af5d1cc17caa29500da8114b8adb57a8c48e965336af7b95949cd58e4c86010893936906652904c8b3d3aac0aad6a83aea29643c4b0e6ac7454a473aac27b5a57f595b156e7354e02a775949a0064173977bd939d57828069b6d1f14ae2184d99d4b20536ea7049029d1356754e0ee3456da8913af3ab2e075b707605cdf60315d90a4dd9590c2bbd60d0e71aad3ce546d544c27a815bd7388002c46830edce2c0f3be7a40a6d2bb4beb6a8220d2a67de30f46e5b215d5a11f6ab2bdb857aa51a0245631cfabd05fabf510e902b47bd8a4423735aee9dbd22b78b24070e5f5ccaaabd44e697335674aecf3a05be56ca2826e8db9cab75bd219ed571ab02322f6aa40ad9814b21edb7c1250e05043bedb95d4fcb730f7ea2fbb3b1571de799b18b140a52d3d67a413295b6ee6adb7ab09114b0371d601859e8b411a0db8985db3ccaa74e2194b825fd45dac8b0b3337235d2e649ae35c6b94b181af92962ece473d08d57ef2c8bcf774446a6681d16b97036d2e7391f27a9ace68f6b6dd6a32b983790192a1af0da5b6c6345d1e6d22e52b33da1d5baadf0397714a439d6016a7d59ca24632e658c348f3a3716ee4b2b710b6aee5861959ead614f3cbaaab62f2f7343cfd5c3572ae98bb2ab96aa390a1efe2aa0565d6c403840eb33ddad069a5519735745e7b5a5a6c70bb1808fca951543d6310124007abebe5b1837b6bcf2ba9fbb395657711501ce434201d45a00c1fbe5fb2222c8818ed652233cbdcfa74c3071e9796c29b9cb56d8c5b25fecd6e06b6ad1b631cbfb280d78c625e2962bb84ca1235bd5bb30b75579222ccc92b3545295b57457b2d93dcc2d9d95d5ae8519ce6cd6d4e63e2e518dcc7de4b7295959a537b669720e676eb9cb51ded56b5a8f07fda9d4ab2e4305e1f06d574cd51e94cc33134a58a01991b0595dacdca566cddedd4641585cf56ceb510dd98d15cfed9d4bb3354db8dc91ee8016e4a41b739c8a2c1cdc884d5d8527b39cf579a9bf4c3c46b18e4fae3aecbf0ec594b59b9e3a9808d2267236e401332231b6329d0873b6f3970e196e4251035e9876191ce4b0c22af8375addb5e74ee9100aa24a3f2cb91428d8533ad76b0a15b54e17961b3b39c1ef702ab222c1704aa55046766a55d85a661425398459d0129680cc22889704ba6b981edce458d2c332ddea80207e1f0bf0f788484ba4b9ae222cf2db5c9342dcad7e1d8bac87c79e7ca970966451661f2cb3a2b4b32a7d5ec5e7c12dd6fb74975654da96aaa2d0920066cbc2cb9156ececa1c278019808c43d53c4ec02a5aa8a1ad9c838d8db1248f85a4df615593b3a87cb2cc3c0c1ebc6a310c82894014bb217afae7518d1791001f39a69449dec85543d54f3a5b8244480c1e26fec26fda0f65b000304bde80d10322d82d62796d8ab0f02c51848da6a1a6a4466a98c1a886a73eac38f24b21c5db882e00d207848259f639a95be48822f9745ed5fb1f5b658508d0de50298bd995114e8a4b626b0d7de60c3b1652d54a1306e2d4aea85a69495c58e7c05185ce672e48b2e69a2c9b8f23dcd089e8c803ad97c58370bce4ab44e5cc42741a74949316beb299ef70aa8aec9e1094887be3888a8196a9f531c5106aa2640e79cabb065c8106cf2a389ae46c90c0102bce46a334755845302345594071cd170a535ef4f6a7451f128c0a56c62e15508e24dafcc4553832d40d12a2cd34b27006816353202d64383a64b9cc4183ef70babcff9bf7c387f4a54eeb92b2fca343906c62a904f0ec s48 = s49) h48
+  let s50 := df 5 0x1600808867604050469020322b9810191c9ad4321417eee49988746a531b96c483027100884a22920d643309343473431a47658288f8cc649000
+  have h50 : P s50 := pe keep (by decide +kernel : rp 2048 0x53d2a4c1d1452c87aeb711e5ddb5b63d744a5b25a96d77ce260b69e76ad7974d480caeb766a17c824cf70b8b9cec7c0549da531075d518847279b5d73544a56f117e075d1dad86d51c9be0893518ca2a1f214575c9af4dd85ea3529730b82e6a9aa4c2a6de08cfb479fc52e0039ab81c1b13f35dd579c189754b15418ad863ea4db6f8867d834b7349854a5c4b8479aa352cec2fd5959b88c6c5910856a88855fdef4d4a7d6d3017fb9a93d751a948162a830060509e7773937d494c6345a6b585c16aeaa4f10a53492968f116154a4467d81ba8dcda962ca7450314b6e6d62e4e069005ed4f2cbad4db70517aee29ef17c6e6d4a002aa77cdcf36e7c46c68bb2c471b6cbe04ce48c69a9a03b73d8729d855832b0cc52487d42cf1aa4a8009f36688074a314a529eae3a046ce0056e923ed9b52c446458b6d8a378801d4e27e48a378867cc02075a9b71730496fdf0e5f995310096f90d3ec5a93de20850e5a8c4619385922065c406e73685d2828dab834aeb1d707dc13c8e64b8d13b39d5aba52a1b6cde67115c69a09f21ac620e9b5904e512b3b30342434e64b76e790677c0e4c621d24065ab3a6d2074bb2fc8e5dd2ad502076f315d29f5d18a59cade4357f7590e5dc1a201bec94d480e21b6e3e428a7081babdba424404e89ee92fbd56e97cc43597faabcf3ae6355878aef2599b4d8ca211f534cd76e741ef7bab8196345b1b51a2a5c7e5e4cf501a882cc0e6ac1d46bcd9deac4a37de9ef14a8bb980eb9db9910eb95b22c86687779f315c29e069b182b6e294d3546192c82b6cd50da5d10d4ecaae9f7a3734cd1af351b321cf30d819f424387980911356d67cf5749ef3b524ac864dc7528918faab336e734c35addad655673d5e9699b63ea4ab533942e4ce727dcd30c86a329b8948005da5a9f245ab40ad345d4a1f7a0bf8aa26e28eb85a406cd65d4d227c30039832cc9ef44d0ba18b97398d4e90c6c0014cdd09ab0c3833a28a94f1b9c74b1426a199641b1898c0d2a8c7cbcecca3ef64792dde448d4f7b5248677e6433d460f0f00cadfbe1cb175d06c63975bc387d6ba8734a5cc8560994b05c9d45e31c26dc017ee73989a956740245c128c4a5a5eef4aeb7556299ee5109f2ececcd72a83c6c272b1f11719b8b10c3c3c0da9ab6da4c6518e01774137930b314455d9818072e6ad345fc118f434e2c5ad86156f4a576662b79cc6b003c79ade21dba34f93c75e8d2db5d8646340adb8a69b91d13a8f128db546ea090e932fb3dd73f54621597c5ad543854a922ebecddce586e296ab7e6723667e66b2c8b9f7910bc53586e4a631a2d19d1000dbd8d53ca5ccbc00dfb41295817be1ea7f5b8a7fdc80ca233651644215bf3e44c99426504ef5de5b122964c2d2942ed2e2b3f5d8d4cea84ddc4a5c539d02252637c298ead4e7513b616ae8c2ccc22570a709bf71929708f6b0a0214e6e4a69861091a562006c1c452e4036c17eadc823a5992625c655be816bf2b7401914c45047ab09c97979e109b179f411fd9cb9001ab220a7658669a1452f55e20d99e5965093a5c71051e722cc6da94196645c306a27c84fc9d871b0f517bc593dee64f7154529b6e43d1cd67f5b4088105de81f6b16987c1876773d9d35616c766e74eb5e840ed79fb302e08d203485141a44154dd7943955c4694b91989727a232e4cb96370683153565724eb050ac98014a490ba05f22a8115a9d05cdd0150ae8ab5d304fb5d6b81cd4e826529564edb21855d9002fe6fdf0e95952e6a8cb7130b144b4809c944d41964acd89e379cbb27e51b2b475d6f3aabe01b6a51a5354695a942cc13bc6281935ea90820d2e28dc09a3aad9ca1c87b87b0b7d2aedc881e458f4f336310ca356ce8a2656112cb2447532ad13b39cea4254e29d6cd8e875d910f4dc526ad72585eb225e034226ead6a3bb41dbea2701d4c27b5d01a6f8b987cae844b637bc50842cc4ce0aa2e079c8df172543ee9985d31d67bc448575d2acfb889fd54e5583b5e560173516bc0ec647b6512601d4493b s49 = s50) h49
+  have h51 : P [] := pe keep (by decide +kernel : rp 358 0x75343ead4bdc1738b3e66c480fca48237ca9f601ce412121c0ebe4eed91ccce094b36cd892d5217555cd1ba7033e48db90a48a22105044f4697ed53ab4aedcd5687b1c92aea689daa5aac3eb325c5061f1f30564631309b71eee2cfd2ba2e9a8e20cbb6e8c6b27e79234dd97744edb65323e4fc6c4fcb468e231a3d81a6bb27974aa38c64464fc9d5c72ed8056073b4a58596ad2c995a23bc8b1d3d98e5aa971e6e68999e3259ea274cceadf9deafadd76b8184c07081e0061a977702e7114eb504952eab0dc565e5ae56e1ae174b585f966ea2d4fa966c8e448e610c47adb600c8725b9a894ac0574613c794682341144297071621c4326bdbeba9dcd88252d405 s50 = []) h50
+  exact h51
+
+theorem closedRB {w : ℕ → Bool}
+    (first : w 0 = true) (last : w 348 = true)
+    (support : ∀ x : ℕ, 0 < x → x < 348 → w x = true →
+      (52286 : ℕ).testBit (x % 19) = true)
+    (no3 : ∀ a d : ℕ, 0 < d → a + 2 * d < 349 →
+      ¬ (w a = true ∧ w (a + d) = true ∧ w (a + 2 * d) = true))
+    (hit19 : ∀ a d : ℕ, 0 < d → a + 18 * d < 349 →
+      ∃ t : Fin 19, w (a + t.val * d) = true)
+    (color0 : w 154 = false)
+    (color1 : w 194 = false)
+    (color2 : w 134 = false)
+    (color3 : w 214 = false)
+    (color4 : w 204 = true)
+    (color5 : w 144 = false) : False :=
+  board_of_seeded_replay no3 hit19 first last 52286 base support (by decide +kernel)
+    decisionsRB (by
+      intro t ht
+      simp only [decisionsRB, List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact ⟨by decide, color0⟩
+      · exact ⟨by decide, color1⟩
+      · exact ⟨by decide, color2⟩
+      · exact ⟨by decide, color3⟩
+      · exact ⟨by decide, color4⟩
+      · exact ⟨by decide, color5⟩) replayRB
+
+private def decisionsBB : List (ℕ × Bool) := [(154, false), (194, false), (134, false), (214, false), (204, false), (144, false)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+private theorem replayBB (P : List SearchState → Prop) (root : P (seedInitial base decisionsBB))
+    (keep : ∀ n code stack, P stack → P (run n code stack)) : P [] := by
+  let s0 := seedInitial base decisionsBB
+  let s1 := df 11 0x1f0100601c0080302ba040182408200c1bb81006122808040a9c040246990201439a8100d20ec080716b6742c0dd0e272899090663590cc24d0c15ac03b3bce86a9927228ee40ae9c07c38f000
+  have h1 : P s1 := pe keep (by decide +kernel : rp 2048 0x6f340e9cd5ac00117b289812d454007ad722141115ae7f866e596b0cd775b14b2803c963a8e11ed2b96028e80d430910028d25bca76392a4bd7651e3e08ed520a0468babf1ff62c8d404801909a489e02de1eb1801eff7c94c9014897d688a1b8a6592ed5b60cb6a84d55d674a3c85b033b234256e50f6294c1030c64bbcbf7c7e1e5bd9b670c94b5014454008112a754234726a2248ad44431b57bcd9f1121f623343bad9d06424ed204f5ff5d2442ed2bcc46a760c4339a2d6a39ac28bece01125bc735208d2471abd2775401e42c6b166cd179aa1319c85b3e735cb7e3baf861c6af481162a09aea2d58148882bb0aec0f52892350b1f87696f318f966411d8b64e886d506135023ba38bf5de02a9a1181e3e034ae12d13c56f14a142ec5e281a481f13b936289be08ffd28f9489e5ad6ce2ad0dd10c09453ca5f13c5102a5028e80a8e8840fc71f0eec8b26557437d98d50001b1171761dd87cc8985951833615d1fc394e9b91e6446f763b6462c40948846633918b503445ac0279cbdeee17758898b0307b4400496566759b3b6c7ba3b4fd945fdd3828b162fd296b7b109e8ca5accc5a3bb258dae973216608cc94c68a5884c131888f8024703f0ed1ca8516638929cec862840ae95522b851e3981d51700aee4802351e9889001eb64c502c7171674e678f4a2f3438c200880d9d2e402b639567592ce8b32b7a00d9242200c8d12467c44d848bc0b9bf440c88c7095b44f16447bb77c6dcf9d328ed3099146343891787b2c9675bd9ac902829bf1bacbe00446250a3f09101338eb3146003813df67c4c02a8fd34aceb04062862e31b4c2449dde662d10c0f1764ef2216406008dc267bb1dc9c00a6f021a440002aece75c63e1e258ef78b31a71cc62c999f1029bf2cb31c516e9a206f5ab0f1f6d47c44189ad110014a9cc852441cd9eb749a47149ad47859e022cdd3a4ee5496520348c29b88930f641496910028cb06d68472bb3530153615d53c5cb4007b95f9200029008b90004413be8ef58117a4ed022d1f2c9d381b366060c88902a3b65010231f2f389a044240c8369816b89a550005c8953f4ebaaae6e653e0051ba83da226bc3f164d5f1c3dd4593a60de4904d681bd62c03b2b9003220b1b09d991190139caba00f187d00a3f01b3e61eccdceccf172278f351e024a8824a3956628091d23cd0139cab8d5773a63f4e219d93f0a27da6c262728c29b047114314638556ed4408061c482d42c5c6369c0c2d4e2b16f5ab8639a445989d22c5d4a567905704f7a50081f8702ccaf16c88cc42594468c5328116bb4445401e2aae1851065fb39653b44714b580345ee67b79992830f65b3695ff72bbc08001f1dd356537894cc261bdca48e642cd66a38ba1d55ea1174bccc7ec9d1ccfba2c034a1f38e14406e00c8b11378f03966bc4ee660f249d9672952b0debf4a5052cca3409759d0c9d437f2796211f429bd196db400c884b44b30212e896a2ea82b27f48fd9f4acde2a5d0ad14891517cc61b331ad57f13b4939d46413c26473943f8dfae2c59e2771c0993503472bde96dbd9db694830f78b60d7c289f64614db1775c5719dc5d001998fbd9c4ed2ed3818dbd9e6725049fa3ad7544f2247de4456e0225448ecdc0999eb31e3451c53b5b1f47a3ad9ab18096ccbdbf2012e74e73545528174e5e6115e0b22151660d8c5b3545f213c906203314e8eb91af7a3869294dec47bfb2e24298e125c01921e3d6b9aa73447d19f000f88b69ba0446775405f275fa90327b33c9c055a479e1d5b35005585b5cd1463bedc4a7e5b6210470fb0e4287a312f9ba1a0beac33e781f4710d18c477ec4797c40876e591d1fd5e600cc9e84215567233ccc952996a2215b66ae4f64794594095075bbe58523a57391d99499442ea8c9c0b87eb327d25e220fb03d1c463ea84ca1911e7ae79e63a3d6d37425b7a2c4883e6e182248f3495c587d096a94e9b4ac6ba9e9755fd683 s0 = s1) root
+  let s2 := df 9 0x7c040180700200c0ae810060902080306a20401c45b020142b24100a18c20806166a2d1889c6e7724198d64330934c030a4c7476283256ca240ae9c07c30d000
+  have h2 : P s2 := pe keep (by decide +kernel : rp 2048 0x63870cc882444b3ab52c002c01017988fb923a6ffa5aa76e4b100547c448ec8ad593c85fdb8e1f52b2e7c518a38abb2e077d9afc6e2aa598a31ad636d13602772c48c2c916655d1c602ac8a4791086b1939c9a1853695c5d8b356a5599ecccca8f31c9433d0a6d2b86dfa4554a5c94e0259a8e600093d88259b333a77558b32c4abbd9b5c5b02dab92245e9fa6412d66d2cc1f8e21a7311b6b672a58452eacb5d607b6584deb6a20c96f1d8055a21014e2d6e4a70ad146249eb908dd9a49b271c8ee0a69952cc478c7258f5f9934d4d826a7e025d18b797d37528094e6c79ad398e4876617ccc17165e7f8f6c816fa6134ad281adbc002428029204c6010eee7448c73e59e85715995b000f72b86f7b96d851161026bc9410028b84fbb84cdca756595780000136df68f7227b2002df22449b3c6a279cf584ecb4af22058e72524a53ef88956e5aecb00d24c40b1c43237ad82351c002d8ba3e448194ed32e8ed1f805c7ae3bdc1aa800abce118d235ae348eba8e51094c62d1dc3b10398207235ad47359e8487b68accf6dc5cb1604464782d95b2a9b75476560bbea862c89b70430a424a946639e8016b25b99123463e89265ab01c50506096e6de249984ffb65a57488956d032450d400ab7ac32be9c622cc000e48660d6d01a8113b79622d6ec9ec5123448d5d9928ab976566b1d662e284c8ed4bc8e67cb566564e4ae9b50503d655d3735f960c483d804246b1c913823dd88882518f933b44256cc99ff4f42c11451b6058a9b29a6a2c45cae6b0ae888a3ba00c9ee9bc459900094bacb62f071aa9b2addcc436a1b0a02df442d8d4a5a222141cf5b4dd4c8bd01eb48b2401d7129c68ff38ace84ac81083de863aca3c8c1b37a7ac9de0537802da6f82994c288999b684b76a6d7ce263698366f4f5182d1262f4a5e729b51ba94e1a18ccdca4691c822e44b5ed735a632771d8054767cc5d11c36ad75298e76eb3a55f93036f21f751fe5912046a3b4ca60ea66a2d918b94735b47a2ef1eae5ceb60640a9a5dc880512b95b244ced6e446a7a80095272796b21e61d98c555f97c4003d10411ddb07dc8413b2b339d47eb0cfd956ee6fb109140b71629c8e8bbecf14cb89b083d99caf7b1cee77412429bdafa6e362e2b08a0048c43de5cda915d05e4c4d1d53b3088d0e1bc898cdb3000aae958e88482b397ed5b38bc77155235132de5bd13a56cab7318aa057354cfab596e1a40cab09c7b33bd7603d5af2b2500ab79023c6b4375a015ab4632281a6c9ea2299d57d48085e793b40a8ed1a1b47c811d8b91b0f708d8dd0a5a2ae2ef2e2290f7b9de1ca68db30760d4d56b8273a982b0eb88c60024515ccf4c033e8b4a84ed5d20d227919b295cd17a9f593848aa3079b9d7d639ac326ba5d5d070a2a1f323274042e47c38cd57ad61b3ced441b1276be8c1c0156fd00c9f8cae9406297aa4046ccca0167473ac3233bcc7e9e459d769d800b9e023b88c845530f756ffa899974a383a6613c9bb99514b32969c19364e8cdb4f2500688c4537287621367118b6acd835a45eb49dccdb39cb433a5d5d13513541a998132a66d010b91b1695e63b518f65c801111a422981231731a78f0ec4016c219d31fa6c5aa68c4267c1b3a80076eede821f3bfdaa8e0958040887bf4d2bbb4ec0a58b6147a0e571ad0c346de6f5d5459b46a8060d140e4ae8f8799d3a94ba1deedab49e228b51735469731705573518c1223076b5d74d027fd46299739817a16d9b3ef0757452b6d8d47acab659c445a881a63f4cf62d1408e056747c3c8d8b64f7596f3d14b449dd5c532e227c1e1e1db6fbbc726b432de73ce45296035548162dd60445698ffd626c85c541938b514ae890605dec40a406ad4df0470f1e4e3edd0ca723a6e8d00459d63b223c15e402cfb30abb1ee0dcd15088d40a06ad626bb1ff6d81c515b72036498be8e117179d88eee6061170df45d9643d714b5455ea87c192df93c7a107470 s1 = s2) h1
+  let s3 := df 9 0xf8080300e00401815d0200c120410060d1408050899040285730201a3b4c100d221cd45627160a27724198d64330934d373299328a40ae9c07c349000
+  have h3 : P s3 := pe keep (by decide +kernel : rp 2048 0x2d67b49a84394dd7e78e39a827b5c3626400b17cf8b595a890d295615b6c1df9d1260e6edd0099e913acc11ca0bd5622159d21960aaadb36d85b740e2e808ecca6c6953b5e57e599794db73752b68b65022c88767ce36b167213a1292ad6321751abc79c00ac691224764ec5a5652c3aeab76716c166e4c4a2816d2a44def206cc2713d8fbc91cbce2decf2be9e23a2bc5ce87972a267d4805198b38df5a454ec2b530e884415eafc59f661b6ca8f5d592b99b274d6b1ae4cb5cc59c904958848b5b35a852da7b33471662de5a56c99fa7516da7eab67b2583985c0e731cc2e02e575ae4fc0d3377aa588d4f52b77588f9cc76b5dcf104690320b7d36ad5c1332e07b2b64f75c0dabc14510813371ec5a3944164d4c566645ac6ba340a62f1bac2201c5e202dbbbc52e51ba37a9b7fd8b8ae71a59ea7ae3173b6ea51739842a2bccd5ac8b41c85a9933d71d450a5d9f17332905577188055330b3695b4e21110d9388a5d9b10120563a30944a0014551aa37c11c8b2a54ec9eb98fe3fef4c16605f67052ecc00bba0d2372cd958a47b6ea8a11a827746343a274173320a77174a1aac4b53d74e06ba110562feffb95b67b3e2b0538890289bb2d3d6122c9811bed9c44a11e065b9c7c683d771ee62286f82eb225e5de60642bc80b9c35c5a3d36e802fb5c400822e24917ac4326188acc46a9297679e8e6aead0033111a1e00e6cb6a6d29feb80966935222e62296abd12d048bceb51045145aab8792ac39d191a1d86d3db513210ae4ffa6c424544eacae756ac5560c4be74483444d15c327ef156d023dc0ce5aba352e66f5b9321ac474ada6e802fb5ec7cc88091415788df4311776d626592e449d78f0eae3c981ae2896ceb0a536d8fd05d2961a5311fc414a6bab77ccd18a6b5003ce6f912cc5d1be0fa0a94405cb5eb36a405ff62ed5fbe6439d49ba38047615e24ecdaac7ce49b328b87a3d0c51fd455d1dabf1b274a6ba399c59df2d29717b3914409ceb0c2298c05dc7a4d590f633695d45b69ba7b848a130a903c44075a51635869b55ae0ad72782df4d9ce4cc8b42ab972e847416d88989f66c1187feb6614b1a924492089d9022775d5a4eabe4ec90023da9d9a9c499e5d1582c0b255483703bea9645128caf383bc06ab3f2dc0e75ef7ad40ace8dd608f60ed15d582da6d512ee0220047a5168f332c2ca59bd59db03d6cd2b86dfb159eb8910b01148b2b02dbf015c659934a9a961187fea965869be6cc08fe59c42d585e2cbdbc49643ef3504025b28915a0e28c542e24735240146cde0e3544452c53b9006a7a74641716d71c9838c0d727684e03183042b42c26a488ad9ed8a12afcb446f96eeddc0308ba7d5911cd00a8df138cd08e5deab2c23964081f3947d6f088b18a426a4eb88de929dfa5b31e55aeacab0ae2e07ea7115ab22a0b299605b2515514b1a4f20780d44f2078c3e4a216ba28da2c2b781117c06e52b2f0f63b443b54df634362eb58b2203a9aa0b3fb75d41b6286a35d365391b86b94b749e7d9c970f1e95d18d529a94d30d92a526e72413b170b6c136091212cd2927cd99fb91dba9620969b701610e56f0b953aecd574073208b14a4a23d32996059237aa5c50118c6891d498f0889b0693cc1426211c5e041b3e5b0165311dd8cbe314e8e25db00057338d63ac451e9d11a5d806102573f9d96ac4074f6275b123a6b67224cb1aceee713cfd8800569229c0e46ee7e70e641612ae4a706c06594258e84c0c8993197da1c66bb1e776632061e85d015cc62a8a0a5629a438ea71b4c6f0c13c816c2490159d58510318eafa795b17e1d2cc0193db3a294878764d3767325614a48e66d84628ec6cb93952c8947945e997444bd274718803a375fd7947223003d5ae4329b7af1231f2247883706da4628111d3cec807267bb1a9645a176d5b4683220930231a8caa6d84714af0c77122ab6070022ffae4ae34ddd9cf9c900a5cf6cecc80b16543ada771509ff52b08e42bac7a69019ecd69668ad53b4940e31aad52b2ad59bcad7a60184e8804513b s2 = s3) h2
+  let s4 := df 11 0x7c040180700200c0ae810060944080388ee040205498201631d8100b1ce8080610870403095c82018530112625fa9cdc8148331ac8661268629c3eae50e743b24ddca26dae9c07c34e000
+  have h4 : P s4 := pe keep (by decide +kernel : rp 2048 0xce5b409109e1564301d76784ac2e6380e460abcf79916400974668f187fe90c26c381d9612268ab63962c8884f303965be506f5d890944998965602cd08b220925582500215a91c84721e4f009a90b6af9c46e7c5580253e6080207c18311607aa4758e5de2fc71aa442866c860c3c3bf422ce2cd3e762227ce45dfa2212b4c18258830da3b08ecfb036ad6d8b7a036af328eb1160064dbca62248ecb3458d909e546ee61a90db3c70203670fcb8a3e668a43230e2032184e06c5d9c09c3a711d4a70898743628ce72efb23309283070819bd352113227d24a2cd576e12e064063dc8841803a1c6265b23136eeb0e55d97ecb81b3179edaa7524801516eee20c3ca03c68921904728d1189f41911c3c1a44e4c70964d9d28440e917de84e0900928c3a1bf4a2db759d4a70100189c0d4d98e4bc64c391d37a3a9b6462c40948846633993cb9e73d4461848f2999c2c62758b302b3a2024b29019db63c61ffb9e4f3f60a2c58f4ca5aa6e32371c713318d87764aec6d74332000a8cc94c73794b1918468f39c7d00b3099ee56d5c9cf18d1663892bcec8a6602ba552ef15c42e393daa640b6ddc90045c3d3263bc400c1b26280638bb23bc0448f9dae332401129b3a5c8050875190c0a8b30a9b00628a110057a0a7b4f113664b2dfbc881911c0f913c599c2f9d8cfd42ffb23228c76b8916573592053765a01506f52b4db7c0088c4a30ec24404c9ceeb13a31800e045b13009c3bf7c64304b5ec50c5d63fe848883bb626e5a2181e893bc86964a6001238188771b7801bdcdee1a4400026a21c6395c4b32c3eb33fb1cc629ca6006f42396638a2cfd440a6c2b00b635e220c4d6888032028b3e721490c8183749826734b2cab8808b33f428a92ca9ee480130dec449888292d22002ac9eb2c69cecd4c41bd6aea922d0040fc3b600fb5f4800400110230f8300a2408d87cb23f4f59b301eb2266e80e1d8339408c423e713401d876481906d3030e2695400170a35d321d0766e67c9002add240ed13595c3659849eeda9fa148cc84165a05375362e2b282d4a310871d6b6e71064e02d6551c02f90a12d1b4cae02f54ed74dd1003a949eb3d7f56dbc6f2ba73a2167639599b551ac6670244147d5b0b6e09844252ecc36003a6c8e8004c51417653d8a8d4212b73297c49438d012a6fb40360e4539853d8e5693afb5972318dd51f606456b8e6733aeb21d59e22a52e252d18965d91ceac2d4ee296594e82e88cd6ea2934a152c80a502d3e7bd4adfa977e774299cd3a8a03231c0f9688cdbd02d47cc11e2500ce0f1e159c92a4b444a6eb8eb2e36dc9e92e9afcf995aed868e50d665637e2797bad4a76569a6c3071af46280995b82b60e3a9ccad35463a2953b5b17e4d632d1df807c5b736d6b01e929a19e5d417694c473d422acc8d425c7a01e34040ac22518a6b01ab8c6e5dc70c6411a80463894e8c2aa312f4403465100008d3a906ca961e1f9d9937dc63ef11003de9c7f68697172687bb9ecb0b54005695d09a36664801b1ad7189536dd69c530a9bedd62949ccebae0253018ad31f8a930d6ccd2a76b3ea641699ce3ebf422c05dc1380ac28cd53bcdda4a400e9e972b5884d2a0fbe518ca385f1702802d746b6e016533d4c732aadb86e2585b7dfdc1f8e033bce3162472a191ef290c6437ec60008b0b511cc7142e9f40b2bad6390990c08b29b22d8a5ca5c52d4411722967444523e309c0f8bc8adccba790858a8c686515bcb3956992cd3b8753bcaf1db7203212244e10ead38c2a51274c4b0c284892003c536b0a2d35e4eb8dc73013ba6f47100ee6429eac8f25b339459b6dc45e546d5f8b13e8e2d663c733440462a4806f9eb2636b0735d2453522042d251df7f4eb2bf4a5497d16aee872332f4220fb03f14b81d18a5f2fe7e917a32f6e9d98c4aa25978b1ad2b0759354d043880eb04775e660728eab23b29e361348c421 s3 = s4) h3
+  let s5 := df 9 0x3e0200c0380100605740803046e04024474820162a98100b19380805908704030940188b6c12bbb9724e582d5448148331ac866126a651924144c28f811110e9c35299d26e6dae9c07c492000
+  have h5 : P s5 := pe keep (by decide +kernel : rp 2048 0x4f7ddf7680410c520244023722d4b4b4d75fb4e28d87f058bd5c12607d461cb13359534d1edda990eb394448c15d1a5124c1e6702ae47495c361119099efde400ab47c5a8c64e67386cba6c62514852af34a1d02b60ace4c795d968d1d2e801183a1ef5db581334e88008d78b25a84882a0dc96a1224aacf6e056eda0299a9926ee1414ce01845fa4366a848829b081c8fc3b17449510001d2ec800e274252507367016349de718605d64e724a7327d52c9232eb63f4ae4f0462954c5516eae9cdce74d892771981b3474d2d1ae8e728172c334473a261d8f8ba65d4f59ec2c4407ab5a8c23d104422f44f3baa041548e71121018c22b59ed9695b16d9eb5394e7210554451673e048ee004bb088ac458cc183c72782acb4ad871007377f5e71059f38b43322a1ad741d802537cfad62ee5c248e012c9614d6c3731657cf452a77b00b9f044a91f279f11b1600acaea72a0bc00a12ca79c8a21fd6b80206458915da1f4e9b4b304b3da6d245c55db5940e84d6630e27aecc08da90c4e3f6abe3aa073c449c0c0a52ec52ea5c2045f036e4bd3f19579e27044b1b01aa19cd96ec981ee5380a8d65f8127162483b1c015b64d26cc0f047cc3660058c1df3664439de8db910fda1d36122a20e644931622888f448d262dac1c4f402065f39273aced28b33f6da06d4e1514c0f0030d7045ac8b3222df2703c19096c8c81ec5cea6d6af1fb2535d7ead6518c0719956a5848ad4740544442d4c1d296988116cde712404ac2c6500ee64cc2c697decc4669485a0697a82069d9fdb3b4dcbf62411ea7bcc0a36311985117575f4f78a7c0069d7f30e3598ec1440126729e74cd93f8f1eb865d28e93808bb1c740b6dd3208580a5caefcbdce7816660f603d716a42c71d8f4a5d3604d81e00e0f1e60068a4466078bb4362ca74b3091521852c6912c043ed884905375653081c438f5fa75b5c8e19ab0b51744a7101bd739f6c9660036640134157e4f2625ec92171a62fc880198e9672536e45b6fc522ad23d674b947f54b8ade3dd817815a70308d52a9002b4ece037beada122280a1ed293b3ded0d2bb2ddcd47d904011248007631086a59f2eeb5a07ac594eaa794aebb949a177636a29f458278d5b5c8ea2901bd8b6d22a82b55e28fea1430d2bb2c8795c4004dc944b3188892e822e25201ee9b324c4a697004cbe0c2071682c85d7ea531c9614fb5abb18b8b6dc4a7494eed231f9930060cfab28889d8b04b599ec35120d2c95eb242c88749347c922c9f7fd2afc6910571a98f4a5b08946c30a6e47101bd702ceb1240052d144b245aad73b3a20def8c1c5152099153765d0f46e34b3006459c98a432b64e339bc614a73d144074026093975391bf82489c9ff5d18a1b1a073aa6db8bbf22503cc9e2a2e388004c55e527bdbcf1d763c9905a2a966e297180e2815b4683221083231839d56d8472448b2a9616c0323b4dde38e3abbcf91d01938b3b3202c58e4ac8da7e3cb5651dfb78dc5d62fd494e0765a47bae38912c438c6ab5f1956abdcad5fa01eacf0ce4807123b17e0c9bc0d058133acabf4ab5c1ec032652d17e5f56cf10028fc6d98d9cf636b2d49c962c0048c3b212032ad5cd05bd8a7924518a8e6b3d06d9848a9a92c619569e8fd1a70463009966c9abb2d2b7337aa598a31ad736d360016627701188c32209e44218c6e27276b0def8e2ecf6cd5a95665b333255bb914bb6b8186f7c7c5f4c898a4be5c9c0c08869c908a0131ad6e7335b64c012cc6d174953a8b3d916c470771226f6fd2c97cec965af58256c391e0ddb710b904a70b581c4ed60e726448f233968730138c1683452ab25914081926399830a4b6477e4c547c0c2386396d8d8611c00c8008b59625d3e744c3ce5905adab8b52016f4011c3bf6231c4400af8ba6f328c45800d99946224e35125b801836a02ce7087bdc2a04778e0cb911022687d88cc11 s4 = s5) h4
+  let s6 := df 8 0xf8080300e00401815d0200c13b8100c10e808078a6a040487518202e52bd82876e30cec626029d104e562c0dcb55120520cc6b219849a34a8d72c935270e8ee6dae9c07c5cc000
+  have h6 : P s6 := pe keep (by decide +kernel : rp 2048 0x9464443fc81cb57d6308bd7aedd2eaebade278abbf006887697a241e772651ee5c5db23108ffd0e7def14b1b50d2d178aabb0a8c42abbc8f5610ccda5e9d7761e3df1b7f607054a9f167ee3b2173e77899658d055b1652e1064f52e7eec028df39108a212ed7f765123982d996d9969f7aa7c9859dd6ad53989100f32add068f93231c66da621f86941dd84775d94dc5b6ac3ab5af2781e8b2970a8ebbb06840f48fd35d1eff426032b3a3598149852c0caad792260b6636b00381d9605afc5937eb054bb165c53febb41553c98b825ac3e8ebcb93c58eccdb5b3a42f7565b5583fe80c020709b9e19d2f92ae8c66478252aca0092ca74d7e862ec3dc5e2b6065936618ddd2578b1a42cd836fc1214eb584d9b20032e29c0cbece0536959968e5f30231488894b33e08256eb63b96f662200e9672952ab301696c7e6681c327676d5150cb64fe9efd35add86f29bba51f26e0b43b8c4245d2c86f6cc2dd6fd8ead7dd996c0309b3aae2096cd8e054440b59ca77ab3412978fd636f691b4bbe7dc5fdb9265c535ebb9994d5164a50b3491ccc3de5b2c1f8020b2bbaee211f2e0f646a25ba44a56d35b68b86954b76a63eccaf190706d9805f1ea160381c0414490daba300c5d675716bba7472a00aa990032fed5aea650065d480922f9d90d370e0b6b580d9b4accb880729f39c5adb79d45a14d65102fac66bb70c872e2714f29bf792adb92a81259fcec1474b223d49ec32fc515b703c6369ad71758710fc3d1c3b31bb8bf682e6747f6871192e6a4663829b3e2b866d0e2e67d574cdd40c7a65e46f6a7015e9bc0d7cca9d7660752d946a41675ee9fb2299254997e3de80453c3dd16702a4012e7156a99c052cf486d9909cdfc5b9c15122d3955b5a5745ea8a4b39485c56398ea82dd53ce04b41e2a5a8216be8db0c44593c7da80c907474def4b4124b34400f5ced44121756b6eec0254d585b4c444a6b4c8230194c423d15367dfe80f2b8710354246dce9c86d7644c113d8033e2202f654dcd28e3100f6473e96a6d98db9f245140badb8bb28198ccc8dca3910e8c454cbc5cd9b82c0190fdbb9f7a3c5f8cabcaef12ceab71118c66b899f8110a264231b1c48d4a6f2c5af79d4c23529b8f57937cd8d7121410e319cafc851a731252f088d46deacfde55b6227ee44b081c27cbb3925688529a4ace317444592b32b7c910d63752548e7266aff646533d8b416b175250b50641b7859300826b3027188b6001275d66a7526674263787e3ac647538f1b78cd98c4a9b6d9d49eacf7b595963d9fc04b38e56bc88cb93969ad34ed067301a7395d57534dc4eb4d065d8b24356e739decd75351e8db1c9dd57cacf55106858a20bbab10dd6c48d29963aea64706c05db1b30c7d5764160b0819969f3900b549d77664616784e006dbab60732ecba1f870888c38ad588de26a175bb6d99d502044a5880e6f84300f03b5306991528107d910cdf09c0569c606f5a65116dbc440a96fcc630931a10ac8670eb2243a15673d6137153b9948844e4318066daa4f3907b0a501ee6e30767c2cf21d6d40b30c1d4f4893984ea4b77eb0c922598ce8f637754972492e73ccc745a5a365bf18ed8a71576310e505ec8159f34a96cd1ecb23e824b71a68599e349eb822faba709de0f9eec50a6ae5b2a43190e3c3a9e38bdeaa061e81118a83788670328847a02e39dcead527d580f69dc7b677c007b18ea3ce04c9016b0071281100ac4407b44588706ca7528fb93f6e8847cafce5e9d01575d8d2033a2a2021e88a5675d70f91dcd1ffb232f3028f88c4abe63b0589fb750f2cb31ce939869d10e2a766e2b02442a73e1d1a9739d6e52273e99eff6923479d35415da7d164af3aa233267e3fee04318d375754d844acf37059f3d26a820304cc1f365318b96b9a94a6d866bdfec78653a35dad4882bb891104d0d8bf6314baa4bd21e91078b346c5fa116cb9a8d8d39f4496b37953be7d4559c28b2b221ebaf9c267b6a6d58e3c329c4d02686a8d65753918400168d3424c34f4cf6c s5 = s6) h5
+  let s7 := df 9 0xf8080300e0040181640200e134810070d280803886e0401c54e0200e3a64100921d0285d24198d64330934d5403014c994e36cdc9469321c07c24d000
+  have h7 : P s7 := pe keep (by decide +kernel : rp 2048 0xf4439e5ba25be4a6ec4aa887ce464c5b96931ac222b5f6024d8805c456a646076c97322d737b12e9bc97abacc04ad7d94a84882d58e07c8e5c922af4db0835522d6edca25a6a7751086a187d6a59936b12a086d4db6320d5a7a382ce16f8ab521a9793ad42fdc859bb36da51159c9142a7b6734df1664cc327a5569f8dd468c7c552f2fea2a6fa791446d0636f935ad278835ca20970c39d1edb5c51e230e54de4a71b9a442d5ad6a96dbe20212eda6fd0df9d6608063a1c8875548b2021ad4ab2f8cae46098876a75703954b0fd76656255e8d7928ae17216bd3810e4594bb5609d4d7973156b6a252812aea78eee30052a6e1b0e522e2862a0c6385332815365de4a6a3ab4787bf4f25a859c33ead2bfea6a8bb0b56a6a59d10b58b97640483cd81624c5208c94dd26351b4f26cd8635d344052e96d57873b6ba6ca5aaa80faace7393b71a6956b98b444ad0042ab15a48e422ada43e180d2e22ac6bd34af222908bb55e74e1db1f39a69756be321ee97420016ad735631880e5a034686022d4c630ecad66b2ab52b10ed3c9ba84b2e1d3609288042e46e9946b27514b6d703e5ca3f425ce09acd5f1956178bbc045f4fabfea39d91479c093bab25596d18a6a9920a6ed48c46d7468453b008e518c3235716085024a3a3706ad6d406b764d4340db6211d83892a30410c42cd8c4d18c9dcd3351b378198f81448680645bf1817eeee9de39e6f4b78836620971a0e24a272692045d433835190752eb9ace6c52437eb3ad3dd10c10f010c8b6e4acb786a8d6c9df20517e85744019da51212edc535a80562d9edb6825c32b69b4affa493da9000245948b70e70cd21c9b92e9f0f25406b10e91289f7f7abc94e07238b38bdb4849c5dfdb6a0ad621294cbf507b5d4e13c86a956bd34ad34ead7c65473a98ab516e25905e71ac50c5d1846b883cf30d374d9705ea0912665a56f8b30a320f15a98fad42ee29396584b30a5d9d577014c5eb93d897f7c7332f2fe5e244539e433e9c59db2e6a9deb4a98f15a6a4251eb5c199118c6443aff130f2cbc59d0f724ed3b0af30be2d71621fd188276a258b6455f0b6c5b65af560bc8974deb29aefaa1b49d756d965abf5695d3654c558a1836fdb2d6a2db04e2e868f9b9da0b30f6252d56d6d5c672cca325cd688c822e15f380968f11039880874cd518df38364e0581165d036ad4b11588de784e15a211ce3d4a502df30cf3905f436bd8cf8dc48930dce22c052d3991e3cd45db75b10964d7fb54af53c5729f455390ea6abeacfa12162c4064630ad73bd83828e9362fbe1c6f935fe9ed1439d158bab113cd2aace55e82b760d97a05c0d0b2c8e9b29996cd88eca86ca6f01ac441a917087fee5d03875602cdd15895b069ce86ccce440e20a41129d73495e143b218eea199c7125dae0bc08832e026fdc887e96a0074362f34cb4cd090965667902d678c8bd4e0d3170f3a1212ca6231e4417f2b773a9c06c0f4d7dce128cb656fa2a58c681b331c5b7c5ccc2e5ca3fef8e25d3c86cca4c4d9afde098b6936edacfa9da896f5c044b12ba3349667d4edbe09c365f5772f54bbcb2707e7998a2ec8295d939a5d98918edf8d7568d0942b8c2486c85512cc605b8667a46bb656eed4bb3b73a9d4f93ac427c9cad3653f3a57669bcd7eada3bb6eb36b82d15d1ccf565cec091606052607a884e24fa6589743052e37a84134231c248814263e20042b700058138a402f6788d74ddcd30f6014091d9a0018d001c99969e03da2053be5f11a7b1702e1576c606014dc3ddc8847b182d7200897ab02ea8cef7a3591c5800f78e88097eb6bba7660bb7c019cb3f4bb3e72ee44fbc3aa5e512352b132e207d631c6a6e8575bfb6f9018711af5143c812dd6744afad2c617cbb1e76c871b308a3857c30eb7edd4530e14bbb0980ab1ef56c1f502341687ec0c012bf145143220aa6be4e60902e603979ef4529be892230003b75df0cbeccc9ec6b0703aae62fd091d28f26ef205b712ece9bd1411ae2cf118f66 s6 = s7) h6
+  let s8 := df 10 0x7c040180700200c0b20100709b60804068a04020453020162bf0100b198008068f0c040348441d9d0ac4a3497490663590cc24d408890c603f14c8a6db21c07c34b000
+  have h8 : P s8 := pe keep (by decide +kernel : rp 2048 0x16b3309e5202579d5ad44049f88431705078edcde80e8b50c87ed0e2e028513d545990e465e91616d717859716db4860d95e584ed81e3695f820e2b641f7701681d116071b50e36a970ee8ad4d02fc44150a3c9d6b0230984580b4de462c05999568d2b33f5d00cef1f533b7367881be236db9b0156b3590da8236e36130740cf721e7c4461df3a2a5194ae7333673a39619b27ad5cd1d3f23a5753658c439d18df8ea1ede4436441220269635b73061ad7821d4555c6ff6ad10688d3eae3b6d60d29166d1b0d98cf466cec68f62721147544600502daa8811a59c0c768064da05b0ceeb10759ee37029ca7416a23a38e40896db6ca897b7a7450b5852b8ad3f1a725283bddd10a7b336cec8aa526f1f48755d3472e5af2d2b4b0f8ccf64b52ba0b22b3c59ab635919b604c2a93251098d9ee61f716b4db83b4cba0653cae28ebbd50b39c9ede4423356b9e62b9a3b2200c473cc1b4c67d02e7de64c671f3d31c4d6b81cdf79d285b7b95ac4374db32a3ecc0dd5c877112b5afa2c3687733255ae072da9cd466c9fc73309c5a29e0b3a9b72ccbbae82180c93b2db6b5080134769592076637ccf834d2f12030acaec11d0e0b0ae94ab573980bb9b0a988f3a69be26eabc52c6212b218bb0a548808cfb33515c0ec4db921773d4e99a9746bbabcbab2d405fa6c6e7759cae8cbafdad73c1b4e74d9f1597b03886611d6b05ff7345290cfc795d4413317023661848e7c5643df1cc6fac9d8ac98ac9774b924b064432638ad804d4d257be42f7adeecaba1b5de4095b6ab7c33f7fd99e96de4e37d99321e84d259eaccc23f1d4a723c843351cb88a01580fc869b1ad728c3d14660695f6c2c25d25212cf5f6dfb05040995e88dcea08b702b56b0588cce5dd40bc6d32dbb6a91a476c4231d3ad3d332c37301726772bb172e5a16d2b5c099fb3ed6b8527cca559975ab92b252b90ad9cb3a52a1663106cdb9319e86b0d5959f49973e5c9509ff5c955ced97217529c8f03e68a5ad6336e3338aa075c0ffd0d6a501a4168d5098e875c8c56856dce63d16ccb696f12bb3034de9425b7588287dbba1366e86832b2a3a557b3d544766da685b6fd1092db50b72d81876b30fdbb2b05432cabd3d475b75298501d2f99b2a1399a7aa331c5f5e7c99a44215d18b2f1ba2e152d0abe80b94a898b54a13f4cdc889dc78b2855d636c5872530b7d3722426b3d7220d37deaaa3304db4a59117106517aef29675d6b81ad60b91b544423ab1c8208f997b15afa303c8e293c88128e5debf4020c858f568a5cc8e28e669ef58cf0efa4de9695b98b3225d9d106c73ed95901a2ec67cb804aaa9714e9b3ed68b152be6fdcccba9cd58ba37ac5c47e72668295b266132bea574efce50862392cc92eced644452b27739b84fc6f5384c0b49d74b9d58c604cace08978a16b8de383b8296475a1c63115661f3b0bb26cbdea09720a3b060bde61ae92e56501f966e5ce6088012eb3c8ae612a3bd8b823db3287c965a5743372e7304470d235b75566600d10bdca2b357321da96a2bb8b9a485bc9f04a3b3b529f9bdd7af3bb0250f5632a4899c0c39b92b3bab81f82f3c53b808b4a1a0cbb6da6bba395a66c77eca0789bc9ed60d7398725c8f44353b05cb4ce27b5f15a9ba94ffb23740055325e2a63e6af0251c11c6e9730ebd9817038244e817ea8ac654fdb07bd5876a43fea97155c5a5b5ad11a4fd8c8f1a3938d22ebaa41673aac8e66c84b3b2b52c1130697a7f90c6d99b656ae9be2f0729bcad621fa4dc3932401574b32227da96d9997656a7ef1d567e86b509c6a092c74fb2a8fb27aeae43b8895ad43e5ada1dc2cf9ad45b2da9cd6fa7ef4b4acfb23ac3922db32859facc0573a352b3bcc1ab998be3fe9f4cb7629ccec866a352ea977f543b35c9f4be38ad5c1ab6077ea5704d981c8cbf3755259d04e8b3ad348b47cbf6b6136dee619ce05cf9a428682ce5a39cc27f70fae460885667d91e8a765c16c5de9afb4c0ee88f6c25c1c3a02f s7 = s8) h7
+  let s9 := df 9 0xf8080300e0040181690201012b010080d6c080408810402054e0201831a8101224885a619816050732209cfc453217490663590cc24d0f0d4764027102b656349c07c4cb000
+  have h9 : P s9 := pe keep (by decide +kernel : rp 2048 0x11852a4a081e711657bc0788b81d7bfd28597f79b234ed3bd1f01734d0b1e7311cbb5a3af03816fb1b4b3c38a11daa0d35c95a77db7edbef454aa52ac26ab65ab14f28de08b95daca0382f18a12a48c4877402065f0f9eaa297c168b621fef93590f872d4fb852c843990552ed62babd6ca9f40f6471880094d24f01135672aa39d19e8b90faf5d7ad744eb81b8b58c623ab7787c075ae8ba6743f041d9402ae0b109dadc9bd408c15c98dd042e750d00a4d5a83767c27622109d9ec1b7ba6e932a1d42e460962878732f4bf1e56934ba21933e55a86e4a4033bc93b101f3e028d2e94ad55906f855d81129ad5c88ee6a55d931264b6d62a0ca7a359982203a03e13a618db586e8ed304ef10f1d2d4ed2212dcd7cb47f45812dc7423d10659dc91f59380770ee463d4ffb18d51aacc803d9a22ab356ca0f67c1475da4c5a7ab33ba3181cce30b349130aed6747348fc7a9366909b8d4b698895d1a623d1c44262eab47c54bc99ea769d4a6ed79fad823716290a0598b65aa53426d0b139fab5666acc20946255b5692263a98e0569826771a7efacb6c2f804611f32c85484b4a11ddac62e3a6f2bce849dad51d1b5299d093565220d94a6786ec0eb5caba09c26d10d4e3f6fd64aefb234a5d126085de07af566ad4ae726654e78815a9d6cda545bc9b4e838bd20dc466cd4e314096f906ad5998bde45ee556c88e2f4c8356aa5c0d2e36bb4ece054a6f32353b4e2b0cfd29e29796e238d5decc6aef75718b61f6478d988ba1673b21202dc738efbc03dc99d8a75826767d84d92bbea5cedeb971248c3ce4454ceec788b914056f7581e2d410e96a53860b9796db4408ea503d9621d9f6958c3bec08ee736644a10c26b57646eab6256572234970aa894667599cdb3e4aab715cc1ff73054c4a7d138880472c8121661470ad73110b02eb5088069ae5d3601c5da883ec0db240985a1f8c2a31ede60ae969d972563912db273c0c998ec66a28810ede2aba3faa163ad02778b730033f65a75e7560c76fa95ff6d884b1a121c73c99d465b3139d47739689764459d288dd92bf520db002f9d891952976475b76b40d90ee6294a35442174edeb53a20bc5f1fbf1b9c8f9d6e7c888997cccac0f1003a85c413d41c9192f1f577cc39cb99c423a5095e53ba605e425cc55d24b37114b1f375bd95fa51d1ce1ee13a5ed39ad6ee768946f8a3e047a9d700f39548113c445677afbce02ce110028e1ba67a134c8297ab546acc80fb3b285119ce4079977cc5660d54c9dedcecb21b00008638b623e984cf7d9a8a230790acc04040e281127a333f64cf5a75762b5accd0a7585a458d04a544a6d1b3c3d8646b07ac534af1b32c8dca446650da313fa973929cc87514ad529b3a2b5ad0f7b4e7889e6880793dd9c0d30f92284dfb48f894e601a65104f040c8f3a7d6c105970034944166bc4d84c572467ce36356d546c48998acae3e26e2998a5102d67b4d935188ab3170e81036cac71108d713d7e490e144593502c78ce4ca9765e858e4837313a831ef89b2cb167c05ac2cb2ca68bcb5936463e0aeb9204a0d5a625e51ad0c8c7a715beb2a55c992272b18d7467ed8a822dce43e44e1c53529a5d96ceaf3fa3391a52e893042eaf8b566ad4ae726656a95a90d7a95c0ea5ff48269439132ccc5c620c1bfd96ad65bb323f36e8b5caad90e48e41ab5c99ea5d4cbc0900b2dd37b9913effb0916e45ba6036c6eae3577b39a0f84718b64cc278d598859cec8486078e58bb961d8601d7221b53c8dbc6334b9d4db9652f9d756432f5cdfd8e4540bb9c404e1ec7bc8ab443b687d7f54a28fbed88ae74eb066ceab4564df7aa519e566646c6a3b8414e130956ae707656ad68b2adb55888b6c3d7958d30cf261c83634c8429f7a132731136439b3d7a6d3b72d22ce25bec19142485a97c6520f14fa8ea6fd40ea024a4945584a956c8ada1696350c33400b63779155def1c77647ab5af361488f77aef4e9bde s8 = s9) h8
+  let s10 := df 9 0x7c040180700200c0b48100808e8080506b5040345408201a3288100d1c50080790472793960c04430558c85d24198d643309345a2b9110028512056ab63a349c07c40d000
+  have h10 : P s10 := pe keep (by decide +kernel : rp 2048 0x100101ec7616449d7d71ef0767cda83cec50e9cac4277b15e96e38c82a6929e22f392e3ae3479f03c0e94196991a0205aa31b2fd150d82b65cb427cf264c0e201e59a5d9a55cab85124023e4934ce4f82528256584a6ae0c8cb9195739d80b923dbbad4c5749a9565a4607eca2694b14ef59222305c0f08ab57051258ad9b071e96dbc4a738a6bc668dbaa71285832dd836bd3c9844eeb0e540bd39de30219f872aaa3ab52af050d70f9c51f37ad938a9ce88924d42cc894894d944954091b3804ae33d6ef65d7b1dd5afb0a8993c47500c77155623d173954f3a9aa581d9a514e0495a55c1ec44f2e98b96c86338b2b5536cb07712cc45198167663e0b2e9131ad7c5e31c5b95c2adc4f5b66153e86e2b52d88a9611b98bcb3f6755ce97d9005f919d4d5e3778ebb509961106c72cd985348aa86e161b754b4ac88aa219eb285029cedd651c9bf6cfebb64b0dcab7ccf599eae3af0b4173f256ade383632d532e9d219a6b580ac40028e6d1265cbd7ba3a316e66e9d42788090b8a6d96a2bc4bb208d0c4b452c4277ae16415d58c0eeaba0a9cc9962b26da21893f4e02bb3a2a17c196e90cc275801764b89a6e86034a36c2ce47af5aa2017484a652fab18878114bcd765753d6d84914705e414b09756a17456aee529e5f59e21cd05666673a14b959b3d6b9a794b4ac5bded5b1502091445f5a64c905684b3821d67256572ea0309b9339af2462ec95659918bb1bee77aee8c6145f6286ea60b52ba3b74b5c0ecd1e2289cd5baf27a8abd2c0224d1a437c415dd730535152b6525116c72a74aa124ea5b1709c9332aca3d68a9ceb179068255173d6ae739350e05c45b1ca5caba970b653c90047912df565dba2289d5351d2ea94a8959421229a6cebe4f6e5f2169016d9b8b262a576adfd09482c94974bf4cda716e698ad555688871d6b5d6b6a116e9bc9875b298e97556be2cce25568c6291069118a32f1c2e42e5f4cc93dd657514b514fd34afded16ab3ae7279c9f39303c26f6e6a512ca60e6ecae962ef266752d74e9b219f8cdf1700328825851e21c93ae33886704f33a7b5b4414fc8a8767273921eb77f3482493b8436c692e1429d2940c2d7645762d96a29fa6ce2d6f73a1cddd0bf4f23da72532b7db7308e07fdc967752d7627d53ee69d1030a1f8c9a3c8fab34bb2b56a50d14ad10e943928835da9581dc8ec23dd64db36c86ba9a977ae4a7c0d25dd762cea734b38c5c1c0f1760141655ba51609e3105ce8957bc8451a02ac22ec0e516d823720ee0b2d63ab7d275a5a2ef49a024e22881104523a499f2ebaba9b902d1961caed177ce352ca92a4082eebca969de4b2d2b7ec4b3a52c98bb2133b314b09d8729680302886c8884c47b6fd646ef660e82dec5c4680c9d75317ad9b14e01510c46474f5f59eaaec8c6e9d8ddba4338c955c4911184f24eb3a31c52d182109985d52c41779c4a8f88ec790263714fab3dcc4a50bb929296a2ad04992e4dbf45bdadc75cb54a6a99ef5226219415928ee26a7d81e25d29ccd275dcc9a1b1bee9a71dc916238022499a6b0674030ad230c43a4332b04d34814c6d953e590003a98b142695f878ccf99cb5877de5b9d146d4b10a4fb2e467680bd4ae465ef5723c93b05706d79055e911ce3500a1ded62115ba5887872ac3be473a1db4ac1285079021d11c80fa874d0c0ecd16761f381b66cf9a88ed6207b23c6882a562ea4a16acbb84552c209acc91c6381c008d642a3e74a68f05d7589b7ada2dd3ac42715e624a5d9c558808ae0026c5bdae2022ecfbcedf4b102f1f23b7b6a665f7daf2869066c89043104b92b0062a4427e1f4b408c6a5811d8b77bc35ea8a5cbb1202dec76294d44378475aa6dfa537157f78a5ab9358a1ff6b1a0eca09cbb3a94bd340f3662cbdc9004546a48831244dfd2b426a6b98bc2faa8661fd23c5ceeb9c8e402a1f73112356acffd82c865a72409740c73ce5c91bd82a72094a7d86b54646607238c9652912ccb08e491052c88a8f155d s9 = s10) h9
+  let s11 := df 10 0x1f0100601c0080302d2040202408201c2288100e14d408078c6e0404474e020224224101124c45a4d9f5610e45220e8c1563217490663590cc24d185129c371a944815b349c07c4cb000
+  have h11 : P s11 := pe keep (by decide +kernel : rp 2048 0x655b47ed65abce56e21beb0e46c5d05b08a10958afd0988d88bea4ef58a14967f455dc0fe7117d5f501718ad729692362fd4073877aa9cdeda7a56db15da83783fe84a5af55429cc6f2ef52010369f878af4b8d5a40945dd91162d43907e66f3867dea00cab72e22f855d782358ec955096c3a2c002930054b7b35906e4ea82069ad5f4acd0f626e9282b8c902cc6e2a5b2a7d6aae7a7966aa0b1f823c8c8aad4c2a4b43032d16033a5c8282830a5b9318bc5b92be7acfb21988156cbb45b75b6ce939cb6a85736b6e48b9cbed4fa490b63277e1f248cbdf46b4e32c90511f3f542e662f08d27635b45ac40f5038a07975ad58330e442591a6f80bc5a9755e2dae373ec20af1b45d17b2deb73830dbeb72f3c396590fd756732beb60b2e4075b89b40e4cb44254ac81235fd9dfa3332221f4059b315aca3e47a5ee1ce721b0c93067def572c5002e6fcdbec31848fab6155b05b605eba2e6ba59db675e216c72f2e5c23df58723d2fc7400124dce5182c0648cd78d2883ac2e590435123accf8423722057e30a8259d4682c3052a2087c39a050c0c23b0d8d20408c796516c372d55199122b73ef37891231a26acf65da5d138184aacb52e9ada4ef6b00905604620822b0963ec7fa5eb6dd1cdf42224d634adab00896a22d7d22e2d38979f00ab3773ef558d2be5411100c15b82a81b3ef606654b32dc195d1cefd7d6ad86a5c8f25ceead823800e53bf3a54f8d2db68de002aa2e25547d08522829fb81fc3e9715d3691f1728044ddb775f2692c9a58721355a95d20a7773aab2ff51433f5a2bc0ecef16399fad08e77e60696b2280b82eb52b81d4c548e70b4c23faaa7d08c061d106ca72c0867971545bb9a0723864956aea91a4ef156af5e43a4330ef4a5aa4c5598297456aea94fc915cde2c5cc91c664c35fd0445d2f7a95a549d1916f9905ea3d55b284fae81c4250be4cddac79d956cb675d8641b77d928ad71baa5605b912968ad5d20df5a61362c39bc405e48da4b3717e2d00412d0ddd78f3409e0dcdcb8472907980b75a03467c053da6cb44510454b3b903c855288f99d798be796ece878ea9d662a8e92ab35256530a7d10a3708cdc64a68afd24a071161c4ea013be59f59a7a51b816964ce01c3713b523aa4a9c232dd6966cc47aa5365dd80eae4a95d14f6670f3e1a09c9616da2399a9cb9a84d2d38464f5e63ac5cb64d22d82782175211c866d3f0e65a61297414bb2948321dd036505bef46e614859435b8fec5cd915b6578cef115972303c0fe3aa1bb0a59d848c23b882c5cec7e851aec4200c83900d35c9dc24545401569b21c2af5a520162265583e7b59c4153d72e900d42e472b811008397afad1c92ce2319ab597f5f3b23988160a57d81e07ac2831463beae4c192dc8ab5d0928648a43e6427ca1fd55c956208705db1b4da715799d0ee5a4dbbd913f255c9d6303c628175cab3adb04d14ae8e539062a7c59df7673c4402d0204df7826a5452ead6b98e64675b4613bda2aa1787af369b05cd76381a964e284a39923029681abbac9b7274f02c244499292c27245ccc68ad0326c2ab3e56a75d035723c8ed8a05866c47702bc6990457938e462712a11cd006fb2207b68f70f03c8cb4011ec70f6b1652210bc9eb78b5559911c2537b18c4512fab3659421b6d885e5f21f1160064452d7547a68a4b69d428e75b890fb2faa42c3723f1b6d89bd8c7ad64aae985d712692f1d9d17b37d0219a56cdc3b5cc816f584a5a33eda6378992eeb5a803401777ee016faa7d462e464dd8257243c3b22a9b5b57349933f789612c244d1a2476b93acb4805a7d5c4de827803205758aa0de49bb865d8d3f1610bed747a11ca22e0a2f556c6884e405dbb74bd5eba76aabec9054fde0466fb3ef13be7cd53e95b352877322dadb5e2fb3e62ae9d53f6efe83616aec4deb9c6dee7cab697732200be6cc3f4b3f2422209b9c8bcc54e56ac55b3c052d1cc5c8da67a7ecb0190f18f0ab97dc5bbc0cfda81cf19c9 s10 = s11) h10
+  let s12 := df 13 0x1f0100601c0080302a20402426d8201219b8100a118008070a740403868302024539810132d00080a18cd04050e2d820288988ed2c4cbf1a8ee582521cac693217490663590cc24d2e4b7510f33512807341a689c531d1806e6da89c07c513000
+  have h12 : P s12 := pe keep (by decide +kernel : rp 2048 0x2587f66260a5b8a7d03264d47e9eb8913310f954c610326d9c8599e9234184c846359a9fa649eacd682cd13de5b03becf78f883462669b1e3c078768df25c0e7b4d8dc2e69d71b76476b700c26195ed7d6157acf9cbb221d8b787ba788b9659f9675986d640bb056511998b1aab512a5bc914b59a751022839a7357478c4cf58756d7750f39306d3d2e467edc3d16a980b4232762d5e44406461b551877ea8c0031d900d960cc752d44076739460e2d14c5476d17167629cfde96e9222468ab6860879088c385239c3f4571eb1cccecb81a523d7acc7c880ebb400a31184706ad7bb37d928c498007e5a7a809219d995daa3e4ae0cc798480e1e3e4f2da361c90d264ee26e4ab48c4b73c1a452f1b6f500aa91aa8e74e3b584ea74c5222963599dcdbcac416b5a62b39d08652f5380276241b6e4a9c476b44e4410ce6866c075e1f21235f79101d166f5261225340254d2bc2876a6330ecd58c50f68150855590f579a5b954067b3448f02052ebb5f216cd50184d1ebe683108ee8ae9cba08a78df4eca14ad5a23a6952dd41d044198748d628b27d584e5e0bb5ce75e512475ad142de496c03b3ba61ffacda4445dab74da61371d4b01f64a4088109ef7c6e5946a801a22812044cccac8e14bcc2a6bbdcc10f14db16ea71216c854902279fb3d25423b17990c5ce58824f502bbaa8c70b6da4a61c75352b9295c4662591187793c401182a6a9162116a82060810f66bcb66cab0ba36deb71d36cc8917ca765c9123a31764592a1cf1443c492aaaf169d8979790ca340ea5509ebe35140e99569a87d6959bc3b16c17e9fb01e5c99cbbb04cba9c5d06a11660876f77798c0c02b012cf272e8c49889660ce6214f932cb549dc5dc687147658d23375a964d51fbd43622732ff7f0e95a4067d6c9eeecc489fb6a2665f73a3135fb96b3a07d41ec48d8edcc4231ecca4880c43b16000f2e51d1de837764738bb4b68e7339ae39d638db160971646248151af90db2d8b881a9dc5fa23899e84f2bbae2b62d14b10569c52b712a10504a14b4738a6d7db640c4df5a94f57fae94b55e4eee605e9d3721ef62ffce6b50876be754468a2d089d582c4b3f56e7a2e503ad48bd9155d846a7d4a406ad0f4411694f250bb02362ffa8d5c80967ef2ab81074ceb6aa6070cc4ae4d5d3721ef216eb729dc770d53ed5d754329df930384776a8e46688a11e90bb53ee53c0158ba9acc555131f408f06ad6088a7d1f2dc3cbeac743936e32b74c2c6c339d08f00c9001966a81d45b69c8db2b52af0376a2dc02447b900b596aeb544acbec6f175b2b5c0f05e6420f779a6393ccd0cd97c58d10124f81140c0ca5aa2607419a813327a62bd6b7e621330ee33520f071fbcd7fa14db75675a54d5d9e482b0553e30f54add7522636077eb81928e8423f8a01c81ba050f8761879c09222ff48a1052f7b155e0d748bb556a4c3f3a0a3943292d95983c1096eab9b57487e664ce5764a4147f6443b5ab98abb24024b13ed14217faeb91303a23017c1ab2d8ba4b4143bd2adc6e5b4cae1ee5f6e161b56a1297dbd82e2b200cc1612b4cad4a73c14b8e97c1f31723c40aca5aa851ee7ee90ad5c845891700667be97fa5761765f9dd790aa1252dd4054482e2b50d5b1c581ab46b97221a18494d11f3a2886abaa5d40f53c10429e346b87902cc92e7de772d5bfdeabea9733731616c9325280b193c3c9f18e192eca77545b9197c58473ab58e113ad50cb9c2da287d5e32eb3b503cec8f2766fab54b57b6de47c0f45ff6a2b87decb61d67e878f4b6bd4edb49d3c0366486b272d4fb156d643e721650fa9eb62e47054ad64705a56d3c888cec72c558323f316297854eec652d516dbc59d6452ec8d5703844060316aafd72c01ada6fe2d964481466097a9d0ac4547c4016a4f6afaa5d6a803dc572b98ba9f646d3b42c85ad4a696912b3912209178889c799e22f1664878acb644a8b2c8c97c55ec752e831c488a1e2457ea487bdcab7ef61505c5c0a40c967a291c1c s11 = s12) h11
+  let s13 := df 8 0x3e0200c038010060544080484db0402436a020182398100f156c08088ee8863e9dcf2601b958d2642e920cc6b219849a5b371ccd46da89c07c448000
+  have h13 : P s13 := pe keep (by decide +kernel : rp 2048 0x1e370653e7ce65e9b95a02948ce8a6c1c8a730b038f874fe7a19723105d54ccf489d6c67b21d643a13ba94b8b34b4625914e08c2d4ee293580e82e880d440d29064e2003ca5a14f4df8fa751620074295dd3a8a03239108474466a6c2da68f2e250cc0e4af0ace4a774968880ddd1b339d45ea9359961db161ca1acca96254ae4b7c3a77a0f593616a318404f0ee6ad838ea73c3a6aac7452a68753746b196ccf23783ae9618268d0c08f509eef24b81a26ab12e645d84a606095a02356e84a7bbac0ae2231cb19517aa8046294e38f2cd5142f1f171944298d3a912cae9b696199b98d7b7a477601037ec34f6b362f308d046abdac3281164416d7154d8b46b385c94956b01cba508b70496e8d22f25167eea7e32961d7559b038039225c28c0e9522775b40a91c6071f7b33c5b303d7877ee23ab173a05442e6900a331671beb72455af47481cf52288fd9452a60eade33e9fb4d63552cb5cc54bb92092b33e1230d9ad29772db033ea4165823f8da1fb5c0ffd288894db8754fa552c6ae388a1d3a99c73ba952ba2c9ab67b2566f20393589c1a6951cd81e101b0d7ed4aeae52a5c1255fb1a219ed7901d034ae361c3c969408b220aae86d6c2c56b122797aeb9a397253552cae42da1a222e59922db7c80e20c81b14430e1033ee1672d5056eae07f4773952d592ffa21eb102281981a3022880342ea8a4a5ac7164030694b4dc57382f5d9ccee004d2b5b3139818cb5457af41228811ad3c9ba5c0a9b332ba6eb6c19acb27d12a261e36e4d0b968734c94b50d9f4af342cc40a4ca1645e427af4230af7c7fd2a22d1168a82888abfd261c5d50924567a352b32da7051a342e5bf418b9382411a2ed5a9be008c702b537c50832dc43dd68d8bf52b8ca6a5746255b75f00fbc04e4a63171d870202d414b46c00147b41ecb5b2e244e342bf8325642492ea0b90a9e7fec51bc551f72715119971480451a92769f87741687bdcc80911a5406fa1a256d1d74cb25c9898c4eba352c0d7144b6430a53698cdf252b5a5325d7ab3a522377ccc6b0068d43f5d187696a664f41505bd78be5b83a9a44db4e2ed7a7ec2eed5ad131874cbec49dd4d90f9c936607a3d0c85f8a3461c2b4acfda535719f59a211d29715888224eb96b08a6315d03252e79f3e0c5ef8eb81ffa122802cb8e789ad60a3e276a634d996b1733788b25ea81b54f303bf5ce47224f8b51ba172e872636d906da6a7360ba3b4db332df12204a0108810a84665d57c4481e5da10ae6de21f72e8ae36419aa44b3d19e4c8bd595e72600215aab7c62565c6eb05f7815dad3b1bfeb546301120081946c39f5b33c4c2dd578f8be9e45b8910b00f6522acc2acfc50d19664dcfaa5d1da7936cdce69beccf2fc110b16b21b2b226321f79a9d6cb605122b62ae288039bba10520055af5eb8d51114a98913a822e320b8a87152c3460a5c7b471058c199bb5651c0bb06228b922c50a8c238557c910061153f446451420ee8df168cd08e5bd535f9655d85bdd9cc10b0e1116335d210ae65d6b01251cda5a2b988d47410d9e9368d455452c693c81e03513c81ee8f92b4d07451a91dc045ca88d0f8326f8cb1310ed115aa48ce3b5d4cb19d56644a8960332b542e5ef406134d8fa73b2201e793e780a4c5993e7678d6296b290018908b2de4cd7d6b5ae987cb56b4230803517b4ba98c288019a2ada701cdad2b8c4911ebb5565bb9a094ab1123a5aa750666a8c9359b9f919bd79e93438a9eba4cc9ec93d442264014b69b9ce6ef54053ad510a07b04ec90b9f18f3122802970e096790a5aa19915add945b81ce4511f4e2debc0d28c93a576b51ee05baecadc66582b574004b356e0872c93f587168cad5439ebb98910c339ebd5059b942c094101580e618410a8020621da67ed7bfdf1fb07a76058eb38c02e2f645a80b95a3c4868f7401e55c14a6784d18a00f52d28d754b6b4ad8b3cb36abcf5a91be4ae3e5ef6361dc95f253a685eb28488d6a34d40ce217aaadb9 s12 = s13) h12
+  let s14 := df 11 0x7c040180700200c0a88100909dc080688740403c5600201e3bc8101029720808172804040c530202269399aa7581ba1cac6db4990ba48331ac86612694d285cbc9a61d601cce8ee40a89c07c44e000
+  have h14 : P s14 := pe keep (by decide +kernel : rp 2048 0x95d6f513956d30884421a8a698b320d8df60bc0d25b88b004d353128e18e5321c51e34cfd69c4c27901d1b1274403b173814bbbe228cc0a26c85c84ef6f4586620a47b484acb3ecebf1614a527723d621622081b0cab067ae5dece5baae8405ea8baa041488e4ed082c60c381b4e6bf1848b2d10e1262c451f221a898b69eb8c0c00f6203b00b49a2a5fa76d034fb28545303c00c940c322cc84db7f60783213d9e29be4207171b6edad495f8d2e5de9b0e25184f7d51e4c29da776a5402a22216a3d759336e20556c4903c606322ae0ee1f43005d5baf6637d4a690bcb75174d37d4093df521bd328f961598886c637d46f44423af9a29f065aef96b8d463a51100859ce67f38fa7ed2b00cb3a859970117722e8c0ecfd208580a5ce7a3ec0b303607b0706dda8dcc7110f593de80f7d9f03c0071e1debc0bb405cf902dc5ddac0640548622f32089703838f5c1c895fb54309e8d00b21989682b2d608b0f344b5fbd49510035c82e7e519a105a99e402cf2ba6e28ee04d1614801d81db54058e81213cd32896eeba58c735511eeb7ecd3b958b22011dc9ec63a351cd6090009c0f63b9ab9739170297aa8ec7a00f7961505675d9b9f2c11002e4eb15d099d1d6be878f63d55497f344382d00880084d1024f489826ed965159d650f31c408a962db36e92fab5d717b1c061228475b67486e6a00188ebd9773b323ec9a94d42d735e4d86759277c6f59cd239d94c65d0903e95156691caf4d036f281bd6c9535400fd262804398c7cbd8e9020a48d645b89f87a9c3b2231ebd6cc2e6ab8a2dc6b31c9dc7340892d93770be2e863ccdf346b147e880b4a8b6d8f0a380795b31d06470b23950617784449d94b87a6ecc62f9aeedb6c8a100cb4e762449cf698c8ab5c933166b33e9c113788daadc725759b89d97e2858e79c28408b95792674a23a8d14a40e829695b36d6d38f8a36d220515651f166ae04f858ddcdd36ccf2f08d2fad08d004a20894938e3e534d001331eee801c86e672a90b34dc96e52df9d6c0116c12aae59d04e5f78b9c0f98f5cc74946e62c140c6e71b32a0a3b4c6e4884434c8cc9c9b2d8d605bf48c08947808da64dc439c8442ebdd711b74d8713cbb21f2b7e6c2963b34c8c82a8866ac2c037de70518e790052eac7b1f268521a66d245f35e118033048bd2d846256cb7e2a0f18680b3b818a774785bd8f136f102c76994e3adbb73ed67a137197cd6614393daf0f98d64433d78ece91c89988992288e65266a269b1778b81bd6000c9e222773320980020c86aeed53b6ca8e87bd978ee4b000959565459211870f6a22474d8f96b5ba269473b5cb658a771db39de75ae82d5125473002f3a968d96fd63b629ca331ec7282f64ac029d122c696428ff125b9fd4c2c4f8d2c1c117d4fdc734f72850572d95258ceb22b348dd211e6a6d48d2f3bc5c626d34b991a075220f157746c7a611a00f2698a512db55e734d481bb638a43af8e617a9b05e2475db6c6e6e8d33f62790184fc85b68a5a34224d109ac80ebc3d4d8b088c84c63ef20025386a7cfd69d240331c798873960024008c5aba046e97529027194fd554aed03471128e6a8a51f7b22a9be625dc523938c0b139038a4b4361853a2a5b227701dd6b18b978d5d228e76037e39ae3ef2003d7b5d3659d983b92d529ac4b3b2374443aa12ccef03733a764d0eca788808be673e21b9a2ae31022fe22e66562db31028b3bc962b848823bb37258ae1224aac5c0929681d01a649bb8503545c538874ceb6609106f6a6ec848a28e09423176413319981d128e443a31150dce17b8d8237664f977de8c3695a8e39752de888c636586803bc844c6486ef6283e753090ddec446a58a7f63890a0eb8c67c395b8a5e229d5ada118d5a2364ec001b3622e9e41b03d09e565152c62410e3ad97459380c32a8e021424e3febbdb972b43ded27600ea5303487ced4b05f87a73a2167490baccdaa8d63338092205588db03ba46110e49d7cc37e7bb4fd6472ce1211112c0e235508 s13 = s14) h13
+  let s15 := df 6 0x3e0200c038010060514080504fc040303830201a2301d10e56289a4c85d24198d64330934c949ad9f3067e229c07c389000
+  have h15 : P s15 := pe keep (by decide +kernel : rp 2048 0x224178a5a2001fb7584155e3b3208486781492084b5ca4d6604964aa32af78b4188d4b75f68e31004810674b01a3a82361fc5aa2e9e7c7857976dd798dd2e4ced5b5d703845003257d3d8b767568296b50b9613a26ca53c6e2102173b1ce4a809985b3325eb3c644a9db4e0d8916278d2b40eca9abd74f6b476417bd1042834218274d6ac15daa2ed710708ca55cf101c168596ad1f1f59d7ce5f550d3cd1af168b95a2b0b7101c725955e1197c7d0db74389afc723a6e882ce60e648671c2b15254256e8a7383c3e53aa1698055d02e96cca5d50b35339b1b27c1273ec3b07b74053b301852aecbf72c573236a3817c39ec4cab73b10f74ce2f24255bb95fb8d8169dbcf81c903ca263810da0242c101dd65810ad7813caccb746620032788e29e09e2b121184ba12e206ad5c539ed6f1f929f3a070130f9b2b58c66dc94a79b8738110012cbaa026da29714eeec13a3a03e188273e480f1352ec82161f6b8d79f9bd1251ef713928f91c849cb9091893a328e55b9d90e48856dcce937fb5ac5133ecaba89d60e48a234d4d46301edda4f3f141becec34b59b92476f40612ae53fd89f8e02b8b5a4a317e84e07930cee777321cce765c8e4fa2a5c7f5ab5220c01622596acb5c598ef814b600c75ce8a8689af2718ac603e80f3826db5a58202aba041bc8e1106ff7adf17066b3e15244fd6594d0b5a96d3b20e2ca4a42977515be352cf413bb58ba0053568e231dc0382d5b820d84d31764d07326d6f5ef52b6984436656b9a077c16753e70902b66c6d4f02974e35a65085dce5ccc0b13406c6a1bcc8b5c0dfa7def8cd096415d1124e52ecf2739770ee70e44451d0004e343968352ba7aea2d85a999b69d4e76f643ca30e441b1cb65dad4b1a002e6dca537320d1d143a9cd8d8f3908c0335dc00ad0202e8f1352f7a2dd5d16666c067a13ab539cd99ef2043907b090f5d3b0c04407e308de490e05d53ec70a9a1e37b5c40366072de30a707ab3359114f3e40018c2756af1ec9140356d981e8f2e3e73a3e2807147cd1a8e86be399138f1bdae95bcced9851f24513287344d79ea9c956ac4f81c8d90b181ee8ea1bf0fd3088ad7321c190c40b78ef7a81d44fbd667140b88f3283663db442d5ad4d883ad00295cd101086dc24c40b80cde119157fd52d7b1aefeb4a9fa51cd17b61cea1ef4a5a6e1f39d0bba31aa0360a6dcb6c81535b4624c8968414384124140949acbc5094286f7b936cc8d14042e2b5c998b26039a31246f4e6ce4cab0aaa6d3529359f42b446a06703a8d2b3592c800108611a804158d4602bf1a8e276cb75271836551eef738459d6673366c7086703a56d5e42e0ac62052d26e7951ce631a6d8ea58533ab23c9868e3e5d83316a043890b52119c3626fd873afaa5b828015b250033e31180cf6b1d9090e1ae2420eedf3452e863adcc49c80c8f6b5ad6f2e24b3116201023a283394ef1a45de8a2a805c530842b0a25a72f63bd76d5446249622aa9698459fa69562aec8b267a9ea2d911338d0c6e69c362e0185d2d9789024952da4ab6780eb6d37d137264f10a014cd500344349eedc94b3f1da194c7cb899e9515c16af63e48ae11b9c79fc5cdae448dacd901d114d48e12c3ba79001c7254bc8b700068ba2ab6865b5019c80d03c63ea2711a71f3133d4c90641b4adebdeb4c264dc58b895d64ae74148bb72404533b65ebecd1f394d8b921b3118d220c636d23932410c428a96a17074ad23faa47eb772533461244411d6d233dc849912b8ba95aecb06ab63b576a21a45991a4af39192477b8b760deb0f143addb556a265d746078a553f62d8696dbf2e0594cee87ee48c30e620df7d835ada613c9edeb976e867ae5decea3036a2366578a365bb06f5a00488a0cd18ce7525cec2fe6afc8498e1430e8bb2ceb205f2db2f2808683cdd35af291f78b97841ad435de9f16d309e7a84735f8cb9762e7458708769f2d0c22a3073cd79edd14d49a0a242fb2bd69425aada0ff2d14e64267ce864cefd s14 = s15) h14
+  let s16 := df 12 0xf8080300e00401816d820161270100b0e04080588a60402c560020163078100b1ce8080712b904038a400202058eceac15395914a2693217490663590cc24d14112e6402e4e86a0f3014d024e36dc07c40f000
+  have h16 : P s16 := pe keep (by decide +kernel : rp 2048 0x21b8a582465b0915137f00524b6173becb5406a910f69473714b8a074d7a8884b2ac07e24a6cb43a1091b9874a9ce9fbabc4d48bd418223ed4e3a3cde73502913dec28a48bab9cbb6149de542e228cbbe1419470f768d796e806965b170346399551130c43c05b4129ec12eaca2518e8cc3816d3ec26958ce4775d3b2b39d8f6d8ed6b1eefbb20aced12a6c9e2092392ba58e2f9dafb1b34159eabfd464fe3668cad5982aede31c2d64d03338011c4ec013ec87624149c63a39c4c00dc4f2eae7203295d2d6135f35e1c030196bce8ca4b3ad443b01329d9cb8d0648d51807b02394716e36be9e63997345257ec0cba07545295d2b9d98e42e4c874a574275bb5e1db293479a18c782001d62fa8dcd076811a0f30e07ea08bd695b21b10f0f54b8b316afc9591939c6a3b910d0b6639c51e9ce8f9c23082152256a106f1292d3f5cbf1b4e661836a95f89b341b76bad21bd3fc97142ea778e225668239d1b65f71d732085de30bb01b8ecf391f1042d594614a6ecc33104a236c76b5434b469346ae0cbd6d1bd8484b5b5e50321a382c294cf6b5c86cb72459095f4ca20b963cf118d5d928eeb5dadabf16e5863d811ca3ba26a766a6b8589a5487d1844b888f6a95bb50886683c990d3b5bccac7c54192a27c8a714fa3a54da2aa8ee79023d505ba64e4db89d1052b470d723a5cf0417bcfb36aeefbd5d186a8a5af99d529693ea89623c94c0c38d0b3f66aeb3a02dc4e72951e489734a30f54d19aa2c1888c667a49e0c97ceb3a3c603aac84a55102cd5ac1043e46e9e40b30729056fd0ebd9795d81e4cfa0b9c21f327b2c908c0f69a4969a56dbd1c28b6fab7d0cc2637342ceda287d51e282fef572dcf890a1a2a11ebe691da20a23224f5b1e67afc753699543b2a9ef565aed45b6e9ff42cdd5a575881e4ee9bd5b219aa379f3e4f14157e8ee747d70cd5456aa5e4d2b2faad0ec8a8b6529e7cd69688d28adb45a0d9b60234e280f4b235f022366f5f478f8d3483e0288c3ecc06af240dfbc5f5b4e2ccd7463d82db86c8d0ace8cb002d2c8e9ba80d82d57c951011bbc95ea620f2dd46dc82b14b2af23368dec6bece15d908ed86306db89e08c422eb5b3f66a8b86a90b4aca57ae119f8eb3309e013a35452e6766d1734e8a59a4083d73a37b0529ed758673a1c9ec295cec86c2e1677d54529b11469be602cae4856c240c7a18862130bbdb564ec1f5042331ee6b5c8cce7884b3e4066dd1f5ab5d0be404bd6cd735eb8cf018c5bc9a56c571446c50c6466d3f184e7a82a8644159deadbea4c4a100c2fec82079de3430ea8b6c10d2791a2333d6e9c426de79eb88cdf79d285b7a111e2b40cfb50184f35288c39d105b96ec4b18e73acec8b479db2d663ec0f45cc9e4dd6dd766d716e6275f2a8a1b6cb338c6097a26d5440a0b1f139e59accb14063e821ebc48aabb9629573e8894d8e8e058ce3419434322a3a5793698565c690247622c82e1779d03617233f4dd8f4728212c58b85d92b2e07a8bb58d76cdc5b025a002aaf0d1cc17e045f7a33b29e19aae55ceb70798b119b446d69596f3c408cf5a65ee2f06a472a081ea00c454a83d3c2db62c36c02dd765b8c7d19cc8ce214766096e596a3116b141a20381b2709f87bad1aa10c143b86cad5c56972ebdee06b31eab74fc7ead5ab0b2fae429146b5458d25639d99254a423ae98cfd73a9621e40ce6f67463ed9463ce256c6b86f16dc46b563279deac7f39c71deba9f720b810b932faa1b08a0064aafa9455a2aa88f58cd1885c7b286adad607baddd5e114a551d9559d832b89cdb5c56ae59e84d2ba6403739e8b53578142d6ad08e7781332b9564ae2d399814a88335023d4764145a0a81e66a62f714fb08639411e84ea051e5af9a9d2be981ae8425aaeb5d33f802b07358ee3d2b886689fc394b51575c0982971327901118412c73902273b4a23a758746da90cf03f9e7e4b2fa13c4ba21d28dae038933af405dd5b560a75a5603a180717482 s15 = s16) h15
+  have h17 : P [] := pe keep (by decide +kernel : rp 1626 0x42412c808bf9cd4635662804d2f573138c4d497a63b070f59690a630d8dcf4d20b1cca77741c29b36d6d023f1a5ce4a725705c455e6cac4f4b648012dab7eb51fd74742e6bcc5ca514c2adb7d1747aacbcc461a166a3d5847e3e4c2da803d471001a638c84b228350d179128d831e4d721b9f1d6417552a5d47a6ae3325f378d7eafd13091381b2e4fb85c5ef24d7446d805d111fc73a0a524cdea1726a076c62e38ad7d1a0d2f6a01272b1b6b960f27980de8f9a2c8adf21ea60644058a994dce5c69666f82aa83e6c2222a364795dccda39134b7e4400ca85c459119a9c44e188bbb489c67a0e206fce26e2b58c6d934d5874b588031547166a2202aacfa8a26f83126f41e20c8e52ae2941140d9d8fab2d6ae52eb5ad5c6b666a75ae4f59b72e46cdd866b33bb03eb537c15cb37d5e560bc46b5cff7c3b4c0d39b3503e7408a56b10b828a399cdcba16c4f47008d96c3c14084decf57a652ae0791fc560a03d8d1005b1187545a0f5a811ea6d3a95aaa5c68c35ac637411629056b00dc4a5a00cf7b08107bc66a2688f1f70e89d4e3b8816185a94d727de94b348b23d5d455b72efd5ad12b21353339aa8aeca0fe7d6f4720979033c456a41b19f25177e00b4b09a3e475aeb082d0ae8ecc4695ba321ec02ad78f56db6d54b51d7b3e076bd6db65d43171ff4eb8894a440e491f911d6a77598844dc0223739268b6227744b494718c0e9a4bdad69eff4eb24b7c11c7ed24b2b552d1395ac5c6e5b0601b6994db32eb50425962f9fad3862c46c9f32038e2b456218772e2e4cc93a628deb9a68cc169032271fd1a0e055708e5723aba5cad69cb64f9910144e56dad92bbe84c813b4fafa601e3463663ddd7cd1cd204291e0236d34d4acc22fd10cd23631ad11a9ad6c34f2f0e5eb021bf1a9154a1ffad85f0475718b799a87e9ad0b148502cc5b2d501a017050c59a870c21ecb66b6a163739475aa58f00166276f998319f68a5ff631d19793b76235ab4414b44501f4d93c695a5ce4a699aa90e47310d009b37508022a5c951a94b8e8a6e9ed6a5c877f36cd3b1d309b16975839105e62a90e096d911ec2472f5e48651f5e6a0a288824c96cadf790c79a8e91ed40c94e828fb9396414e88ca233e590caad85452e5ccd4551f1782b0b0ab04b71bd484545996dadaa30f41898734dd3b6d79e7d593696f2109790d2b190ffa038d7d692462c18f8a20cc8063f387a30ffd11db1a4eed6acaea75ab91082d0eeb2da78333d9790d45004755ea8f8b11ebd03b2dc53c2dcd440b7c982dfd05c886e7af2d36f46282361d073514e1966d2b0656c5c5ad62b56252468a339480ac6a0b12a7baad35247c354ba9ee980464585a55dc2886c0f0ab1674921c3d891a0affa8033dad7c4409e02a31da14f88a100b0d10d8205f059fb538c74756b66a8998b20304887eaa974ed4e62369b78d3e25e12cba1f23cfc87c96b05b9c0cda8e2e6573e7d685072b0a078af7807f9321a35125bf5e1af1aea7af25cdcc035959f6325a99e96aec9c7c843dc211509107670af792df5205a54430d18d2206901904a7304b842e75c34 s16 = []) h16
+  exact h17
+
+theorem closedBB {w : ℕ → Bool}
+    (first : w 0 = true) (last : w 348 = true)
+    (support : ∀ x : ℕ, 0 < x → x < 348 → w x = true →
+      (52286 : ℕ).testBit (x % 19) = true)
+    (no3 : ∀ a d : ℕ, 0 < d → a + 2 * d < 349 →
+      ¬ (w a = true ∧ w (a + d) = true ∧ w (a + 2 * d) = true))
+    (hit19 : ∀ a d : ℕ, 0 < d → a + 18 * d < 349 →
+      ∃ t : Fin 19, w (a + t.val * d) = true)
+    (color0 : w 154 = false)
+    (color1 : w 194 = false)
+    (color2 : w 134 = false)
+    (color3 : w 214 = false)
+    (color4 : w 204 = false)
+    (color5 : w 144 = false) : False :=
+  board_of_seeded_replay no3 hit19 first last 52286 base support (by decide +kernel)
+    decisionsBB (by
+      intro t ht
+      simp only [decisionsBB, List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact ⟨by decide, color0⟩
+      · exact ⟨by decide, color1⟩
+      · exact ⟨by decide, color2⟩
+      · exact ⟨by decide, color3⟩
+      · exact ⟨by decide, color4⟩
+      · exact ⟨by decide, color5⟩) replayBB
+
+end Board52286
+
+end Green14W319R3H4
+
+theorem ancestor_solution : OMA.R_Green14_W_3_19_R3_H4_R1.H4 := by
+  intro w first last support c0 c1 c2 c3
+  by_contra hne
+  have no3 : ∀ a d : ℕ, 0 < d → a + 2 * d < 349 →
+      ¬ (w a = true ∧ w (a + d) = true ∧ w (a + 2 * d) = true) := by
+    rintro a d hd hb ⟨h0, h1, h2⟩
+    apply hne
+    refine ⟨true, a, d, hd, by simpa using hb, ?_⟩
+    intro t ht
+    simp only [if_true] at ht
+    rcases (show t.val = 0 ∨ t.val = 1 ∨ t.val = 2 by omega) with h | h | h <;> rw [h]
+    · simpa using h0
+    · simpa using h1
+    · exact h2
+  have hit19 : ∀ a d : ℕ, 0 < d → a + 18 * d < 349 →
+      ∃ t : Fin 19, w (a + t.val * d) = true := by
+    intro a d hd hb
+    by_contra hc
+    exact hne ⟨false, a, d, hd, by simpa using hb, fun t _ => by simpa using (not_exists.mp hc) t⟩
+  cases hx : w 204 with
+  | true =>
+    cases hy : w 144 with
+    | true => exact Green14W319R3H4.Board52286.closedRR first last support no3 hit19 c0 c1 c2 c3 hx hy
+    | false => exact Green14W319R3H4.Board52286.closedRB first last support no3 hit19 c0 c1 c2 c3 hx hy
+  | false =>
+    cases hy : w 144 with
+    | false => exact Green14W319R3H4.Board52286.closedBB first last support no3 hit19 c0 c1 c2 c3 hx hy
+    | true =>
+      -- The reflected colouring falls under the case with 204 red and 144 blue.
+      let rev (i : ℕ) := w (348 - i)
+      have mask : ∀ i : Fin 349,
+          (52286 : ℕ).testBit ((348 - i.val) % 19) = (52286 : ℕ).testBit (i.val % 19) := by
+        decide +kernel
+      have suppRev : ∀ x : ℕ, 0 < x → x < 348 → rev x = true →
+          (52286 : ℕ).testBit (x % 19) = true := by
+        intro x hx0 hx1 hr
+        rw [← mask ⟨x, by omega⟩]
+        exact support (348 - x) (by omega) (by omega) hr
+      obtain ⟨nRev, hRev⟩ := OMA.R_Green14_W_3_19_R3.reverse_window (M := 348) no3 hit19
+      exact Green14W319R3H4.Board52286.closedRB (w := rev) last first suppRev nRev hRev
+        c1 c0 c3 c2 hy hx
+
+theorem OMA.solution : OMA.R_Green14_W_3_19_R3_H4_R1_H4_R1.H1 := by
+  intro w first last support c0 c1 c2 c3 _
+  exact ancestor_solution w first last support c0 c1 c2 c3
